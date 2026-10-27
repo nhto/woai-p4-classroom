@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>一「網」打盡 · 互動探險遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  /* ===== 香港小學字體優先 ===== */
+  :root{
+    --brand:#2563eb;
+    --brand2:#f97316;
+    --accent:#22c55e;
+    --yellow:#facc15;
+    --pink:#ec4899;
+    --sky:#38bdf8;
+    --cream:#fffbeb;
+  }
+  html,body{font-family:'PingFang HK','Microsoft JhengHei','Noto Sans TC','PingFang SC','Microsoft YaHei',sans-serif;-webkit-tap-highlight-color:transparent;}
+  body{
+    background: linear-gradient(135deg,#dbeafe 0%,#fef3c7 40%,#fce7f3 100%);
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  /* ===== 浮動背景裝飾 ===== */
+  .float-deco{position:fixed;pointer-events:none;opacity:.35;z-index:0;}
+  .cloud{animation:floatX 18s ease-in-out infinite;}
+  .star{animation:twinkle 2.5s ease-in-out infinite;}
+  @keyframes floatX{0%,100%{transform:translateX(0)}50%{transform:translateX(30px)}}
+  @keyframes twinkle{0%,100%{opacity:.3;transform:scale(1)}50%{opacity:.9;transform:scale(1.2)}}
+  @keyframes bounce-in{0%{opacity:0;transform:scale(.6) translateY(30px)}60%{opacity:1;transform:scale(1.05) translateY(-5px)}100%{transform:scale(1) translateY(0)}}
+  @keyframes pop{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  @keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+  @keyframes rainbow{0%{filter:hue-rotate(0deg)}100%{filter:hue-rotate(360deg)}}
+  .bounce-in{animation:bounce-in .6s cubic-bezier(.2,.8,.2,1) both;}
+  .pop{animation:pop .4s ease;}
+  .shake{animation:shake .4s ease;}
+  .wiggle{animation:wiggle 1.2s ease-in-out infinite;}
+
+  /* ===== 卡片 ===== */
+  .game-card{
+    background:#fff;
+    border-radius:28px;
+    box-shadow:0 10px 40px -8px rgba(37,99,235,.25), 0 4px 12px rgba(0,0,0,.06);
+    border:4px solid #fff;
+    position:relative;
+    overflow:hidden;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,#3b82f6,#2563eb);
+    color:#fff;border:none;border-radius:999px;
+    font-weight:700;cursor:pointer;
+    box-shadow:0 6px 0 #1d4ed8, 0 8px 20px rgba(37,99,235,.4);
+    transition:all .15s;
+    user-select:none;
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 0 #1d4ed8,0 12px 24px rgba(37,99,235,.45);}
+  .btn-primary:active{transform:translateY(4px);box-shadow:0 2px 0 #1d4ed8,0 4px 10px rgba(37,99,235,.3);}
+  .btn-orange{
+    background:linear-gradient(135deg,#fb923c,#f97316);
+    box-shadow:0 6px 0 #c2410c,0 8px 20px rgba(249,115,22,.4);
+  }
+  .btn-orange:hover{box-shadow:0 8px 0 #c2410c,0 12px 24px rgba(249,115,22,.45);}
+  .btn-orange:active{box-shadow:0 2px 0 #c2410c,0 4px 10px rgba(249,115,22,.3);}
+  .btn-green{
+    background:linear-gradient(135deg,#4ade80,#22c55e);
+    box-shadow:0 6px 0 #15803d,0 8px 20px rgba(34,197,94,.4);
+  }
+  .btn-green:hover{box-shadow:0 8px 0 #15803d,0 12px 24px rgba(34,197,94,.45);}
+  .btn-green:active{box-shadow:0 2px 0 #15803d,0 4px 10px rgba(34,197,94,.3);}
+  .btn-pink{
+    background:linear-gradient(135deg,#f472b6,#ec4899);
+    box-shadow:0 6px 0 #be185d,0 8px 20px rgba(236,72,153,.4);
+  }
+
+  /* ===== 進度條 ===== */
+  .progress-dot{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:#e5e7eb;color:#9ca3af;transition:all .4s;flex-shrink:0;border:4px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.1);}
+  .progress-dot.active{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#fff;transform:scale(1.15);box-shadow:0 0 0 4px #fef3c7,0 4px 14px rgba(245,158,11,.4);}
+  .progress-dot.done{background:linear-gradient(135deg,#4ade80,#22c55e);color:#fff;}
+  .progress-line{flex:1;height:6px;background:#e5e7eb;border-radius:3px;position:relative;overflow:hidden;}
+  .progress-line-fill{height:100%;background:linear-gradient(90deg,#4ade80,#22c55e);width:0%;transition:width .5s;border-radius:3px;}
+
+  /* ===== 選項卡 ===== */
+  .option-card{
+    background:#fff;border:4px solid #e5e7eb;border-radius:20px;
+    padding:18px 20px;cursor:pointer;transition:all .2s;
+    font-size:18px;line-height:1.6;user-select:none;
+    display:flex;align-items:flex-start;gap:14px;
+  }
+  .option-card:hover{border-color:#93c5fd;background:#eff6ff;transform:translateY(-2px);}
+  .option-card .opt-letter{width:38px;height:38px;border-radius:50%;background:#dbeafe;color:#2563eb;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0;font-size:18px;}
+  .option-card.correct{border-color:#22c55e;background:#f0fdf4;}
+  .option-card.correct .opt-letter{background:#22c55e;color:#fff;}
+  .option-card.wrong{border-color:#ef4444;background:#fef2f2;animation:shake .4s;}
+  .option-card.wrong .opt-letter{background:#ef4444;color:#fff;}
+  .option-card.selected{border-color:#3b82f6;background:#eff6ff;}
+
+  /* ===== 可點擊句子 ===== */
+  .clickable-sentence{
+    padding:10px 16px;border-radius:14px;cursor:pointer;
+    transition:all .2s;display:inline-block;margin:3px 0;
+    border:3px solid transparent;line-height:1.8;font-size:18px;
+  }
+  .clickable-sentence:hover{background:#fef3c7;border-color:#fcd34d;}
+  .clickable-sentence.chosen{background:#dbeafe;border-color:#3b82f6;}
+  .clickable-sentence.correct{background:#dcfce7;border-color:#22c55e;}
+  .clickable-sentence.wrong{background:#fee2e2;border-color:#ef4444;animation:shake .3s;}
+
+  /* ===== 方法卡 ===== */
+  .method-card{
+    border-radius:22px;padding:20px;color:#fff;position:relative;overflow:hidden;
+    box-shadow:0 8px 24px rgba(0,0,0,.12);
+  }
+  .method-blue{background:linear-gradient(135deg,#60a5fa,#2563eb);}
+  .method-orange{background:linear-gradient(135deg,#fb923c,#ea580c);}
+  .method-green{background:linear-gradient(135deg,#4ade80,#16a34a);}
+  .method-pink{background:linear-gradient(135deg,#f472b6,#db2777);}
+  .method-purple{background:linear-gradient(135deg,#a78bfa,#7c3aed);}
+
+  /* ===== 概念圖節點 ===== */
+  .mind-node{
+    border-radius:20px;padding:14px 18px;text-align:center;font-weight:700;
+    box-shadow:0 6px 16px rgba(0,0,0,.12);color:#fff;
+    position:relative;
+  }
+  .mind-center{
+    background:linear-gradient(135deg,#fbbf24,#f59e0b);
+    font-size:22px;padding:22px 28px;border-radius:28px;
+    box-shadow:0 8px 24px rgba(245,158,11,.4);
+  }
+
+  /* ===== 徽章 ===== */
+  .badge-star{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;
+  }
+  .star-yellow{background:#fef3c7;color:#b45309;}
+
+  /* ===== 對話框 ===== */
+  .speech-bubble{
+    background:#fff;border-radius:24px;padding:22px 26px;
+    position:relative;
+    box-shadow:0 8px 24px rgba(0,0,0,.1);
+    border:4px solid #fef3c7;
+  }
+  .speech-bubble::after{
+    content:'';position:absolute;bottom:-16px;left:40px;
+    border:12px solid transparent;border-top-color:#fef3c7;
+  }
+
+  /* 段落高亮 */
+  .para-highlight{transition:all .3s;border-radius:12px;padding:10px 14px;}
+  .para-highlight.glow{background:linear-gradient(90deg,#fef3c7,#fde68a);box-shadow:0 0 0 3px #fbbf24;}
+
+  /* 隱藏捲軸但可滾動 */
+  .no-scrollbar::-webkit-scrollbar{display:none;}
+  .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none;}
+
+  /* 響應式大字體 */
+  .title-xl{font-size:28px;}
+  @media(min-width:768px){.title-xl{font-size:40px;}}
+  @media(min-width:1024px){.title-xl{font-size:48px;}}
+
+  /* 角色小網 */
+  .character{
+    width:90px;height:90px;flex-shrink:0;
+    background:linear-gradient(135deg,#fde68a,#fbbf24);
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:48px;
+    border:5px solid #fff;
+    box-shadow:0 6px 20px rgba(245,158,11,.35);
+  }
+  @media(min-width:768px){.character{width:110px;height:110px;font-size:60px;}}
+
+  /* 連接線動畫 */
+  .connect-line{
+    stroke-dasharray:200;stroke-dashoffset:200;
+    animation:drawLine 1s ease forwards;
+  }
+  @keyframes drawLine{to{stroke-dashoffset:0;}}
+
+  /* 星星獎勵動畫 */
+  .reward-star{
+    display:inline-block;font-size:36px;
+    animation:bounce-in .5s cubic-bezier(.2,.8,.2,1) both;
+  }
+</style>
+</head>
+<body class="relative">
+
+<!-- 背景裝飾 -->
+<div class="float-deco cloud" style="top:8%;left:5%;font-size:60px;">☁️</div>
+<div class="float-deco cloud" style="top:20%;right:8%;font-size:50px;animation-delay:-4s;">☁️</div>
+<div class="float-deco cloud" style="top:60%;left:3%;font-size:44px;animation-delay:-8s;">☁️</div>
+<div class="float-deco star" style="top:15%;right:20%;font-size:28px;">✨</div>
+<div class="float-deco star" style="top:40%;left:8%;font-size:22px;animation-delay:-1s;">⭐</div>
+<div class="float-deco star" style="top:70%;right:12%;font-size:26px;animation-delay:-2s;">✨</div>
+<div class="float-deco" style="top:5%;left:45%;font-size:30px;animation:floatX 20s ease-in-out infinite reverse;">🌐</div>
+
+<!-- ===== 頂部進度條 ===== -->
+<div id="topBar" class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b-4 border-blue-100 px-3 md:px-8 py-3 hidden">
+  <div class="max-w-5xl mx-auto flex items-center gap-2 md:gap-3">
+    <div class="text-2xl md:text-3xl wiggle">🕸️</div>
+    <div class="flex-1 flex items-center gap-1 md:gap-2" id="progressDots">
+      <div class="progress-dot" data-step="1">1</div>
+      <div class="progress-line"><div class="progress-line-fill" id="line1"></div></div>
+      <div class="progress-dot" data-step="2">2</div>
+      <div class="progress-line"><div class="progress-line-fill" id="line2"></div></div>
+      <div class="progress-dot" data-step="3">3</div>
+      <div class="progress-line"><div class="progress-line-fill" id="line3"></div></div>
+      <div class="progress-dot" data-step="4">4</div>
+      <div class="progress-line"><div class="progress-line-fill" id="line4"></div></div>
+      <div class="progress-dot" data-step="5">5</div>
+      <div class="progress-line"><div class="progress-line-fill" id="line5"></div></div>
+      <div class="progress-dot" data-step="6">🏆</div>
+    </div>
+    <div class="text-base md:text-lg font-bold text-amber-600 flex items-center gap-1">
+      <span>⭐</span><span id="scoreText">0</span>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 主要遊戲容器 ===== -->
+<main class="relative z-10 max-w-5xl mx-auto px-3 md:px-6 py-6 md:py-10">
+
+<!-- ==================== 第 0 關：封面 / 開始 ==================== -->
+<section id="screen0" class="bounce-in">
+  <div class="game-card p-6 md:p-12 text-center relative overflow-hidden" style="background:linear-gradient(135deg,#eff6ff 0%,#fef3c7 60%,#fce7f3 100%);">
+    <div class="absolute top-4 right-4 text-5xl md:text-7xl wiggle">🕸️</div>
+    <div class="absolute bottom-4 left-4 text-4xl md:text-6xl opacity-70">🌐</div>
+
+    <div class="flex justify-center mb-4">
+      <div class="character" style="background:linear-gradient(135deg,#fde68a,#fbbf24);">🤖</div>
+    </div>
+    <div class="inline-block bg-amber-100 text-amber-800 px-4 py-1 rounded-full font-bold text-base md:text-lg mb-3">📚 語文互動課堂</div>
+    <h1 class="title-xl font-black text-gray-800 leading-tight mb-2">
+      一「網」打盡
+    </h1>
+    <p class="text-lg md:text-2xl text-blue-700 font-bold mb-6">互聯網探險之旅 🚀</p>
+
+    <div class="speech-bubble max-w-2xl mx-auto mb-8 text-left">
+      <p class="text-base md:text-xl text-gray-700 leading-relaxed">
+        大家好！我是小網 <span class="text-2xl">🤖</span>，今天我會帶大家一起探索「互聯網」這個神奇的世界！我們會通過 <b class="text-blue-600">5 個關卡</b>，一起來：
+      </p>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
+        <div class="bg-blue-50 rounded-xl p-2 text-center"><div class="text-2xl">📖</div><div class="text-sm font-bold text-blue-700">理解文意</div></div>
+        <div class="bg-orange-50 rounded-xl p-2 text-center"><div class="text-2xl">📝</div><div class="text-sm font-bold text-orange-700">說明文特點</div></div>
+        <div class="bg-green-50 rounded-xl p-2 text-center"><div class="text-2xl">🎯</div><div class="text-sm font-bold text-green-700">找中心句</div></div>
+        <div class="bg-pink-50 rounded-xl p-2 text-center"><div class="text-2xl">🔍</div><div class="text-sm font-bold text-pink-700">說明方法</div></div>
+      </div>
+    </div>
+
+    <button onclick="startGame()" class="btn-primary btn-orange text-xl md:text-2xl px-10 py-4 md:px-14 md:py-5">
+      🎮 開始探險！
+    </button>
+    <p class="mt-4 text-sm text-gray-500">適合手機、平板和電腦 · 建議開聲音遊玩 🔊</p>
+  </div>
+</section>
+
+<!-- ==================== 第 1 關：文意理解（情境選擇） ==================== -->
+<section id="screen1" class="hidden">
+  <div class="game-card p-5 md:p-10">
+    <div class="flex items-start gap-3 md:gap-4 mb-6">
+      <div class="character">🤖</div>
+      <div class="speech-bubble flex-1">
+        <div class="badge-star star-yellow mb-2">第 1 關 · 文意理解</div>
+        <h2 class="text-xl md:text-2xl font-black text-gray-800 mb-1">互聯網可以做什麼？</h2>
+        <p class="text-base md:text-lg text-gray-700">我們先來認識互聯網的功用。請讀一讀課文，然後幫小網選出<b class="text-blue-600">正確的答案</b>吧！</p>
+      </div>
+    </div>
+
+    <!-- Q1 -->
+    <div class="mb-6 bg-blue-50/60 rounded-2xl p-4 md:p-6" id="q1block">
+      <p class="text-base md:text-xl font-bold text-gray-800 mb-3">
+        <span class="inline-block bg-blue-600 text-white w-8 h-8 md:w-9 md:h-9 rounded-full text-center leading-[32px] md:leading-[36px] mr-2">1</span>
+        課文說：通過互聯網，我們能夠「捕捉」整個世界。這是指互聯網……
+      </p>
+      <div class="space-y-3" id="q1opts">
+        <div class="option-card" onclick="answerMCQ(1,'A',this,false)">
+          <div class="opt-letter">A</div><div class="flex-1">可以用來上網捕魚 🐟</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(1,'B',this,true)">
+          <div class="opt-letter">B</div><div class="flex-1">讓我們接觸世界各地的資訊和人 🌍</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(1,'C',this,false)">
+          <div class="opt-letter">C</div><div class="flex-1">是一張很大的蜘蛛網 🕷️</div>
+        </div>
+      </div>
+      <div id="q1fb" class="hidden mt-3 p-3 rounded-xl text-base md:text-lg font-bold"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="mb-6 bg-orange-50/60 rounded-2xl p-4 md:p-6 opacity-50 pointer-events-none" id="q2block">
+      <p class="text-base md:text-xl font-bold text-gray-800 mb-3">
+        <span class="inline-block bg-orange-500 text-white w-8 h-8 md:w-9 md:h-9 rounded-full text-center leading-[32px] md:leading-[36px] mr-2">2</span>
+        根據課文，互聯網怎樣改變了人們的溝通方式？
+      </p>
+      <div class="space-y-3" id="q2opts">
+        <div class="option-card" onclick="answerMCQ(2,'A',this,false)">
+          <div class="opt-letter">A</div><div class="flex-1">令人們不再需要見面 🙅</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(2,'B',this,false)">
+          <div class="opt-letter">B</div><div class="flex-1">令人們只會發電子郵件 📧</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(2,'C',this,true)">
+          <div class="opt-letter">C</div><div class="flex-1">人們可透過電郵和視像聊天，不受時間地域限制 👨‍👩‍👧‍👦</div>
+        </div>
+      </div>
+      <div id="q2fb" class="hidden mt-3 p-3 rounded-xl text-base md:text-lg font-bold"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="mb-6 bg-green-50/60 rounded-2xl p-4 md:p-6 opacity-50 pointer-events-none" id="q3block">
+      <p class="text-base md:text-xl font-bold text-gray-800 mb-3">
+        <span class="inline-block bg-green-600 text-white w-8 h-8 md:w-9 md:h-9 rounded-full text-center leading-[32px] md:leading-[36px] mr-2">3</span>
+        下列哪一項<span class="text-red-500">不是</span>課文提到互聯網對學習的幫助？
+      </p>
+      <div class="space-y-3" id="q3opts">
+        <div class="option-card" onclick="answerMCQ(3,'A',this,false)">
+          <div class="opt-letter">A</div><div class="flex-1">閱讀電子書、上網做家課 📖</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(3,'B',this,true)">
+          <div class="opt-letter">B</div><div class="flex-1">代替老師改功課 ✏️</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(3,'C',this,false)">
+          <div class="opt-letter">C</div><div class="flex-1">查閱世界各地資訊、利用網上字典 🔎</div>
+        </div>
+      </div>
+      <div id="q3fb" class="hidden mt-3 p-3 rounded-xl text-base md:text-lg font-bold"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="mb-6 bg-pink-50/60 rounded-2xl p-4 md:p-6 opacity-50 pointer-events-none" id="q4block">
+      <p class="text-base md:text-xl font-bold text-gray-800 mb-3">
+        <span class="inline-block bg-pink-500 text-white w-8 h-8 md:w-9 md:h-9 rounded-full text-center leading-[32px] md:leading-[36px] mr-2">4</span>
+        作者覺得互聯網是怎樣的工具？
+      </p>
+      <div class="space-y-3" id="q4opts">
+        <div class="option-card" onclick="answerMCQ(4,'A',this,false)">
+          <div class="opt-letter">A</div><div class="flex-1">只會令人沉迷的壞東西 😠</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(4,'B',this,true)">
+          <div class="opt-letter">B</div><div class="flex-1">豐富人生、擴闊視野的好工具 🌈</div>
+        </div>
+        <div class="option-card" onclick="answerMCQ(4,'C',this,false)">
+          <div class="opt-letter">C</div><div class="flex-1">沒有什麼用處的東西 🤷</div>
+        </div>
+      </div>
+      <div id="q4fb" class="hidden mt-3 p-3 rounded-xl text-base md:text-lg font-bold"></div>
+    </div>
+
+    <div id="next1" class="hidden text-center mt-6">
+      <button onclick="goTo(2)" class="btn-primary text-lg md:text-xl px-8 py-3 md:px-10 md:py-4">
+        太棒了！下一關 → 📝
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 2 關：認識說明文 ==================== -->
+<section id="screen2" class="hidden">
+  <div class="game-card p-5 md:p-10">
+    <div class="flex items-start gap-3 md:gap-4 mb-6">
+      <div class="character">🤖</div>
+      <div class="speech-bubble flex-1">
+        <div class="badge-star star-yellow mb-2">第 2 關 · 說明文特點</div>
+        <h2 class="text-xl md:text-2xl font-black text-gray-800 mb-1">《一「網」打盡》是什麼文體？</h2>
+        <p class="text-base md:text-lg text-gray-700">這是一篇<b class="text-orange-600">說明文</b>！一起來看看說明文有什麼特點吧。</p>
+      </div>
+    </div>
+
+    <!-- 說明文介紹卡 -->
+    <div class="grid md:grid-cols-2 gap-4 mb-6">
+      <div class="method-card method-orange p-5 md:p-6">
+        <div class="text-4xl md:text-5xl mb-2">📋</div>
+        <h3 class="text-xl md:text-2xl font-black mb-2">什麼是說明文？</h3>
+        <p class="text-base md:text-lg leading-relaxed">說明文是用來<b>介紹事物、解釋事理</b>的文章。它的目的是讓讀者認識事物的特點、作用或原理。</p>
+      </div>
+      <div class="method-card method-blue p-5 md:p-6">
+        <div class="text-4xl md:text-5xl mb-2">🎯</div>
+        <h3 class="text-xl md:text-2xl font-black mb-2">本文說明對象</h3>
+        <p class="text-base md:text-lg leading-relaxed">本文的說明對象是<b>「互聯網」</b>，介紹互聯網如何與我們的生活息息相關。</p>
+      </div>
+    </div>
+
+    <!-- 三大特點 -->
+    <h3 class="text-lg md:text-xl font-black text-gray-800 mb-3">🌟 說明文的三大特點</h3>
+    <div class="grid md:grid-cols-3 gap-3 md:gap-4 mb-6">
+      <div class="bg-amber-50 border-4 border-amber-200 rounded-2xl p-4 text-center">
+        <div class="text-4xl md:text-5xl mb-2">📌</div>
+        <h4 class="text-lg md:text-xl font-black text-amber-700 mb-1">客觀說明</h4>
+        <p class="text-sm md:text-base text-gray-700">內容真實、準確，不誇張</p>
+      </div>
+      <div class="bg-sky-50 border-4 border-sky-200 rounded-2xl p-4 text-center">
+        <div class="text-4xl md:text-5xl mb-2">🧩</div>
+        <h4 class="text-lg md:text-xl font-black text-sky-700 mb-1">條理清晰</h4>
+        <p class="text-sm md:text-base text-gray-700">按一定順序分段介紹，每段有中心</p>
+      </div>
+      <div class="bg-rose-50 border-4 border-rose-200 rounded-2xl p-4 text-center">
+        <div class="text-4xl md:text-5xl mb-2">💡</div>
+        <h4 class="text-lg md:text-xl font-black text-rose-700 mb-1">用說明方法</h4>
+        <p class="text-sm md:text-base text-gray-700">用不同方法把事物說清楚</p>
+      </div>
+    </div>
+
+    <!-- 文章結構 -->
+    <h3 class="text-lg md:text-xl font-black text-gray-800 mb-3">🗺️ 本文的結構（總—分—總）</h3>
+    <div class="bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl p-4 md:p-6 mb-6 border-4 border-indigo-100">
+      <div class="space-y-3">
+        <div class="flex items-center gap-3 bg-white rounded-xl p-3 shadow-sm">
+          <div class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-600 text-white flex items-center justify-center font-black text-lg md:text-xl shrink-0">總</div>
+          <div class="flex-1">
+            <div class="font-black text-indigo-700 text-base md:text-lg">第 1 段：總起</div>
+            <div class="text-sm md:text-base text-gray-600">點出互聯網像一張大網，能「捕捉」世界</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 bg-white rounded-xl p-3 shadow-sm">
+          <div class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 text-white flex items-center justify-center font-black text-lg md:text-xl shrink-0">分</div>
+          <div class="flex-1">
+            <div class="font-black text-purple-700 text-base md:text-lg">第 2–4 段：分說</div>
+            <div class="text-sm md:text-base text-gray-600">從「溝通」「生活」「學習」三方面說明互聯網的用途</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 bg-white rounded-xl p-3 shadow-sm">
+          <div class="w-12 h-12 md:w-14 md:h-14 rounded-full bg-gradient-to-br from-pink-400 to-pink-600 text-white flex items-center justify-center font-black text-lg md:text-xl shrink-0">總</div>
+          <div class="flex-1">
+            <div class="font-black text-pink-700 text-base md:text-lg">第 5 段：總結</div>
+            <div class="text-sm md:text-base text-gray-600">總結互聯網與生活息息相關，是好工具</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 小測試 -->
+    <div class="bg-yellow-50 border-4 border-yellow-200 rounded-2xl p-4 md:p-5">
+      <h3 class="text-lg md:text-xl font-black text-gray-800 mb-3">✋ 小挑戰：本文是什麼結構？</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-3" id="structOpts">
+        <div class="option-card" onclick="answerStruct('A',this,false)"><div class="opt-letter">A</div><div class="flex-1">總—分（先總述再分說）</div></div>
+        <div class="option-card" onclick="answerStruct('B',this,true)"><div class="opt-letter">B</div><div class="flex-1">總—分—總（首尾呼應）</div></div>
+        <div class="option-card" onclick="answerStruct('C',this,false)"><div class="opt-letter">C</div><div class="flex-1">分—總（先分說再總結）</div></div>
+      </div>
+      <div id="structFb" class="hidden mt-3 p-3 rounded-xl text-base md:text-lg font-bold"></div>
+    </div>
+
+    <div id="next2" class="hidden text-center mt-6">
+      <button onclick="goTo(3)" class="btn-primary text-lg md:text-xl px-8 py-3 md:px-10 md:py-4">
+        厲害！下一關 → 🎯
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 3 關：找中心句 ==================== -->
+<section id="screen3" class="hidden">
+  <div class="game-card p-5 md:p-10">
+    <div class="flex items-start gap-3 md:gap-4 mb-6">
+      <div class="character">🤖</div>
+      <div class="speech-bubble flex-1">
+        <div class="badge-star star-yellow mb-2">第 3 關 · 找中心句</div>
+        <h2 class="text-xl md:text-2xl font-black text-gray-800 mb-1">偵探出任務！找出每段的中心句 🔍</h2>
+        <p class="text-base md:text-lg text-gray-700">
+          <b>中心句</b>是概括一段話主要意思的句子，通常在段首或段尾。<br>
+          請點選你認為是<span class="text-green-600 font-bold">每段中心句</span>的句子！
+        </p>
+      </div>
+    </div>
+
+    <div class="bg-blue-50 border-l-8 border-blue-400 rounded-xl p-3 md:p-4 mb-5 text-sm md:text-base text-blue-800">
+      💡 <b>小提示：</b>點擊句子選出中心句，選對了會變綠色，可多次嘗試。
+    </div>
+
+    <!-- 第2段 -->
+    <div class="mb-5 bg-white border-4 border-gray-100 rounded-2xl p-4 md:p-5">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="bg-blue-600 text-white px-3 py-1 rounded-full font-bold text-sm md:text-base">第 2 段 · 溝通</span>
+        <span class="text-sm md:text-base text-gray-500" id="para2status"></span>
+      </div>
+      <div class="text-base md:text-lg text-gray-800 leading-loose" id="para2">
+        <span class="clickable-sentence" onclick="checkCenter(this,'para2',0)">從香港發電子郵件給海外的親友，一眨眼對方便能收到。</span>
+        <span class="clickable-sentence" onclick="checkCenter(this,'para2',1)">如要見其人，聽其聲，只要通過電腦視像鏡頭，就可以跟對方在網上聊天，即使遠在天邊，我們也會感覺對方近在身旁。</span>
+        <span class="clickable-sentence" onclick="checkCenter(this,'para2',2)">大家可以不受時間、地域的限制，自由交往，世界成了一個「地球村」。</span>
+        <span class="clickable-sentence correct-target" data-correct="1" onclick="checkCenter(this,'para2',3,true)">互聯網改變了人們的溝通方式，讓人與人的距離縮短了。</span>
+      </div>
+    </div>
+
+    <!-- 第3段 -->
+    <div class="mb-5 bg-white border-4 border-gray-100 rounded-2xl p-4 md:p-5 opacity-60 pointer-events-none" id="para3wrap">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="bg-orange-500 text-white px-3 py-1 rounded-full font-bold text-sm md:text-base">第 3 段 · 生活</span>
+        <span class="text-sm md:text-base text-gray-500" id="para3status"></span>
+      </div>
+      <div class="text-base md:text-lg text-gray-800 leading-loose" id="para3">
+        <span class="clickable-sentence" onclick="checkCenter(this,'para3',0)">讀新聞、看電影、聽音樂、玩遊戲，我們在網上已經可以做到，至於購物，我們也可以在「網上商場」使用「電子錢包」。</span>
+        <span class="clickable-sentence" onclick="checkCenter(this,'para3',1)">我們甚至可以利用網上實景地圖，規劃旅遊路線，瀏覽異國風光。</span>
+        <span class="clickable-sentence correct-target" data-correct="1" onclick="checkCenter(this,'para3',2,true)">互聯網讓我們的生活更方便，更豐富多彩。</span>
+      </div>
+    </div>
+
+    <!-- 第4段 -->
+    <div class="mb-5 bg-white border-4 border-gray-100 rounded-2xl p-4 md:p-5 opacity-60 pointer-events-none" id="para4wrap">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="bg-green-600 text-white px-3 py-1 rounded-full font-bold text-sm md:text-base">第 4 段 · 學習</span>
+        <span class="text-sm md:text-base text-gray-500" id="para4status"></span>
+      </div>
+      <div class="text-base md:text-lg text-gray-800 leading-loose" id="para4">
+        <span class="clickable-sentence" onclick="checkCenter(this,'para4',0)">今天，閱讀電子書，上網做家課，或者安坐家中通過互聯網聽老師講課，跟同學進行即時答問和討論，已成為重要的學習模式。</span>
+        <span class="clickable-sentence" onclick="checkCenter(this,'para4',1)">從前做專題研習，要到圖書館去，在書海中查找資料，現在我們不單可以在互聯網上查閱世界各地的資訊，還可以利用網上字典或翻譯工具，打破因為語言不通而造成的學習障礙。</span>
+        <span class="clickable-sentence" onclick="checkCenter(this,'para4',2)">此外，互聯網上有不同專業的人士可以當我們的老師；在討論區上，可以跟網友研究感興趣的課題。</span>
+        <span class="clickable-sentence correct-target" data-correct="1" onclick="checkCenter(this,'para4',3,true)">互聯網讓學習模式起了很大的變化。</span>
+      </div>
+    </div>
+
+    <div id="next3" class="hidden text-center mt-6">
+      <div class="inline-block bg-green-100 border-4 border-green-300 rounded-2xl p-4 mb-4">
+        <p class="text-base md:text-lg text-green-800 font-bold">🎊 太厲害了！你發現了嗎？本文的中心句多數在<b>段尾</b>，起到總結作用！</p>
+      </div><br>
+      <button onclick="goTo(4)" class="btn-primary btn-green text-lg md:text-xl px-8 py-3 md:px-10 md:py-4">
+        下一關 → 🔍 認識說明方法
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 4 關：說明方法 ==================== -->
+<section id="screen4" class="hidden">
+  <div class="game-card p-5 md:p-10">
+    <div class="flex items-start gap-3 md:gap-4 mb-6">
+      <div class="character">🤖</div>
+      <div class="speech-bubble flex-1">
+        <div class="badge-star star-yellow mb-2">第 4 關 · 說明方法</div>
+        <h2 class="text-xl md:text-2xl font-black text-gray-800 mb-1">作者用了哪些「法寶」把互聯網說清楚？</h2>
+        <p class="text-base md:text-lg text-gray-700">說明文會使用不同的<b class="text-pink-600">說明方法</b>。本文主要用了 3 種方法，一起來認識！</p>
+      </div>
+    </div>
+
+    <!-- 三種說明方法 -->
+    <div class="grid md:grid-cols-3 gap-3 md:gap-4 mb-6">
+      <div class="method-card method-blue p-4 md:p-5">
+        <div class="text-3xl md:text-4xl mb-1">1️⃣</div>
+        <h3 class="text-lg md:text-xl font-black mb-1">打比方</h3>
+        <p class="text-sm md:text-base opacity-95 mb-2">用比喻把抽象事物變具體</p>
+        <div class="bg-white/25 rounded-xl p-2 text-sm md:text-base">
+          例：把互聯網比作<b>「羅網」</b>、<b>「地球村」</b>
+        </div>
+      </div>
+      <div class="method-card method-orange p-4 md:p-5">
+        <div class="text-3xl md:text-4xl mb-1">2️⃣</div>
+        <h3 class="text-lg md:text-xl font-black mb-1">舉例子</h3>
+        <p class="text-sm md:text-base opacity-95 mb-2">用具體事例讓讀者明白</p>
+        <div class="bg-white/25 rounded-xl p-2 text-sm md:text-base">
+          例：電郵、視像聊天、網上購物、電子書……
+        </div>
+      </div>
+      <div class="method-card method-green p-4 md:p-5">
+        <div class="text-3xl md:text-4xl mb-1">3️⃣</div>
+        <h3 class="text-lg md:text-xl font-black mb-1">作比較</h3>
+        <p class="text-sm md:text-base opacity-95 mb-2">用對比突顯事物的特點</p>
+        <div class="bg-white/25 rounded-xl p-2 text-sm md:text-base">
+          例：從前要到圖書館找資料<b>vs</b>現在上網即可查閱
+        </div>
+      </div>
+    </div>
+
+    <!-- 配對遊戲 -->
+    <div class="bg-gradient-to-br from-pink-50 to-purple-50 rounded-2xl p-4 md:p-6 border-4 border-pink-100">
+      <h3 class="text-lg md:text-xl font-black text-gray-800 mb-3">🎮 配對遊戲：下列句子用了哪種說明方法？</h3>
+
+      <!-- 題1 -->
+      <div class="bg-white rounded-xl p-4 mb-3 shadow-sm">
+        <p class="text-base md:text-lg text-gray-800 mb-3">
+          <span class="inline-block bg-pink-500 text-white w-7 h-7 md:w-8 md:h-8 rounded-full text-center leading-7 md:leading-8 font-bold mr-2 text-sm">甲</span>
+          「通過互聯網，我們能夠『捕捉』整個世界」「世界成了一個『地球村』」
+        </p>
+        <div class="grid grid-cols-3 gap-2" id="m1">
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-blue-50 hover:border-blue-300 transition" onclick="matchAnswer(1,'A',this,true)">A. 打比方</button>
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-orange-50 hover:border-orange-300 transition" onclick="matchAnswer(1,'B',this,false)">B. 舉例子</button>
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-green-50 hover:border-green-300 transition" onclick="matchAnswer(1,'C',this,false)">C. 作比較</button>
+        </div>
+        <div id="m1fb" class="hidden mt-2 p-2 rounded-lg text-sm md:text-base font-bold"></div>
+      </div>
+
+      <!-- 題2 -->
+      <div class="bg-white rounded-xl p-4 mb-3 shadow-sm opacity-60 pointer-events-none" id="m2wrap">
+        <p class="text-base md:text-lg text-gray-800 mb-3">
+          <span class="inline-block bg-pink-500 text-white w-7 h-7 md:w-8 md:h-8 rounded-full text-center leading-7 md:leading-8 font-bold mr-2 text-sm">乙</span>
+          「讀新聞、看電影、聽音樂、玩遊戲……我們甚至可以利用網上實景地圖，規劃旅遊路線」
+        </p>
+        <div class="grid grid-cols-3 gap-2" id="m2">
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-blue-50 hover:border-blue-300 transition" onclick="matchAnswer(2,'A',this,false)">A. 打比方</button>
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-orange-50 hover:border-orange-300 transition" onclick="matchAnswer(2,'B',this,true)">B. 舉例子</button>
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-green-50 hover:border-green-300 transition" onclick="matchAnswer(2,'C',this,false)">C. 作比較</button>
+        </div>
+        <div id="m2fb" class="hidden mt-2 p-2 rounded-lg text-sm md:text-base font-bold"></div>
+      </div>
+
+      <!-- 題3 -->
+      <div class="bg-white rounded-xl p-4 mb-3 shadow-sm opacity-60 pointer-events-none" id="m3wrap">
+        <p class="text-base md:text-lg text-gray-800 mb-3">
+          <span class="inline-block bg-pink-500 text-white w-7 h-7 md:w-8 md:h-8 rounded-full text-center leading-7 md:leading-8 font-bold mr-2 text-sm">丙</span>
+          「從前做專題研習，要到圖書館去，在書海中查找資料，現在我們不單可以在互聯網上查閱世界各地的資訊……」
+        </p>
+        <div class="grid grid-cols-3 gap-2" id="m3">
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-blue-50 hover:border-blue-300 transition" onclick="matchAnswer(3,'A',this,false)">A. 打比方</button>
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-orange-50 hover:border-orange-300 transition" onclick="matchAnswer(3,'B',this,false)">B. 舉例子</button>
+          <button class="py-2 px-2 rounded-xl border-3 border-gray-200 bg-white font-bold text-sm md:text-base hover:bg-green-50 hover:border-green-300 transition" onclick="matchAnswer(3,'C',this,true)">C. 作比較</button>
+        </div>
+        <div id="m3fb" class="hidden mt-2 p-2 rounded-lg text-sm md:text-base font-bold"></div>
+      </div>
+    </div>
+
+    <div id="next4" class="hidden text-center mt-6">
+      <button onclick="goTo(5)" class="btn-primary btn-pink text-lg md:text-xl px-8 py-3 md:px-10 md:py-4">
+        最後一關 → 🗺️ 概念圖
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 第 5 關：全文概念圖 + 完賽 ==================== -->
+<section id="screen5" class="hidden">
+  <div class="game-card p-5 md:p-10">
+    <div class="flex items-start gap-3 md:gap-4 mb-6">
+      <div class="character">🤖</div>
+      <div class="speech-bubble flex-1">
+        <div class="badge-star star-yellow mb-2">第 5 關 · 全文概念圖</div>
+        <h2 class="text-xl md:text-2xl font-black text-gray-800 mb-1">一起回顧所學！🗺️</h2>
+        <p class="text-base md:text-lg text-gray-700">這是《一「網」打盡》的概念圖，看看你是不是都學會了？</p>
+      </div>
+    </div>
+
+    <!-- 概念圖 -->
+    <div class="bg-gradient-to-br from-yellow-50 via-orange-50 to-pink-50 rounded-3xl p-4 md:p-8 border-4 border-amber-200 mb-6 overflow-x-auto">
+      <div class="min-w-[320px]">
+        <!-- 中心 -->
+        <div class="flex justify-center mb-6">
+          <div class="mind-center text-center">
+            <div class="text-3xl md:text-4xl mb-1">🕸️</div>
+            <div>一「網」打盡</div>
+            <div class="text-sm md:text-base font-normal opacity-90">（說明文 · 互聯網）</div>
+          </div>
+        </div>
+
+        <!-- 連接線 SVG -->
+        <svg viewBox="0 0 600 60" class="w-full h-12 -mt-4 mb-2" preserveAspectRatio="none">
+          <line x1="300" y1="0" x2="100" y2="55" stroke="#fbbf24" stroke-width="3" class="connect-line"/>
+          <line x1="300" y1="0" x2="300" y2="55" stroke="#f97316" stroke-width="3" class="connect-line" style="animation-delay:.2s"/>
+          <line x1="300" y1="0" x2="500" y2="55" stroke="#22c55e" stroke-width="3" class="connect-line" style="animation-delay:.4s"/>
+        </svg>
+
+        <!-- 三大分支 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mb-4">
+          <div class="mind-node" style="background:linear-gradient(135deg,#60a5fa,#2563eb);">
+            <div class="text-2xl md:text-3xl mb-1">💬</div>
+            <div class="text-base md:text-lg">溝通方面</div>
+            <div class="text-xs md:text-sm font-normal opacity-95 mt-1">電郵 · 視像聊天<br>→ 人與人距離縮短</div>
+          </div>
+          <div class="mind-node" style="background:linear-gradient(135deg,#fb923c,#ea580c);">
+            <div class="text-2xl md:text-3xl mb-1">🛒</div>
+            <div class="text-base md:text-lg">生活方面</div>
+            <div class="text-xs md:text-sm font-normal opacity-95 mt-1">新聞 · 娛樂 · 購物<br>→ 生活更方便豐富</div>
+          </div>
+          <div class="mind-node" style="background:linear-gradient(135deg,#4ade80,#16a34a);">
+            <div class="text-2xl md:text-3xl mb-1">📚</div>
+            <div class="text-base md:text-lg">學習方面</div>
+            <div class="text-xs md:text-sm font-normal opacity-95 mt-1">電子書 · 網課 · 查資料<br>→ 學習模式大變化</div>
+          </div>
+        </div>
+
+        <!-- 總結 -->
+        <svg viewBox="0 0 600 40" class="w-full h-10" preserveAspectRatio="none">
+          <line x1="100" y1="0" x2="300" y2="35" stroke="#ec4899" stroke-width="2" stroke-dasharray="6,4"/>
+          <line x1="300" y1="0" x2="300" y2="35" stroke="#ec4899" stroke-width="2" stroke-dasharray="6,4"/>
+          <line x1="500" y1="0" x2="300" y2="35" stroke="#ec4899" stroke-width="2" stroke-dasharray="6,4"/>
+        </svg>
+        <div class="flex justify-center">
+          <div class="mind-node" style="background:linear-gradient(135deg,#f472b6,#db2777);padding:16px 24px;">
+            <div class="text-2xl md:text-3xl mb-1">🌈</div>
+            <div class="text-base md:text-lg">總結：互聯網是豐富人生、擴闊視野的好工具</div>
+          </div>
+        </div>
+
+        <!-- 文體知識小卡 -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-3 mt-6">
+          <div class="bg-white/80 rounded-xl p-3 text-center shadow">
+            <div class="text-xl md:text-2xl mb-1">📋</div>
+            <div class="text-xs md:text-sm font-bold text-gray-700">文體</div>
+            <div class="text-sm md:text-base font-black text-indigo-700">說明文</div>
+          </div>
+          <div class="bg-white/80 rounded-xl p-3 text-center shadow">
+            <div class="text-xl md:text-2xl mb-1">📐</div>
+            <div class="text-xs md:text-sm font-bold text-gray-700">結構</div>
+            <div class="text-sm md:text-base font-black text-indigo-700">總—分—總</div>
+          </div>
+          <div class="bg-white/80 rounded-xl p-3 text-center shadow">
+            <div class="text-xl md:text-2xl mb-1">🎯</div>
+            <div class="text-xs md:text-sm font-bold text-gray-700">中心句位置</div>
+            <div class="text-sm md:text-base font-black text-indigo-700">段尾為主</div>
+          </div>
+          <div class="bg-white/80 rounded-xl p-3 text-center shadow">
+            <div class="text-xl md:text-2xl mb-1">🔧</div>
+            <div class="text-xs md:text-sm font-bold text-gray-700">說明方法</div>
+            <div class="text-sm md:text-base font-black text-indigo-700">打比方·舉例子·作比較</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 完賽獎狀 -->
+    <div class="text-center bg-gradient-to-br from-yellow-100 via-amber-100 to-orange-100 rounded-3xl p-6 md:p-10 border-4 border-dashed border-amber-400">
+      <div class="text-5xl md:text-7xl mb-3" id="trophy">🏆</div>
+      <h2 class="text-2xl md:text-4xl font-black text-amber-700 mb-2">恭喜你！探險完成！</h2>
+      <p class="text-base md:text-xl text-gray-700 mb-4">你已成功完成《一「網」打盡》所有關卡！</p>
+      <div class="text-2xl md:text-3xl mb-4" id="starRow">
+        <span class="reward-star" style="animation-delay:0s">⭐</span>
+        <span class="reward-star" style="animation-delay:.2s">⭐</span>
+        <span class="reward-star" style="animation-delay:.4s">⭐</span>
+        <span class="reward-star" style="animation-delay:.6s">⭐</span>
+        <span class="reward-star" style="animation-delay:.8s">⭐</span>
+      </div>
+      <div class="inline-block bg-white rounded-2xl px-6 py-3 shadow-lg mb-5">
+        <div class="text-sm md:text-base text-gray-500">你的得分</div>
+        <div class="text-3xl md:text-5xl font-black text-orange-600" id="finalScore">0</div>
+        <div class="text-xs md:text-sm text-gray-400">分</div>
+      </div>
+      <div>
+        <button onclick="restartGame()" class="btn-primary text-lg md:text-xl px-8 py-3 md:px-10 md:py-4">
+          🔄 再玩一次
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script>
+// ===== 音效系統（Web Audio API，不依賴外部檔案）=====
+let audioCtx;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playTone(freq,dur,type='sine',vol=.15){
+  try{
+    const ctx=getCtx();
+    const osc=ctx.createOscillator();const g=ctx.createGain();
+    osc.type=type;osc.frequency.value=freq;
+    g.gain.setValueAtTime(vol,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+    osc.connect(g);g.connect(ctx.destination);
+    osc.start();osc.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+function sfxCorrect(){
+  playTone(523,.12,'sine',.2);
+  setTimeout(()=>playTone(659,.12,'sine',.2),100);
+  setTimeout(()=>playTone(784,.2,'sine',.2),200);
+}
+function sfxWrong(){
+  playTone(200,.18,'sawtooth',.12);
+  setTimeout(()=>playTone(150,.2,'sawtooth',.12),120);
+}
+function sfxClick(){playTone(800,.06,'square',.08);}
+function sfxWin(){
+  const notes=[523,659,784,1047,784,1047];
+  notes.forEach((n,i)=>setTimeout(()=>playTone(n,.18,'triangle',.18),i*130));
+}
+function sfxTap(){playTone(440+.1,'sine',.05);}
+
+// ===== 遊戲狀態 =====
+let score=0;
+let currentStep=0;
+let mcqAnswered={1:false,2:false,3:false,4:false};
+let centerDone={para2:false,para3:false,para4:false};
+let matchDone={1:false,2:false,3:false};
+
+function startGame(){
+  sfxClick();
+  document.getElementById('topBar').classList.remove('hidden');
+  goTo(1);
+}
+function goTo(step){
+  sfxClick();
+  for(let i=0;i<=5;i++){
+    const s=document.getElementById('screen'+i);
+    if(s)s.classList.add('hidden');
+  }
+  const target=document.getElementById('screen'+step);
+  target.classList.remove('hidden');
+  target.classList.remove('bounce-in');void target.offsetWidth;target.classList.add('bounce-in');
+  currentStep=step;
+  updateProgress(step);
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(step===5){setTimeout(sfxWin,400);}
+}
+function updateProgress(step){
+  const dots=document.querySelectorAll('.progress-dot');
+  dots.forEach(d=>{const n=+d.dataset.step;d.classList.remove('active','done');});
+  for(let i=1;i<=5;i++){
+    const d=document.querySelector(`.progress-dot[data-step="${i}"]`);
+    if(!d)continue;
+    if(i<step)d.classList.add('done');
+    else if(i===step)d.classList.add('active');
+  }
+  for(let i=1;i<=5;i++){
+    const line=document.getElementById('line'+i);
+    if(line)line.style.width=(i<step?'100%':'0%');
+  }
+}
+function addScore(n){score+=n;document.getElementById('scoreText').textContent=score;}
+
+// ===== 第一關：選擇題 =====
+function answerMCQ(q,letter,el,correct){
+  if(mcqAnswered[q])return;
+  mcqAnswered[q]=true;
+  const fb=document.getElementById('q'+q+'fb');
+  if(correct){
+    el.classList.add('correct');
+    sfxCorrect();addScore(10);
+    fb.className='mt-3 p-3 rounded-xl text-base md:text-lg font-bold bg-green-100 text-green-800';
+    fb.innerHTML='✅ 答對了！+10 分';
+  }else{
+    el.classList.add('wrong');
+    sfxWrong();
+    fb.className='mt-3 p-3 rounded-xl text-base md:text-lg font-bold bg-red-100 text-red-800';
+    fb.innerHTML='❌ 答錯了，再想一想～讓我告訴你正確答案吧！';
+    // 自動標出正確答案
+    const opts=document.getElementById('q'+q+'opts').children;
+    for(const o of opts){if(o.getAttribute('onclick')?.includes('true')){o.classList.add('correct');break;}}
+  }
+  fb.classList.remove('hidden');
+  // 啟用下一題
+  const nextQ=q+1;
+  if(nextQ<=4){
+    const nb=document.getElementById('q'+nextQ+'block');
+    nb.classList.remove('opacity-50','pointer-events-none');
+    nb.classList.add('bounce-in');
+  }
+  // 全部答完顯示下一步
+  if(q===4||Object.keys(mcqAnswered).filter(k=>mcqAnswered[k]).length>=4){
+    setTimeout(()=>{
+      const nx=document.getElementById('next1');
+      nx.classList.remove('hidden');
+      addScore(10); // 完成關卡獎勵
+      sfxWin();
+    },800);
+  }
+}
+
+// ===== 第二關：結構題 =====
+function answerStruct(letter,el,correct){
+  const fb=document.getElementById('structFb');
+  if(el.dataset.done)return;
+  if(correct){
+    el.classList.add('correct');el.dataset.done='1';
+    sfxCorrect();addScore(20);
+    fb.className='mt-3 p-3 rounded-xl text-base md:text-lg font-bold bg-green-100 text-green-800';
+    fb.innerHTML='✅ 完全正確！本文以「總—分—總」結構寫成：開頭點題，中間分三方面說明，結尾總結。+20 分';
+    setTimeout(()=>{document.getElementById('next2').classList.remove('hidden');},600);
+  }else{
+    el.classList.add('wrong');sfxWrong();
+    fb.className='mt-3 p-3 rounded-xl text-base md:text-lg font-bold bg-red-100 text-red-800';
+    fb.innerHTML='❌ 不太對呢～再看看課文：第1段總起，2-4段分述，第5段總結，應該是哪一種？';
+    setTimeout(()=>{el.classList.remove('wrong');},800);
+  }
+  fb.classList.remove('hidden');
+}
+
+// ===== 第三關：找中心句 =====
+function checkCenter(el,paraId,idx,isCorrect){
+  if(centerDone[paraId])return;
+  if(isCorrect){
+    el.classList.add('correct');
+    // 把其他句子取消chosen狀態
+    const siblings=el.parentElement.querySelectorAll('.clickable-sentence');
+    siblings.forEach(s=>{if(s!==el){s.classList.remove('chosen');}});
+    sfxCorrect();addScore(15);
+    centerDone[paraId]=true;
+    document.getElementById(paraId+'status').innerHTML='✅ <span class="text-green-600">找到了！</span>';
+    // 解鎖下一段
+    if(paraId==='para2'){
+      const w=document.getElementById('para3wrap');
+      w.classList.remove('opacity-60','pointer-events-none');w.classList.add('bounce-in');
+    }else if(paraId==='para3'){
+      const w=document.getElementById('para4wrap');
+      w.classList.remove('opacity-60','pointer-events-none');w.classList.add('bounce-in');
+    }else if(paraId==='para4'){
+      addScore(15); // 完成獎勵
+      setTimeout(()=>{document.getElementById('next3').classList.remove('hidden');sfxWin();},600);
+    }
+  }else{
+    el.classList.add('wrong','chosen');sfxWrong();
+    setTimeout(()=>{el.classList.remove('wrong');},700);
+  }
+}
+
+// ===== 第四關：配對說明方法 =====
+function matchAnswer(q,letter,el,correct){
+  if(matchDone[q])return;
+  const fb=document.getElementById('m'+q+'fb');
+  if(correct){
+    el.style.background='linear-gradient(135deg,#4ade80,#22c55e)';
+    el.style.color='#fff';el.style.borderColor='#16a34a';
+    sfxCorrect();addScore(15);matchDone[q]=true;
+    const expl={
+      1:'✅ 正確！把互聯網比作可以「捕捉」世界的網，又把世界比作「地球村」，這是打比方的說明方法。+15 分',
+      2:'✅ 正確！作者列舉了讀新聞、看電影、聽音樂、玩遊戲、購物、規劃路線等例子來說明互聯網的用途，這是舉例子。+15 分',
+      3:'✅ 正確！作者把「從前」到圖書館找資料，和「現在」上網查閱資訊作比較，這是作比較的說明方法。+15 分'
+    };
+    fb.className='mt-2 p-2 rounded-lg text-sm md:text-base font-bold bg-green-100 text-green-800';
+    fb.innerHTML=expl[q];
+    fb.classList.remove('hidden');
+    const nextQ=q+1;
+    if(nextQ<=3){
+      const w=document.getElementById('m'+nextQ+'wrap');
+      w.classList.remove('opacity-60','pointer-events-none');w.classList.add('bounce-in');
+    }
+    if(q===3){
+      addScore(15);
+      setTimeout(()=>{document.getElementById('next4').classList.remove('hidden');sfxWin();},600);
+    }
+  }else{
+    el.style.background='#fecaca';el.style.borderColor='#ef4444';el.style.color='#b91c1c';
+    sfxWrong();
+    setTimeout(()=>{el.style.background='';el.style.color='';el.style.borderColor='';},700);
+  }
+}
+
+// ===== 重新開始 =====
+function restartGame(){
+  sfxClick();score=0;document.getElementById('scoreText').textContent=0;
+  mcqAnswered={1:false,2:false,3:false,4:false};
+  centerDone={para2:false,para3:false,para4:false};
+  matchDone={1:false,2:false,3:false};
+  // 重置選項
+  document.querySelectorAll('.option-card').forEach(el=>{el.classList.remove('correct','wrong','selected');});
+  document.querySelectorAll('.clickable-sentence').forEach(el=>{el.classList.remove('correct','wrong','chosen');});
+  document.querySelectorAll('[id^="q"][id$="block"],[id^="m"][id$="wrap"],#para3wrap,#para4wrap').forEach(el=>{
+    el.classList.add('opacity-50','pointer-events-none');
+  });
+  document.getElementById('q2block').classList.add('opacity-50','pointer-events-none');
+  document.getElementById('q3block').classList.add('opacity-50','pointer-events-none');
+  document.getElementById('q4block').classList.add('opacity-50','pointer-events-none');
+  for(let i=1;i<=4;i++){document.getElementById('q'+i+'fb').classList.add('hidden');}
+  document.getElementById('structFb').classList.add('hidden');
+  for(let i=1;i<=3;i++){document.getElementById('m'+i+'fb').classList.add('hidden');
+    const btns=document.getElementById('m'+i).querySelectorAll('button');
+    btns.forEach(b=>{b.style.background='';b.style.color='';b.style.borderColor='';});
+  }
+  ['para2','para3','para4'].forEach(p=>{document.getElementById(p+'status').innerHTML='';});
+  // 解鎖第一題
+  document.getElementById('q1block').classList.remove('opacity-50','pointer-events-none');
+  document.getElementById('m2wrap').classList.add('opacity-60','pointer-events-none');
+  document.getElementById('m3wrap').classList.add('opacity-60','pointer-events-none');
+  // 隱藏所有 next
+  ['next1','next2','next3','next4'].forEach(id=>{document.getElementById(id).classList.add('hidden');});
+  document.getElementById('finalScore').textContent=0;
+  document.getElementById('topBar').classList.add('hidden');
+  goTo(0);
+}
+
+// 頁面加載完成後小動畫
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    const ch=document.querySelector('.character');if(ch)ch.classList.add('wiggle');
+  },500);
+});
+
+// 最終顯示分數
+const origGoTo=goTo;
+goTo=function(step){
+  origGoTo(step);
+  if(step===5){setTimeout(()=>{document.getElementById('finalScore').textContent=score;},300);}
+};
+</script>
+</body>
+</html>

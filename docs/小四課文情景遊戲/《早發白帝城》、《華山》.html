@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>古詩情景互動學堂 · 升級版</title>
+<!-- 已移除外部 CDN 依賴（SortableJS/TailwindCSS），改用原生 HTML5 拖拽實現 -->
+<style>
+:root{
+  --paper:#f5ecd7;
+  --paper-dark:#ebe0c4;
+  --ink:#2c2418;
+  --ink-light:#5c4f3a;
+  --red:#b9362b;
+  --red-dark:#8e2720;
+  --green:#3a6b52;
+  --green-dark:#2a4f3c;
+  --gold:#c4923a;
+  --blue:#3d6b8a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;overflow-x:hidden;}
+body{
+  font-family:'PingFang TC','Noto Serif TC','Songti SC','STSong','SimSun','Microsoft JhengHei',serif;
+  background:var(--paper);
+  color:var(--ink);
+  min-height:100vh;
+  position:relative;
+  font-size:18px;
+  line-height:1.7;
+}
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 20% 0%,rgba(185,54,43,0.04),transparent 50%),
+    radial-gradient(ellipse at 80% 100%,rgba(58,107,82,0.05),transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.15 0 0 0 0 0.1 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.wrap{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:16px;}
+@media(min-width:768px){.wrap{padding:28px;}}
+@media(min-width:1024px){.wrap{padding:36px;max-width:1000px;}}
+
+/* 頁首 */
+.header{text-align:center;padding:20px 0 10px;position:relative;}
+.header::after{
+  content:'';display:block;width:80%;max-width:400px;height:3px;margin:16px auto 0;
+  background:linear-gradient(90deg,transparent,var(--red),var(--gold),var(--red),transparent);
+  border-radius:2px;
+}
+.title-main{
+  font-family:'STKaiti','KaiTi','PingFang TC','Noto Serif TC',serif;
+  font-size:36px;font-weight:900;color:var(--ink);
+  letter-spacing:8px;margin:0;
+  text-shadow:2px 2px 0 rgba(185,54,43,0.08);
+}
+@media(min-width:768px){.title-main{font-size:52px;letter-spacing:12px;}}
+.title-sub{
+  font-size:16px;color:var(--ink-light);margin-top:8px;letter-spacing:4px;
+}
+@media(min-width:768px){.title-sub{font-size:20px;}}
+
+/* 詩選卡片 */
+.poem-select{display:grid;grid-template-columns:1fr;gap:20px;margin:24px 0;}
+@media(min-width:768px){.poem-select{grid-template-columns:1fr 1fr;gap:28px;}}
+.poem-card{
+  background:linear-gradient(135deg,#fffdf6,#f7efd8);
+  border:2px solid var(--ink);
+  border-radius:16px;padding:20px;cursor:pointer;
+  transition:all .3s cubic-bezier(.2,.8,.2,1);
+  position:relative;overflow:hidden;
+  box-shadow:4px 4px 0 rgba(44,36,24,0.15);
+}
+.poem-card:hover,.poem-card:active{
+  transform:translate(-3px,-3px);
+  box-shadow:7px 7px 0 rgba(44,36,24,0.2);
+  border-color:var(--red);
+}
+.poem-card .card-stamp{
+  position:absolute;top:12px;right:12px;
+  width:56px;height:56px;background:var(--red);color:#f5ecd7;
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-family:'STKaiti','KaiTi',serif;font-size:14px;font-weight:900;
+  transform:rotate(8deg);line-height:1.2;text-align:center;
+  box-shadow:2px 2px 4px rgba(0,0,0,0.2);
+}
+.poem-card img{width:100%;height:180px;object-fit:cover;border-radius:10px;margin-bottom:14px;border:1px solid var(--paper-dark);}
+@media(min-width:768px){.poem-card img{height:220px;}}
+.poem-card h2{
+  font-family:'STKaiti','KaiTi',serif;font-size:28px;margin:0 0 6px;color:var(--ink);
+}
+.poem-card .author{font-size:16px;color:var(--ink-light);margin-bottom:10px;}
+.poem-card .preview{font-size:18px;line-height:1.8;color:var(--ink);}
+
+/* 遊戲區 */
+.game-area{display:none;}
+.game-area.active{display:block;animation:fadeIn .5s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+
+/* 頂部進度條 */
+.progress-bar{
+  background:#fffdf6;border:2px solid var(--ink);border-radius:40px;
+  padding:6px;margin-bottom:20px;display:flex;align-items:center;gap:6px;
+  box-shadow:3px 3px 0 rgba(44,36,24,0.1);
+}
+.progress-seg{
+  flex:1;height:14px;border-radius:20px;background:var(--paper-dark);
+  transition:background .4s;position:relative;
+}
+.progress-seg.done{background:var(--green);}
+.progress-seg.current{background:var(--red);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.6;}}
+.top-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;}
+.back-btn,.read-btn{
+  background:var(--ink);color:var(--paper);border:none;border-radius:40px;
+  padding:10px 18px;font-size:16px;font-family:inherit;cursor:pointer;
+  font-weight:700;transition:all .2s;white-space:nowrap;
+}
+.back-btn:hover{background:var(--red);}
+.read-btn{background:var(--red);}
+.read-btn:hover{background:var(--red-dark);}
+.read-btn.playing{background:var(--green);animation:btnPulse 1s infinite;}
+@keyframes btnPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+.star-display{
+  font-size:22px;margin-left:auto;letter-spacing:2px;
+}
+
+/* 關卡容器 */
+.stage{display:none;animation:stageIn .4s ease;}
+.stage.active{display:block;}
+@keyframes stageIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+.stage-title{
+  text-align:center;margin-bottom:16px;
+}
+.stage-badge{
+  display:inline-block;background:var(--red);color:#fffdf6;
+  padding:4px 16px;border-radius:20px;font-size:14px;font-weight:700;
+  margin-bottom:8px;letter-spacing:2px;
+}
+.stage-name{
+  font-family:'STKaiti','KaiTi',serif;font-size:30px;font-weight:900;
+  color:var(--ink);margin:0;letter-spacing:4px;
+}
+@media(min-width:768px){.stage-name{font-size:38px;}}
+.stage-question{
+  font-size:20px;color:var(--ink);text-align:center;margin:12px 0 20px;
+  font-weight:600;line-height:1.6;
+}
+@media(min-width:768px){.stage-question{font-size:24px;}}
+
+/* 水墨卡片 */
+.ink-card{
+  background:linear-gradient(135deg,#fffdf8,#f9f1dc);
+  border:2px solid var(--ink);border-radius:16px;
+  padding:24px;margin-bottom:16px;
+  box-shadow:4px 4px 0 rgba(44,36,24,0.12);
+  position:relative;
+}
+.ink-card::before{
+  content:'';position:absolute;top:8px;left:8px;right:8px;bottom:8px;
+  border:1px solid rgba(44,36,24,0.15);border-radius:10px;pointer-events:none;
+}
+.scene-img{
+  width:100%;max-height:340px;object-fit:cover;border-radius:12px;
+  border:2px solid var(--ink);margin-bottom:16px;
+  box-shadow:3px 3px 0 rgba(44,36,24,0.12);
+}
+@media(min-width:768px){.scene-img{max-height:420px;}}
+
+/* 詩句展示 */
+.poem-display{
+  font-family:'STKaiti','KaiTi','PingFang TC','Noto Serif TC',serif;
+  font-size:32px;line-height:2;text-align:center;
+  color:var(--ink);margin:16px 0;letter-spacing:4px;
+}
+@media(min-width:768px){.poem-display{font-size:42px;letter-spacing:6px;}}
+.poem-display .blank{
+  display:inline-block;min-width:1.2em;border-bottom:3px solid var(--red);
+  margin:0 6px;color:var(--red);font-weight:900;
+}
+.poem-display .highlight{color:var(--red);font-weight:900;}
+
+/* 選項按鈕 */
+.options-grid{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0;}
+@media(min-width:600px){.options-grid{grid-template-columns:1fr 1fr;}}
+.opt-btn{
+  background:#fffdf6;border:2px solid var(--ink);border-radius:12px;
+  padding:16px 20px;font-size:19px;font-family:inherit;cursor:pointer;
+  text-align:left;transition:all .25s;color:var(--ink);font-weight:600;
+  line-height:1.5;box-shadow:3px 3px 0 rgba(44,36,24,0.1);
+  position:relative;display:block;width:100%;
+}
+.opt-btn:hover:not(.disabled){transform:translate(-2px,-2px);box-shadow:5px 5px 0 rgba(44,36,24,0.15);border-color:var(--red);}
+.opt-btn.correct{background:#e0f0e5;border-color:var(--green);color:var(--green-dark);}
+.opt-btn.wrong{background:#f5e0de;border-color:var(--red);color:var(--red-dark);}
+.opt-btn.disabled{cursor:default;opacity:.7;}
+.opt-btn .opt-label{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;background:var(--ink);color:var(--paper);
+  border-radius:50%;font-size:15px;font-weight:900;margin-right:10px;
+  flex-shrink:0;
+}
+.opt-btn.correct .opt-label{background:var(--green);}
+.opt-btn.wrong .opt-label{background:var(--red);}
+
+/* 字卡 */
+.word-bank{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:16px 0;}
+.word-card{
+  width:60px;height:60px;background:#fffdf6;border:2px solid var(--ink);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:30px;font-family:'STKaiti','KaiTi',serif;font-weight:900;
+  cursor:pointer;transition:all .25s;box-shadow:2px 2px 0 rgba(44,36,24,0.1);
+  color:var(--ink);
+}
+@media(min-width:768px){.word-card{width:72px;height:72px;font-size:36px;}}
+.word-card:hover:not(.used){transform:translate(-2px,-2px);box-shadow:4px 4px 0 rgba(44,36,24,0.15);border-color:var(--red);}
+.word-card.used{opacity:.3;pointer-events:none;background:var(--paper-dark);}
+.word-card.correct{background:#e0f0e5;border-color:var(--green);color:var(--green-dark);opacity:1;}
+.word-card.wrong{background:#f5e0de;border-color:var(--red);color:var(--red-dark);animation:shake .4s;}
+@keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+
+/* 修辭分析 */
+.rhetoric-box{
+  background:rgba(185,54,43,0.06);border:2px dashed var(--red);
+  border-radius:12px;padding:16px;margin:12px 0;
+}
+.rhetoric-label{
+  display:inline-block;background:var(--red);color:#fff;padding:3px 12px;
+  border-radius:6px;font-size:14px;font-weight:700;margin-bottom:8px;
+}
+.rhetoric-text{font-size:18px;line-height:1.7;color:var(--ink);}
+
+/* 拖拽排序 */
+.drag-list{list-style:none;padding:0;margin:16px 0;display:flex;flex-direction:column;gap:10px;min-height:60px;}
+.drag-item{
+  background:#fffdf6;border:2px solid var(--ink);border-radius:12px;
+  padding:14px 18px;font-size:24px;font-family:'STKaiti','KaiTi',serif;
+  cursor:grab;transition:all .2s;display:flex;align-items:center;gap:12px;
+  box-shadow:3px 3px 0 rgba(44,36,24,0.1);font-weight:700;
+  letter-spacing:4px;
+}
+@media(min-width:768px){.drag-item{font-size:30px;padding:18px 24px;}}
+.drag-item.sortable-ghost{opacity:.4;background:var(--paper-dark);}
+.drag-item.sortable-chosen{border-color:var(--red);background:#fff9ee;}
+.drag-item.dragging{opacity:.5;background:var(--paper-dark);border-color:var(--red);transform:scale(1.02);}
+.drag-item.drag-over{border-top:4px solid var(--red);padding-top:10px;}
+.drag-item.correct{background:#e0f0e5;border-color:var(--green);}
+.drag-item.wrong{background:#f5e0de;border-color:var(--red);}
+.drag-num{
+  width:36px;height:36px;background:var(--ink);color:var(--paper);
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;font-family:inherit;
+}
+.drag-arrows{display:flex;flex-direction:column;gap:4px;flex-shrink:0;margin-left:8px;}
+.arrow-btn{
+  width:36px;height:32px;border:2px solid var(--ink);background:#fffdf6;
+  border-radius:6px;font-size:14px;cursor:pointer;color:var(--ink);
+  display:flex;align-items:center;justify-content:center;
+  transition:all .15s;font-weight:900;padding:0;
+}
+.arrow-btn:hover,.arrow-btn:active{background:var(--red);color:#fff;border-color:var(--red);}
+
+/* 配對連連看 */
+.match-container{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0;}
+.match-col{display:flex;flex-direction:column;gap:10px;}
+.match-item{
+  background:#fffdf6;border:2px solid var(--ink);border-radius:12px;
+  padding:14px;font-size:17px;cursor:pointer;transition:all .25s;
+  text-align:center;font-weight:600;min-height:60px;
+  display:flex;align-items:center;justify-content:center;line-height:1.5;
+  box-shadow:3px 3px 0 rgba(44,36,24,0.1);
+}
+.match-item:hover:not(.matched){border-color:var(--red);transform:translate(-1px,-1px);}
+.match-item.selected{border-color:var(--red);background:#fff9ee;box-shadow:0 0 0 3px rgba(185,54,43,0.2);}
+.match-item.matched{background:#e0f0e5;border-color:var(--green);color:var(--green-dark);cursor:default;}
+.match-item.wrong-match{background:#f5e0de;border-color:var(--red);animation:shake .4s;}
+
+/* 反饋 */
+.feedback{
+  display:none;margin-top:16px;padding:18px;border-radius:12px;
+  font-size:18px;line-height:1.7;font-weight:600;text-align:center;
+  animation:popIn .4s cubic-bezier(.2,.8,.2,1);
+}
+.feedback.show{display:block;}
+.feedback.correct-fb{background:#e0f0e5;border:2px solid var(--green);color:var(--green-dark);}
+.feedback.wrong-fb{background:#f5e0de;border:2px solid var(--red);color:var(--red-dark);}
+@keyframes popIn{from{opacity:0;transform:scale(.9);}to{opacity:1;transform:scale(1);}}
+
+/* 按鈕 */
+.next-btn,.continue-btn{
+  display:none;margin:20px auto 0;background:var(--red);color:#fff;
+  border:none;border-radius:40px;padding:14px 36px;font-size:20px;
+  font-family:inherit;cursor:pointer;font-weight:900;letter-spacing:3px;
+  box-shadow:4px 4px 0 rgba(142,39,32,0.3);transition:all .2s;
+}
+.next-btn.show,.continue-btn.show{display:block;animation:popIn .4s;}
+.next-btn:hover,.continue-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 rgba(142,39,32,0.3);background:var(--red-dark);}
+.check-btn{
+  display:block;margin:16px auto 0;background:var(--red);color:#fff;
+  border:none;border-radius:40px;padding:12px 28px;font-size:18px;
+  font-family:inherit;cursor:pointer;font-weight:900;letter-spacing:2px;
+  box-shadow:4px 4px 0 rgba(142,39,32,0.3);transition:all .2s;
+}
+.check-btn:hover{transform:translate(-2px,-2px);background:var(--red-dark);}
+
+/* 通關頁 */
+.complete-page{display:none;text-align:center;padding:20px 0;}
+.complete-page.active{display:block;animation:fadeIn .6s;}
+.complete-stamp{
+  width:140px;height:140px;border:4px solid var(--red);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;margin:0 auto 20px;
+  background:rgba(185,54,43,0.05);position:relative;
+}
+.complete-stamp::after{
+  content:'詩成';position:absolute;font-family:'STKaiti','KaiTi',serif;
+  font-size:22px;color:var(--red);top:-16px;right:-10px;
+  transform:rotate(15deg);background:var(--paper);padding:2px 8px;
+  border:2px solid var(--red);border-radius:4px;font-weight:900;
+}
+.complete-stamp .big-star{font-size:72px;}
+.complete-title{
+  font-family:'STKaiti','KaiTi',serif;font-size:36px;font-weight:900;
+  color:var(--red);letter-spacing:8px;margin:16px 0;
+}
+@media(min-width:768px){.complete-title{font-size:48px;}}
+.final-poem{
+  font-family:'STKaiti','KaiTi',serif;font-size:28px;line-height:2;
+  letter-spacing:6px;color:var(--ink);margin:20px 0;padding:24px;
+  background:#fffdf6;border:2px solid var(--ink);border-radius:16px;
+  box-shadow:4px 4px 0 rgba(44,36,24,0.1);
+}
+@media(min-width:768px){.final-poem{font-size:36px;}}
+.final-score{font-size:22px;color:var(--ink-light);margin:16px 0;}
+
+/* 慶祝動畫 */
+.confetti{
+  position:fixed;width:10px;height:10px;pointer-events:none;z-index:999;
+  border-radius:2px;
+}
+
+/* 知識卡 */
+.knowledge-card{
+  background:linear-gradient(135deg,rgba(196,146,58,0.1),rgba(185,54,43,0.05));
+  border-left:5px solid var(--gold);border-radius:0 12px 12px 0;
+  padding:16px 20px;margin:14px 0;font-size:17px;line-height:1.8;
+}
+.knowledge-card strong{color:var(--red-dark);}
+
+/* 3D寫實風景點擊互動 */
+.scene-gallery{
+  position:relative;width:100%;max-width:600px;margin:16px auto;
+  border:3px solid var(--ink);border-radius:20px;overflow:hidden;
+  background:#1a1a2e;box-shadow:0 12px 30px rgba(44,36,24,.25);
+  cursor:pointer;
+}
+.scene-main{
+  position:relative;width:100%;aspect-ratio:4/3;overflow:hidden;
+}
+.scene-main-img{
+  width:100%;height:100%;object-fit:cover;
+  transition:opacity .5s ease,transform .5s ease;
+}
+.scene-main-img.fading{opacity:0;transform:scale(1.05);}
+.scene-overlay{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(transparent,rgba(44,36,24,0.9));
+  padding:40px 20px 20px;color:#fff;
+}
+.scene-title{
+  font-family:'STKaiti','KaiTi',serif;font-size:28px;font-weight:900;
+  margin-bottom:6px;letter-spacing:3px;
+}
+.scene-desc{font-size:16px;line-height:1.6;opacity:0.95;}
+.scene-poem{
+  font-family:'STKaiti','KaiTi',serif;font-size:20px;margin-top:8px;
+  color:#ffd700;letter-spacing:2px;
+}
+.click-hint{
+  position:absolute;top:16px;right:16px;
+  background:rgba(185,54,43,0.9);color:#fff;
+  padding:8px 16px;border-radius:20px;font-size:14px;font-weight:700;
+  animation:hintBounce 1s ease-in-out infinite;
+  z-index:5;
+}
+@keyframes hintBounce{
+  0%,100%{transform:scale(1);}
+  50%{transform:scale(1.08);}
+}
+.scene-thumbs{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  background:var(--ink);
+}
+.scene-thumb{
+  aspect-ratio:1;padding:4px;cursor:pointer;
+  border:2px solid transparent;transition:all .3s;
+  position:relative;
+}
+.scene-thumb.active{border-color:var(--red);background:var(--red);}
+.scene-thumb img{
+  width:100%;height:100%;object-fit:cover;border-radius:4px;
+  opacity:0.6;transition:opacity .3s;
+}
+.scene-thumb.active img{opacity:1;}
+.scene-thumb-label{
+  position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+  color:#fff;font-size:11px;font-weight:700;
+  text-shadow:1px 1px 2px rgba(0,0,0,0.8);
+  white-space:nowrap;
+}
+.view-counter{
+  display:flex;justify-content:center;gap:16px;
+  margin:12px 0;font-size:16px;font-weight:700;color:var(--ink-light);
+}
+.viewed-badge{
+  background:var(--green);color:#fff;padding:4px 12px;
+  border-radius:12px;font-size:14px;
+}
+
+/* 進度指示圓點 */
+.stage-dots{display:flex;justify-content:center;gap:8px;margin:8px 0 16px;}
+.stage-dot{width:12px;height:12px;border-radius:50%;background:var(--paper-dark);border:2px solid var(--ink);transition:all .3s;}
+.stage-dot.done{background:var(--green);}
+.stage-dot.current{background:var(--red);transform:scale(1.3);}
+
+/* 滾動條美化 */
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-track{background:var(--paper-dark);}
+::-webkit-scrollbar-thumb{background:var(--ink-light);border-radius:4px;}
+
+@media(min-width:1024px){body{font-size:20px;}}
+
+@keyframes stampIn{
+  0%{transform:rotate(8deg) scale(3);opacity:0;}
+  50%{transform:rotate(8deg) scale(1.1);opacity:1;}
+  100%{transform:rotate(8deg) scale(1);opacity:1;}
+}
+.stamp-anim{animation:stampIn .5s cubic-bezier(.2,.8,.2,1);}
+
+/* 圖片選項 */
+.img-opt-grid{display:grid;grid-template-columns:1fr;gap:16px;margin:16px 0;}
+@media(min-width:700px){.img-opt-grid{grid-template-columns:1fr 1fr 1fr;}}
+.img-opt{
+  background:#fffdf6;border:2px solid var(--ink);border-radius:12px;
+  padding:10px;cursor:pointer;transition:all .25s;text-align:center;
+  box-shadow:3px 3px 0 rgba(44,36,24,0.1);
+}
+.img-opt:hover:not(.disabled){transform:translate(-2px,-2px);box-shadow:5px 5px 0 rgba(44,36,24,0.15);border-color:var(--red);}
+.img-opt img{width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:8px;border:1px solid var(--paper-dark);}
+@media(min-width:700px){.img-opt img{height:140px;}}
+.img-opt span{font-size:16px;font-weight:600;display:block;line-height:1.4;}
+.img-opt.correct{background:#e0f0e5;border-color:var(--green);}
+.img-opt.wrong{background:#f5e0de;border-color:var(--red);}
+.img-opt.disabled{cursor:default;opacity:.7;}
+
+/* 修辭小題進度 */
+.subq-progress{
+  display:flex;justify-content:center;gap:8px;margin:8px 0 16px;
+}
+.subq-dot{width:10px;height:10px;border-radius:50%;background:var(--paper-dark);border:2px solid var(--ink);}
+.subq-dot.done{background:var(--green);}
+.subq-dot.current{background:var(--red);transform:scale(1.2);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ========== 首頁 ========== -->
+<div id="homePage">
+  <div class="header">
+    <h1 class="title-main">古詩情景學堂</h1>
+    <p class="title-sub">走進詩人的世界 · 領略千古風華</p>
+  </div>
+
+  <div class="knowledge-card" style="text-align:center;margin-bottom:24px;">
+    🌟 小書僮，歡迎來到古詩學堂！今天我們要穿越時空，跟隨兩位大詩人一起遊歷山河，<br>
+    <strong>讀詩、賞畫、悟情、習修辭</strong>，成為真正的小詩人！
+  </div>
+
+  <div class="poem-select">
+    <div class="poem-card" onclick="startGame('libai')">
+      <div class="card-stamp">唐詩<br>名篇</div>
+      <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/412a48d_qwen_1792377664201277009_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377664201277009_1.png%22" alt="早發白帝城">
+      <h2>早發白帝城</h2>
+      <p class="author">唐 · 李白</p>
+      <p class="preview">朝辭白帝彩雲間，千里江陵一日還。<br>兩岸猿聲啼不住，輕舟已過萬重山。</p>
+    </div>
+    <div class="poem-card" onclick="startGame('kouzhun')">
+      <div class="card-stamp">宋詩<br>名篇</div>
+      <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/d23d98e_qwen_1792377458508286189_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377458508286189_1.png%22" alt="華山">
+      <h2>華山</h2>
+      <p class="author">宋 · 寇準</p>
+      <p class="preview">只有天在上，更無山與齊。<br>舉頭紅日近，回首白雲低。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 遊戲區 ========== -->
+<div id="gameArea" class="game-area">
+  <div class="top-bar">
+    <button class="back-btn" onclick="goHome()">← 返回</button>
+    <button id="readBtn" class="read-btn" onclick="toggleRead()">🔊 全詩朗讀</button>
+    <div class="star-display" id="starDisplay">⭐ 0</div>
+  </div>
+  <div class="progress-bar" id="progressBar"></div>
+  <div class="stage-dots" id="stageDots"></div>
+  <div id="stageContainer"></div>
+</div>
+
+<!-- ========== 通關頁 ========== -->
+<div id="completePage" class="complete-page">
+  <div class="complete-stamp"><span class="big-star" id="completeStars">⭐⭐⭐</span></div>
+  <h2 class="complete-title" id="completeTitle">恭喜通關！</h2>
+  <div class="final-poem" id="finalPoem"></div>
+  <p class="final-score" id="finalScore"></p>
+  <div class="ink-card" style="text-align:left;">
+    <h3 style="font-family:'STKaiti','KaiTi',serif;font-size:24px;color:var(--red);margin-top:0;">📜 學堂小結</h3>
+    <div id="summaryText" style="font-size:18px;line-height:2;"></div>
+  </div>
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px;">
+    <button class="next-btn show" onclick="restartGame()" style="background:var(--green);">🔄 再玩一次</button>
+    <button class="next-btn show" onclick="goHome()">🏠 返回首頁</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ============ 音效系統 ============
+let audioCtx;
+function initAudio(){
+  if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+}
+function playTone(freq,dur,type='sine',vol=0.2){
+  initAudio();
+  const osc=audioCtx.createOscillator(),g=audioCtx.createGain();
+  osc.type=type;osc.frequency.value=freq;
+  g.gain.setValueAtTime(vol,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  osc.connect(g);g.connect(audioCtx.destination);
+  osc.start();osc.stop(audioCtx.currentTime+dur);
+}
+function sfxClick(){playTone(600,0.08,'sine',0.1);}
+function sfxCorrect(){
+  playTone(523,0.12,'sine',0.2);
+  setTimeout(()=>playTone(659,0.12,'sine',0.2),100);
+  setTimeout(()=>playTone(784,0.2,'sine',0.2),200);
+}
+function sfxWrong(){
+  playTone(300,0.15,'sawtooth',0.12);
+  setTimeout(()=>playTone(220,0.2,'sawtooth',0.12),120);
+}
+function sfxWin(){
+  [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.2,'sine',0.2),i*120));
+}
+function sfxStamp(){
+  playTone(400,0.06,'square',0.15);
+  setTimeout(()=>playTone(300,0.1,'square',0.1),60);
+}
+
+// ============ 詩歌數據 ============
+const POEMS = {
+  libai:{
+    title:'早發白帝城',
+    author:'唐·李白',
+    lines:[
+      {text:'朝辭白帝彩雲間',pinyin:'zhāo cí bái dì cǎi yún jiān'},
+      {text:'千里江陵一日還',pinyin:'qiān lǐ jiāng líng yī rì huán'},
+      {text:'兩岸猿聲啼不住',pinyin:'liǎng àn yuán shēng tí bù zhù'},
+      {text:'輕舟已過萬重山',pinyin:'qīng zhōu yǐ guò wàn chóng shān'}
+    ],
+    summary:'李白因捲入政治風波被流放夜郎，途中突然接到赦免的消息，欣喜若狂，立刻乘船東下。這首詩描寫他從白帝城出發，乘輕舟順流而下穿越三峽的歡快情景，表達了詩人重獲自由的喜悅心情。「千里」「一日」「萬重」等<strong>誇張</strong>手法，讓我們感受到船行如飛和詩人歸心似箭；「猿聲啼不住」又以聲音<strong>襯托</strong>出輕舟飛駛、群山速退的動感，景中有情、情在景中！',
+    images:{
+      hero:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/c459407_qwen_1792377458375841753_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377458375841753_1.png%22',
+      baidi:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/646397a_qwen_1792377662782979932_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377662782979932_1.png%22',
+      boat:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/412a48d_qwen_1792377664201277009_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377664201277009_1.png%22',
+      monkey:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/ed11821_qwen_1792377664256351996_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377664256351996_1.png%22',
+      mountains:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/bd1b172_qwen_1792374744897579949_2.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_179237744897579949_2.png%22'
+    },
+    stages:[
+      {
+        name:'詩人故事館',badge:'第一關',type:'story',img:'baidi',
+        question:'天寶十四年，李白因為捲入政治風波被流放夜郎。就在前往流放地的路上，他突然收到了被赦免的好消息！這時李白的心情會是怎樣的呢？',
+        options:[
+          {text:'悲傷難過，不想回家',correct:false,explain:'赦免是好事呀，詩人怎麼會悲傷呢？'},
+          {text:'欣喜若狂，歸心似箭',correct:true,explain:'沒錯！重獲自由的李白興奮極了，立刻乘船東下，這首詩就寫於此時！'},
+          {text:'平靜淡定，不以為意',correct:false,explain:'從流放變成自由，這可是天大的好消息呢！'},
+          {text:'害怕擔心，不敢回去',correct:false,explain:'赦免意味著無罪，詩人滿心歡喜，一點也不害怕哦！'}
+        ],
+        knowledge:'<strong>歷史小知識：</strong>白帝城位於今天的重慶市奉節縣，地處長江三峽的起點。李白從這裡乘船順流而下到江陵（今湖北荊州），約有一千二百里的水路。'
+      },
+      {
+        name:'字詞尋寶',badge:'第二關',type:'fillblank',
+        question:'請選出正確的字，幫詩句補全吧！',
+        blanks:[
+          {sentence:'朝辭白帝□雲間',answer:'彩',options:['彩','采','菜','睬'],hint:'「彩雲」指五彩繽紛的朝霞，是絢麗的顏色哦！'},
+          {sentence:'千里江陵一日□',answer:'還',options:['還','環','回','旋'],hint:'「還」是歸還、回到的意思，讀音為huán。'},
+          {sentence:'兩岸□聲啼不住',answer:'猿',options:['猿','袁','園','原'],hint:'猿是三峽兩岸山上的猿猴，牠們的叫聲在山谷中迴盪。'},
+          {sentence:'輕舟已過萬□山',answer:'重',options:['重','層','崇','叢'],hint:'「萬重山」形容山巒層層疊疊，數也數不清！'}
+        ]
+      },
+      {
+        name:'修辭偵探社',badge:'第三關',type:'rhetoric',img:'boat',
+        question:'大偵探，請找出詩中的「修辭魔法」！',
+        intro:'詩人有時候會用特別的寫作手法，讓詩句更生動、感情更強烈，就像魔法一樣！比如「我餓得能吃下一頭牛」，故意把事情「誇大」來強調很餓，這叫<strong>誇張</strong>；用旁邊的景物來烘托氣氛，這叫<strong>襯托</strong>。一起來找找吧！',
+        subQuestions:[
+          {
+            text:'「千里江陵一日還」中，李白說他一天就走了一千里路，這在古代可能嗎？',
+            options:[
+              {text:'完全可能，古代船速很快',correct:false},
+              {text:'不可能，是誇張手法，表現船快和心情急切',correct:true},
+              {text:'可能，他坐的是特別快的船',correct:false}
+            ],
+            explain:'古代順流而下的船確實很快，但「千里」之遙「一日」到達是<strong>誇張</strong>的寫法，目的是表現詩人歸心似箭的歡快心情！船再快也不可能一天走一千里，詩人故意把船速說得極快，讓我們彷彿也感受到那股急於回家的喜悅。'
+          },
+          {
+            text:'「輕舟已過萬重山」裡的「萬重山」是真的有一萬座山嗎？',
+            options:[
+              {text:'是真的，剛好一萬座',correct:false},
+              {text:'不是，「萬」是誇張，形容山非常多',correct:true},
+              {text:'是指一萬個山頭疊在一起',correct:false}
+            ],
+            explain:'「萬」在古詩中常用來表示「極多」，不是確切數字。這也是<strong>誇張</strong>手法，寫出了群山連綿不絕、飛速向後退去的感覺，讓人覺得小船快得像箭一樣！'
+          },
+          {
+            text:'「兩岸猿聲啼不住，輕舟已過萬重山」為什麼要寫猿猴的叫聲呢？',
+            options:[
+              {text:'因為李白最喜歡猴子',correct:false},
+              {text:'用連續不斷的猿啼聲，襯托小船飛快前進、轉瞬已過萬山',correct:true},
+              {text:'猿叫聲很好聽，詩人想錄下來',correct:false}
+            ],
+            explain:'猿猴的叫聲還在耳邊迴盪沒停，小船卻已經飛快駛過了無數座山——這就是<strong>襯托</strong>手法！用「啼不住」的聲音反襯舟行之速，讓讀者好像真的坐在船上，耳邊還響著猿聲，眼前的山就一座接一座飛快退後，太有畫面感了！'
+          }
+        ],
+        rhetoricDef:'<strong>修辭小結：</strong>這首詩綜合運用了「誇張」與「襯托」兩種魔法。「千里」「一日」「萬重」是<strong>誇張</strong>，把空間之遠、時間之短、山巒之多放大到極致，突出船速與喜悅；「猿聲啼不住」是<strong>襯托</strong>，用不絕於耳的猿啼反襯輕舟疾駛的動感。李白真是修辭大師！'
+      },
+      {
+        name:'情感體悟站',badge:'第四關',type:'match',img:'mountains',
+        question:'詩句會說話！請把詩句和它表達的情感／畫面連起來。',
+        pairs:[
+          {left:'朝辭白帝彩雲間',right:'清晨告別雲霞繚繞的白帝城，景色美麗動人'},
+          {left:'千里江陵一日還',right:'船行如飛，歸心似箭的急切與喜悅'},
+          {left:'兩岸猿聲啼不住',right:'猿啼聲聲迴盪山谷，襯托旅途的生動畫面'},
+          {left:'輕舟已過萬重山',right:'輕快小船穿越群山，心情舒暢豁然開朗'}
+        ]
+      },
+      {
+        name:'詩句修復師',badge:'第五關',type:'sort',
+        question:'哎呀！詩句的順序被江風吹亂了，請你拖拽調整，按正確順序排列，幫忙修復這首詩吧！',
+        lines:['朝辭白帝彩雲間','千里江陵一日還','兩岸猿聲啼不住','輕舟已過萬重山']
+      },
+      {
+        name:'意境畫廊',badge:'第六關',type:'imagematch',
+        question:'觀察水墨畫，選出最能體現「輕舟已過萬重山」意境的一幅！',
+        images:[
+          {url:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/646397a_qwen_1792377662782979932_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377662782979932_1.png%22',desc:'白帝城雲霧繚繞',correct:false},
+          {url:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/8ae1718_qwen_1792377666164661480_2.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377666164661480_2.png%22',desc:'輕舟飛馳穿越連綿群山',correct:true},
+          {url:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/ed11821_qwen_1792377664256351996_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377664256351996_1.png%22',desc:'猿猴在山林間嬉戲',correct:false}
+        ],
+        explain:'中間這幅畫中，小船在江中疾駛，兩岸群山連綿飛速後退，完美表現了「輕舟已過萬重山」的飛速感和詩人快意的心情！「詩中有畫，畫中有詩」正是李白詩歌的魅力所在。'
+      }
+    ]
+  },
+  kouzhun:{
+    title:'華山',author:'宋·寇準',
+    lines:[
+      {text:'只有天在上',pinyin:'zhǐ yǒu tiān zài shàng'},
+      {text:'更無山與齊',pinyin:'gèng wú shān yǔ qí'},
+      {text:'舉頭紅日近',pinyin:'jǔ tóu hóng rì jìn'},
+      {text:'回首白雲低',pinyin:'huí shǒu bái yún dī'}
+    ],
+    summary:'寇準七歲時就寫下了這首《華山》！詩人登上華山之巔，抬頭看見紅日彷彿就在身旁，低頭看見白雲在腳下飄蕩。全詩用「只有天在上」這樣的<strong>誇張</strong>手法，極寫華山之高；再以「紅日近」「白雲低」的切身感受<strong>襯托</strong>出山頂接天連雲的氣勢，表達了少年詩人豪邁的胸襟和遠大的志向！短短二十字，氣象萬千！',
+    images:{
+      hero:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/d23d98e_qwen_1792377458508286189_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377458508286189_1.png%22',
+      peak:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/56474e0_qwen_1792377522534103849_2.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377522534103849_2.png%22',
+      pine:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/196575b_qwen_1792377682036204005_2.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377682036204005_2.png%22',
+      cloud:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/cae6006_qwen_1792374573167900812_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792374573167900812_1.png%22',
+      child:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/d23d98e_qwen_1792377458508286189_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377458508286189_1.png%22'
+    },
+    stages:[
+      {
+        name:'詩人故事館',badge:'第一關',type:'story',img:'child',
+        question:'相傳寇準寫下《華山》這首詩時，年僅七歲，和你們差不多大呢！他的老師帶他登華山，爬到山頂後讓他作詩。如果你是小寇準，站在華山之巔，最強烈的感受會是什麼？',
+        options:[
+          {text:'好累啊，想趕快下山',correct:false,explain:'爬山確實累，但詩人被眼前的壯麗景色震撼了！'},
+          {text:'華山真高啊！彷彿站在雲端，伸手就能摸到天',correct:true,explain:'對極了！小寇準被華山的雄偉高大深深震撼，於是寫下了「只有天在上」的千古名句！'},
+          {text:'山上好無聊，沒什麼好看的',correct:false,explain:'華山是五嶽之一，景色壯麗無比，怎麼會無聊呢？'},
+          {text:'有點害怕，不敢往下看',correct:false,explain:'站在高處確實會害怕，但詩人更多的是豪邁和驚嘆！'}
+        ],
+        knowledge:'<strong>人物小傳：</strong>寇準是北宋著名的政治家，自幼聰慧好學，七歲就能寫詩。華山又稱「西嶽」，位於陝西省，以險峻奇絕聞名天下，海拔2154.9米，是五嶽中最高的山！'
+      },
+      {
+        name:'字詞尋寶',badge:'第二關',type:'fillblank',
+        question:'請選出正確的字，幫小寇準補全詩句！',
+        blanks:[
+          {sentence:'只有□在上',answer:'天',options:['天','雲','日','山'],hint:'站在山頂，彷彿只有藍天在頭頂上方。'},
+          {sentence:'更無山與□',answer:'齊',options:['齊','奇','騎','起'],hint:'「齊」是一樣高的意思，沒有別的山能和它比高。'},
+          {sentence:'舉頭紅日□',answer:'近',options:['近','進','盡','晉'],hint:'抬頭看，太陽好像離自己很近很近！'},
+          {sentence:'回首白雲□',answer:'低',options:['低','底','地','滴'],hint:'回頭看，白雲都在腳下飄蕩，顯得很低很低！'}
+        ]
+      },
+      {
+        name:'修辭偵探社',badge:'第三關',type:'rhetoric',img:'peak',
+        question:'大偵探，來找找《華山》中的「誇張魔法」與「襯托奇招」吧！',
+        intro:'這首詩雖然只有短短二十個字，卻用了精妙的修辭手法，讓華山的高大形象躍然紙上！讓我們一起來偵查。',
+        subQuestions:[
+          {
+            text:'「只有天在上，更無山與齊」運用了什麼修辭手法？',
+            options:[
+              {text:'比喻——把華山比做天',correct:false},
+              {text:'擬人——讓華山說話',correct:false},
+              {text:'誇張——極力突出華山之高，彷彿天底下沒有比它更高的山',correct:true}
+            ],
+            explain:'華山雖高，當然不可能真的「只有天在上面」，天底下更高的山還有很多呢！但詩人用<strong>誇張</strong>手法，強調華山拔地而起、直插雲霄的氣勢，讓讀者立刻感受到它的高大雄偉、君臨群山！'
+          },
+          {
+            text:'「舉頭紅日近，回首白雲低」寫「紅日很近」「白雲很低」，真正想告訴我們的是什麼？',
+            options:[
+              {text:'告訴我們太陽和白雲今天的真實位置',correct:false},
+              {text:'用抬頭見日近、回首見雲低的視覺感受，襯托華山極高',correct:true},
+              {text:'描寫太陽和白雲在華山頂上打架的畫面',correct:false}
+            ],
+            explain:'抬頭看，紅日彷彿就在身邊；低頭看，白雲都在腳下飄蕩——詩人沒有直接說「華山好高啊」，而是透過「日近」「雲低」這兩個具體感受，讓讀者自己體會出山有多高，這就是<strong>襯托</strong>手法！不說主體（山高），而用周圍的景物（日、雲）來烘托，更高明也更有畫面感！'
+          }
+        ],
+        rhetoricDef:'<strong>修辭小結：</strong>《華山》運用了「誇張」與「襯托」兩大手法。前兩句「只有天在上，更無山與齊」是<strong>誇張</strong>，把華山之高放大到極致，氣魄驚人；後兩句「舉頭紅日近，回首白雲低」是<strong>襯托</strong>，不直接說山高，而用「日近」「雲低」的獨特視角來烘托，讓「山高」顯得真實可感。七歲孩童能寫出這樣的詩，真是天才！'
+      },
+      {
+        name:'方位大發現',badge:'第四關',type:'direction',
+        question:'點擊風景圖，親身感受站在華山之巔四處眺望的壯麗景色！',
+        intro:'這首詩藏著兩個神奇的方向——「舉頭」抬頭看，會看到紅日近在眼前；「回首」低頭望，會看見白雲都在腳下！點擊圖片或下方縮略圖，切換不同角度的3D寫實美景，就像你親自站在山頂上一樣～',
+        views:[
+          {
+            id:'center',name:'正視華山',
+            img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/b0c7826_qwen_1792387733636652593_3.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792387733636652593_3.png%22',
+            title:'🏔️ 正視：華山主峰',
+            desc:'站在華山之巔，正視遠方，只見險峻的花崗岩山峰拔地而起，直插雲霄，氣勢磅礡！',
+            poem:'只有天在上，更無山與齊'
+          },
+          {
+            id:'up',name:'舉頭紅日',
+            img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/8c3d4b4_qwen_1792388343534096303_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792388343534096303_1.png%22',
+            title:'🌞 舉頭：紅日近在咫尺',
+            desc:'抬頭仰望！巨大的紅日就在眼前，金色霞光染紅了天際和山峰，整座華山都沐浴在燦爛的朝霞之中，彷彿伸手就能觸碰到太陽！',
+            poem:'舉頭紅日近'
+          },
+          {
+            id:'down',name:'回首白雲',
+            img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/ddbafcb_qwen_1792388370176139265_2.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792388370176139265_2.png%22',
+            title:'☁️ 回首：白雲在腳下',
+            desc:'低頭回首！只見無邊無際的翻湧雲海在腳下流淌，山峰只露出山尖如海中仙島，朵朵白雲都在你的腳下飄蕩，如同身臨仙境！',
+            poem:'回首白雲低'
+          },
+          {
+            id:'far',name:'遠眺群山',
+            img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/4b44832_qwen_1792388387695351641_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792388387695351641_1.png%22',
+            title:'🌄 遠眺：萬層群山',
+            desc:'極目遠眺，只見遠方層層疊疊的群山顯得低矮平緩，一直延伸到天際，天底下沒有任何山能與華山齊高，氣象萬千！',
+            poem:'更無山與齊'
+          }
+        ]
+      },
+      {
+        name:'情感體悟站',badge:'第五關',type:'match',img:'cloud',
+        question:'七歲孩童為何能寫出如此氣魄的詩？請把詩句和它傳達的氣勢連起來。',
+        pairs:[
+          {left:'只有天在上',right:'君臨天下、唯我獨尊的豪邁氣概'},
+          {left:'更無山與齊',right:'俯瞰群山、無與倫比的高度自信'},
+          {left:'舉頭紅日近',right:'擁抱天空、觸碰太陽的壯闊胸懷'},
+          {left:'回首白雲低',right:'俯視雲海、超凡脫俗的灑脫心境'}
+        ]
+      },
+      {
+        name:'詩句修復師',badge:'第六關',type:'sort',
+        question:'詩句順序被山風吹亂了，請你拖拽調整，按正確順序排列，還原這首《華山》！',
+        lines:['只有天在上','更無山與齊','舉頭紅日近','回首白雲低']
+      }
+    ]
+  }
+};
+
+// ============ 遊戲狀態 ============
+let currentPoem = null;
+let currentStage = 0;
+let stars = 0;
+let isReading = false;
+let readUtterance = null;
+
+// ============ 啟動遊戲 ============
+function startGame(poemKey){
+  sfxClick();initAudio();
+  currentPoem = POEMS[poemKey];
+  currentStage = 0;
+  stars = 0;
+  document.getElementById('homePage').style.display='none';
+  document.getElementById('completePage').classList.remove('active');
+  document.getElementById('completePage').style.display='none';
+  document.getElementById('gameArea').classList.add('active');
+  document.getElementById('gameArea').style.display='block';
+  renderStage();
+}
+function goHome(){
+  sfxClick();stopRead();
+  document.getElementById('gameArea').classList.remove('active');
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('completePage').classList.remove('active');
+  document.getElementById('completePage').style.display='none';
+  document.getElementById('homePage').style.display='block';
+}
+function restartGame(){
+  sfxClick();stopRead();
+  currentStage=0;stars=0;
+  document.getElementById('completePage').classList.remove('active');
+  document.getElementById('completePage').style.display='none';
+  document.getElementById('gameArea').classList.add('active');
+  document.getElementById('gameArea').style.display='block';
+  renderStage();
+}
+
+// ============ 渲染進度 ============
+function renderProgress(){
+  const total = currentPoem.stages.length;
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML='';
+  for(let i=0;i<total;i++){
+    const seg=document.createElement('div');
+    seg.className='progress-seg'+(i<currentStage?' done':i===currentStage?' current':'');
+    bar.appendChild(seg);
+  }
+  const dots = document.getElementById('stageDots');
+  dots.innerHTML='';
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    d.className='stage-dot'+(i<currentStage?' done':i===currentStage?' current':'');
+    dots.appendChild(d);
+  }
+  document.getElementById('starDisplay').textContent='⭐ '+stars;
+}
+
+// ============ 渲染關卡 ============
+function renderStage(){
+  renderProgress();
+  stopRead();
+  const stage = currentPoem.stages[currentStage];
+  const container = document.getElementById('stageContainer');
+  const imgUrl = currentPoem.images[stage.img] || currentPoem.images.hero;
+
+  let html = `<div class="stage active">
+    <div class="stage-title">
+      <div class="stage-badge">${stage.badge}</div>
+      <h2 class="stage-name">${stage.name}</h2>
+    </div>
+    <div class="ink-card">`;
+
+  if(stage.img){
+    html += `<img class="scene-img" src="${imgUrl}" alt="${stage.name}" loading="lazy">`;
+  }
+  html += `<p class="stage-question">${stage.question}</p>`;
+
+  switch(stage.type){
+    case 'story': html += renderStory(stage); break;
+    case 'fillblank': html += renderFillBlank(stage); break;
+    case 'rhetoric': html += renderRhetoric(stage); break;
+    case 'match': html += renderMatch(stage); break;
+    case 'sort': html += renderSort(stage); break;
+    case 'direction': html += renderDirection(stage); break;
+    case 'imagematch': html += renderImageMatch(stage); break;
+  }
+
+  html += `<div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="nextBtn" onclick="nextStage()">下一關 →</button>
+    </div></div>`;
+
+  container.innerHTML = html;
+  window.scrollTo({top:0,behavior:'smooth'});
+
+  setTimeout(()=>{
+    switch(stage.type){
+      case 'fillblank': initFillBlank(); break;
+      case 'sort': initSort(); break;
+      case 'match': initMatch(); break;
+      case 'direction': initDirection(); break;
+      case 'rhetoric': initRhetoric(); break;
+    }
+  },100);
+}
+
+// ============ 故事選擇題 ============
+function renderStory(stage){
+  let html = '<div class="options-grid">';
+  stage.options.forEach((opt,i)=>{
+    html += `<button class="opt-btn" onclick="checkStory(this,${i})" data-idx="${i}">
+      <span class="opt-label">${String.fromCharCode(65+i)}</span>${opt.text}
+    </button>`;
+  });
+  html += '</div>';
+  if(stage.knowledge){
+    html += `<div class="knowledge-card">${stage.knowledge}</div>`;
+  }
+  return html;
+}
+function checkStory(btn,idx){
+  if(btn.classList.contains('disabled'))return;
+  sfxClick();
+  const stage=currentPoem.stages[currentStage];
+  const correct=stage.options[idx].correct;
+  document.querySelectorAll('.opt-btn').forEach(b=>b.classList.add('disabled'));
+  if(correct){
+    btn.classList.add('correct');
+    sfxCorrect();sfxStamp();stars++;
+    renderProgress();
+    showFeedback(true,stage.options[idx].explain);
+  }else{
+    btn.classList.add('wrong');sfxWrong();
+    const btns=document.querySelectorAll('.opt-btn');
+    stage.options.forEach((o,i)=>{if(o.correct)btns[i].classList.add('correct');});
+    showFeedback(false,stage.options[idx].explain);
+  }
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+// ============ 選字填空 ============
+let fillState;
+function renderFillBlank(stage){
+  fillState={blankIdx:0};
+  let html='';
+  stage.blanks.forEach((b,i)=>{
+    html += `<div class="poem-display" id="blankSentence${i}" style="display:${i===0?'block':'none'}">
+      ${b.sentence.replace('□',`<span class="blank" id="blankSpot${i}">？</span>`)}
+    </div>
+    <div class="word-bank" id="wordBank${i}" style="display:${i===0?'flex':'none'}">`;
+    const shuffled=[...b.options].sort(()=>Math.random()-0.5);
+    shuffled.forEach(w=>{
+      html += `<div class="word-card" data-word="${w}" data-bi="${i}" onclick="checkBlank(this,'${w}',${i})">${w}</div>`;
+    });
+    html += '</div>';
+  });
+  if(stage.blanks[0].hint){
+    html+='<div class="knowledge-card" id="fillHint" style="display:none;"><strong>💡 字詞小幫手：</strong><br><span id="fillHintText"></span></div>';
+  }
+  return html;
+}
+function initFillBlank(){}
+function checkBlank(card,word,blankIdx){
+  if(card.classList.contains('used')||card.classList.contains('wrong'))return;
+  sfxClick();
+  const stage=currentPoem.stages[currentStage];
+  const blank=stage.blanks[blankIdx];
+  if(word===blank.answer){
+    card.classList.add('used','correct');
+    const spot=document.getElementById('blankSpot'+blankIdx);
+    spot.textContent=word;
+    spot.style.color='var(--green-dark)';
+    sfxCorrect();
+    if(blankIdx<stage.blanks.length-1){
+      setTimeout(()=>{
+        document.getElementById('blankSentence'+blankIdx).style.display='none';
+        document.getElementById('wordBank'+blankIdx).style.display='none';
+        document.getElementById('blankSentence'+(blankIdx+1)).style.display='block';
+        document.getElementById('wordBank'+(blankIdx+1)).style.display='flex';
+      },500);
+    }else{
+      stars++;renderProgress();
+      setTimeout(()=>{
+        let fullHtml='<p style="font-size:18px;color:var(--green-dark);font-weight:700;">🎉 全部答對！請欣賞完整詩句：</p>';
+        fullHtml+='<div class="poem-display" style="font-size:28px;">';
+        stage.blanks.forEach(b=>{
+          fullHtml+=`<div>${b.sentence.replace('□',`<span style="color:var(--green-dark)">${b.answer}</span>`)}</div>`;
+        });
+        fullHtml+='</div>';
+        if(stage.blanks[0].hint){
+          let hintHtml='<strong>💡 字詞小幫手：</strong><br>';
+          stage.blanks.forEach(b=>{hintHtml+=`• <strong>${b.answer}</strong>：${b.hint}<br>`;});
+          fullHtml+=`<div class="knowledge-card">${hintHtml}</div>`;
+        }
+        document.getElementById('feedback').innerHTML=fullHtml;
+        document.getElementById('feedback').className='feedback correct-fb show';
+        document.getElementById('nextBtn').classList.add('show');
+        sfxWin();
+      },600);
+    }
+  }else{
+    card.classList.add('wrong');sfxWrong();
+    showFeedback(false,'再想想看哦！這個字不對，試試其他字～');
+    setTimeout(()=>{
+      card.classList.remove('wrong');
+      const fb=document.getElementById('feedback');
+      if(fb)fb.className='feedback';
+    },1200);
+  }
+}
+
+// ============ 修辭分析 ============
+let rhetState;
+function renderRhetoric(stage){
+  rhetState={qIdx:0,allCorrect:true};
+  let html = `<div class="rhetoric-box">
+    <div class="rhetoric-label">📖 什麼是修辭？</div>
+    <p class="rhetoric-text">${stage.intro}</p>
+  </div>
+  <div class="subq-progress" id="subqProgress"></div>
+  <div id="rhetoricArea"></div>`;
+  return html;
+}
+function initRhetoric(){
+  renderSubQProgress();
+  renderRhetoricQ();
+}
+function renderSubQProgress(){
+  const stage=currentPoem.stages[currentStage];
+  const bar=document.getElementById('subqProgress');
+  if(!bar)return;
+  bar.innerHTML='';
+  stage.subQuestions.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='subq-dot'+(i<rhetState.qIdx?' done':i===rhetState.qIdx?' current':'');
+    bar.appendChild(d);
+  });
+}
+function renderRhetoricQ(){
+  const stage=currentPoem.stages[currentStage];
+  const q=stage.subQuestions[rhetState.qIdx];
+  let html=`<p style="font-size:19px;font-weight:700;margin:16px 0 12px;">第${rhetState.qIdx+1}題（共${stage.subQuestions.length}題）：${q.text}</p>
+  <div class="options-grid" id="rhetOpts">`;
+  q.options.forEach((opt,i)=>{
+    html+=`<button class="opt-btn" onclick="checkRhetoric(this,${i})"><span class="opt-label">${String.fromCharCode(65+i)}</span>${opt.text}</button>`;
+  });
+  html+='</div><div class="feedback" id="rhetFb"></div>';
+  html+='<button class="continue-btn" id="rhetContinueBtn" onclick="advanceRhetoric()">我明白了，繼續 →</button>';
+  const area=document.getElementById('rhetoricArea');
+  area.innerHTML=html;
+}
+function checkRhetoric(btn,optIdx){
+  if(btn.classList.contains('disabled'))return;
+  sfxClick();
+  const stage=currentPoem.stages[currentStage];
+  const q=stage.subQuestions[rhetState.qIdx];
+  const allBtns=document.querySelectorAll('#rhetOpts .opt-btn');
+  allBtns.forEach(b=>b.classList.add('disabled'));
+  if(q.options[optIdx].correct){
+    btn.classList.add('correct');
+    sfxCorrect();sfxStamp();
+    document.getElementById('rhetFb').innerHTML=`<div style="text-align:left;">✅ 答對了！<br>${q.explain}</div>`;
+    document.getElementById('rhetFb').className='feedback correct-fb show';
+    document.getElementById('rhetContinueBtn').classList.add('show');
+  }else{
+    btn.classList.add('wrong');sfxWrong();
+    rhetState.allCorrect=false;
+    q.options.forEach((o,i)=>{if(o.correct)allBtns[i].classList.add('correct');});
+    document.getElementById('rhetFb').innerHTML=`<div style="text-align:left;">❌ 不太對哦，正確答案已標出，來看看為什麼：<br>${q.explain}</div>`;
+    document.getElementById('rhetFb').className='feedback wrong-fb show';
+    document.getElementById('rhetContinueBtn').classList.add('show');
+  }
+}
+function advanceRhetoric(){
+  sfxClick();
+  const stage=currentPoem.stages[currentStage];
+  rhetState.qIdx++;
+  if(rhetState.qIdx<stage.subQuestions.length){
+    renderSubQProgress();
+    renderRhetoricQ();
+  }else{
+    // 所有小題完成
+    stars++;renderProgress();
+    const defHtml=`<div class="rhetoric-box" style="margin-top:16px;">
+      <div class="rhetoric-label">🎯 修辭總結</div>
+      <div class="rhetoric-text">${stage.rhetoricDef}</div>
+    </div>`;
+    document.getElementById('rhetoricArea').insertAdjacentHTML('beforeend',defHtml);
+    document.getElementById('rhetContinueBtn').style.display='none';
+    document.getElementById('nextBtn').classList.add('show');
+    sfxWin();
+  }
+}
+
+// ============ 配對連連看 ============
+let matchState;
+function renderMatch(stage){
+  const leftShuffled=[...stage.pairs].sort(()=>Math.random()-0.5);
+  const rightShuffled=[...stage.pairs].sort(()=>Math.random()-0.5);
+  let html='<div class="match-container"><div class="match-col" id="matchLeft">';
+  leftShuffled.forEach((p,i)=>{
+    html+=`<div class="match-item" data-side="left" data-key="${p.left}" onclick="clickMatch(this)">${p.left}</div>`;
+  });
+  html+='</div><div class="match-col" id="matchRight">';
+  rightShuffled.forEach((p,i)=>{
+    html+=`<div class="match-item" data-side="right" data-key="${p.left}" onclick="clickMatch(this)">${p.right}</div>`;
+  });
+  html+='</div></div>';
+  html+='<p style="text-align:center;color:var(--ink-light);font-size:15px;">💡 點擊左側詩句，再點擊右側對應的解讀</p>';
+  return html;
+}
+function initMatch(){matchState={selected:null,matched:0};}
+function clickMatch(el){
+  if(el.classList.contains('matched'))return;
+  sfxClick();
+  const total=currentPoem.stages[currentStage].pairs.length;
+  if(!matchState.selected){
+    el.classList.add('selected');
+    matchState.selected=el;
+  }else{
+    const a=matchState.selected,b=el;
+    if(a===b){return;}
+    if(a.dataset.side===b.dataset.side){
+      a.classList.remove('selected');
+      b.classList.add('selected');
+      matchState.selected=b;
+      return;
+    }
+    const left=a.dataset.side==='left'?a:b;
+    const right=a.dataset.side==='right'?a:b;
+    if(left.dataset.key===right.dataset.key){
+      a.classList.remove('selected');b.classList.remove('selected');
+      left.classList.add('matched');right.classList.add('matched');
+      sfxCorrect();
+      matchState.matched++;
+      matchState.selected=null;
+      if(matchState.matched===total){
+        stars++;renderProgress();
+        showFeedback(true,'🎉 全部配對成功！你已經深刻理解了每句詩的情感內涵！');
+        document.getElementById('nextBtn').classList.add('show');
+        sfxWin();
+      }
+    }else{
+      a.classList.add('wrong-match');b.classList.add('wrong-match');
+      sfxWrong();
+      setTimeout(()=>{
+        a.classList.remove('wrong-match','selected');b.classList.remove('wrong-match','selected');
+        matchState.selected=null;
+      },600);
+    }
+  }
+}
+
+// ============ 拖拽排序 ============
+function renderSort(stage){
+  let html='<p style="font-size:18px;color:var(--ink-light);text-align:center;">👆 拖拽詩句調整順序（也可點擊 ↑↓ 按鈕移動）</p>';
+  html+='<ul class="drag-list" id="sortList">';
+  const shuffled=[...stage.lines].sort(()=>Math.random()-0.5);
+  // 確保打亂後不是正確順序
+  if(shuffled.every((l,i)=>l===stage.lines[i])){
+    [shuffled[0],shuffled[1]]=[shuffled[1],shuffled[0]];
+  }
+  shuffled.forEach((line,i)=>{
+    html+=`<li class="drag-item" data-line="${line}">
+      <span class="drag-num">${i+1}</span>
+      <span style="flex:1;">${line}</span>
+      <span class="drag-arrows">
+        <button type="button" class="arrow-btn" onclick="moveItem(this,-1)" title="上移">▲</button>
+        <button type="button" class="arrow-btn" onclick="moveItem(this,1)" title="下移">▼</button>
+      </span>
+    </li>`;
+  });
+  html+='</ul>';
+  html+='<button class="check-btn" onclick="checkSort()">✓ 確認順序</button>';
+  return html;
+}
+function moveItem(btn,dir){
+  sfxClick();
+  const item=btn.closest('.drag-item');
+  const list=item.parentNode;
+  if(dir===-1&&item.previousElementSibling){
+    list.insertBefore(item,item.previousElementSibling);
+  }else if(dir===1&&item.nextElementSibling){
+    list.insertBefore(item.nextElementSibling,item);
+  }
+  _renumberItems();
+}
+// ============ 原生拖拽排序（無需外部庫）============
+let _dragSrcEl=null;
+
+function _renumberItems(){
+  document.querySelectorAll('#sortList .drag-item').forEach((item,i)=>{
+    item.querySelector('.drag-num').textContent=i+1;
+  });
+}
+
+function _getDragAfterElement(container,y){
+  const draggableEls=[...container.querySelectorAll('.drag-item:not(.dragging)')];
+  return draggableEls.reduce((closest,child)=>{
+    const box=child.getBoundingClientRect();
+    const offset=y-box.top-box.height/2;
+    if(offset<0&&offset>closest.offset){
+      return{offset:offset,element:child};
+    }
+    return closest;
+  },{offset:Number.NEGATIVE_INFINITY}).element;
+}
+
+function initSort(){
+  const list=document.getElementById('sortList');
+  if(!list)return;
+  const items=list.querySelectorAll('.drag-item');
+  
+  // ===== 桌面端 HTML5 Drag and Drop =====
+  items.forEach(item=>{
+    item.setAttribute('draggable','true');
+    // 按鈕區域不觸發拖拽
+    const arrows=item.querySelector('.drag-arrows');
+    if(arrows){
+      arrows.querySelectorAll('button').forEach(b=>{
+        b.setAttribute('draggable','false');
+        b.addEventListener('mousedown',e=>e.stopPropagation());
+        b.addEventListener('touchstart',e=>e.stopPropagation());
+      });
+    }
+    
+    item.addEventListener('dragstart',(e)=>{
+      _dragSrcEl=item;
+      item.classList.add('dragging','sortable-chosen');
+      e.dataTransfer.effectAllowed='move';
+      e.dataTransfer.setData('text/plain',item.dataset.line);
+    });
+    
+    item.addEventListener('dragend',()=>{
+      item.classList.remove('dragging','sortable-chosen','sortable-ghost');
+      list.querySelectorAll('.drag-item').forEach(i=>i.classList.remove('drag-over'));
+      _dragSrcEl=null;
+      _renumberItems();
+      sfxClick();
+    });
+    
+    item.addEventListener('dragover',(e)=>{
+      e.preventDefault();
+      e.dataTransfer.dropEffect='move';
+      const afterElement=_getDragAfterElement(list,e.clientY);
+      if(afterElement==null){
+        list.appendChild(_dragSrcEl);
+      }else{
+        list.insertBefore(_dragSrcEl,afterElement);
+      }
+    });
+    
+    item.addEventListener('dragenter',(e)=>{
+      e.preventDefault();
+      if(item!==_dragSrcEl) item.classList.add('drag-over');
+    });
+    
+    item.addEventListener('dragleave',()=>{
+      item.classList.remove('drag-over');
+    });
+    
+    item.addEventListener('drop',(e)=>{
+      e.preventDefault();
+      e.stopPropagation();
+      list.querySelectorAll('.drag-item').forEach(i=>i.classList.remove('drag-over'));
+    });
+  });
+  
+  // ===== 移動端觸摸拖拽（長按後拖動）=====
+  let touchItem=null;
+  let touchClone=null;
+  let touchStartY=0;
+  let touchStartX=0;
+  let longPressTimer=null;
+  let isDragging=false;
+  let listRect=null;
+  
+  function cancelLongPress(){
+    if(longPressTimer){clearTimeout(longPressTimer);longPressTimer=null;}
+  }
+  
+  function endTouchDrag(){
+    if(!isDragging)return;
+    isDragging=false;
+    if(touchClone){touchClone.remove();touchClone=null;}
+    if(touchItem){
+      touchItem.style.opacity='';
+      touchItem.classList.remove('dragging','sortable-chosen');
+    }
+    list.querySelectorAll('.drag-item').forEach(i=>i.classList.remove('drag-over'));
+    _renumberItems();
+    sfxClick();
+    document.body.style.overflow='';
+    touchItem=null;
+  }
+  
+  items.forEach(item=>{
+    // 移除可能導致干擾的舊監聽
+    item.removeEventListener('touchstart',item._ts);
+    item.removeEventListener('touchmove',item._tm);
+    item.removeEventListener('touchend',item._te);
+    
+    item._ts=function(e){
+      if(isDragging)return;
+      const t=e.touches[0];
+      touchStartY=t.clientY;touchStartX=t.clientX;
+      touchItem=item;
+      cancelLongPress();
+      longPressTimer=setTimeout(()=>{
+        // 長按觸發拖拽
+        isDragging=true;
+        listRect=list.getBoundingClientRect();
+        const rect=item.getBoundingClientRect();
+        sfxClick();
+        item.classList.add('dragging','sortable-chosen');
+        item.style.opacity='0.4';
+        // 創建拖拽浮動副本
+        touchClone=item.cloneNode(true);
+        touchClone.style.position='fixed';
+        touchClone.style.zIndex='9999';
+        touchClone.style.left=rect.left+'px';
+        touchClone.style.top=rect.top+'px';
+        touchClone.style.width=rect.width+'px';
+        touchClone.style.pointerEvents='none';
+        touchClone.style.opacity='0.9';
+        touchClone.style.transform='scale(1.05)';
+        touchClone.style.boxShadow='0 8px 20px rgba(0,0,0,0.3)';
+        document.body.appendChild(touchClone);
+        document.body.style.overflow='hidden';
+      },300);
+    };
+    
+    item._tm=function(e){
+      if(!isDragging||!touchClone||!touchItem){
+        // 如果手指移動距離較大，取消長按
+        if(!isDragging&&touchItem){
+          const t=e.touches[0];
+          if(Math.abs(t.clientY-touchStartY)>8||Math.abs(t.clientX-touchStartX)>8){
+            cancelLongPress();
+          }
+        }
+        return;
+      }
+      e.preventDefault();
+      const t=e.touches[0];
+      const rect=touchItem.getBoundingClientRect();
+      touchClone.style.left=(t.clientX-rect.width/2)+'px';
+      touchClone.style.top=(t.clientY-rect.height/2)+'px';
+      
+      // 找到當前手指位置下的元素
+      touchClone.style.display='none';
+      const elemBelow=document.elementFromPoint(t.clientX,t.clientY);
+      touchClone.style.display='';
+      
+      list.querySelectorAll('.drag-item').forEach(i=>i.classList.remove('drag-over'));
+      
+      if(elemBelow){
+        const belowItem=elemBelow.closest('.drag-item');
+        if(belowItem&&belowItem!==touchItem){
+          belowItem.classList.add('drag-over');
+          const belowRect=belowItem.getBoundingClientRect();
+          const middleY=belowRect.top+belowRect.height/2;
+          if(t.clientY<middleY){
+            list.insertBefore(touchItem,belowItem);
+          }else{
+            list.insertBefore(touchItem,belowItem.nextSibling);
+          }
+          _renumberItems();
+        }
+      }
+    };
+    
+    item._te=function(e){
+      cancelLongPress();
+      if(isDragging){
+        endTouchDrag();
+      }else{
+        touchItem=null;
+      }
+    };
+    
+    item.addEventListener('touchstart',item._ts,{passive:true});
+    item.addEventListener('touchmove',item._tm,{passive:false});
+    item.addEventListener('touchend',item._te,{passive:true});
+    item.addEventListener('touchcancel',item._te,{passive:true});
+  });
+}
+function checkSort(){
+  sfxClick();
+  const stage=currentPoem.stages[currentStage];
+  const items=document.querySelectorAll('#sortList .drag-item');
+  let allCorrect=true;
+  items.forEach((item,i)=>{
+    item.classList.remove('correct','wrong');
+    if(item.dataset.line===stage.lines[i]){
+      item.classList.add('correct');
+    }else{
+      item.classList.add('wrong');
+      allCorrect=false;
+    }
+  });
+  if(allCorrect){
+    sfxWin();sfxStamp();stars++;renderProgress();
+    showFeedback(true,'🎉 太厲害了！詩句順序完全正確！你已經把這首詩牢牢記住了！');
+    document.getElementById('nextBtn').classList.add('show');
+    launchConfetti();
+  }else{
+    sfxWrong();
+    showFeedback(false,'❌ 有些句子順序不對哦，紅色的是錯位的，再拖動調整一下吧！');
+    setTimeout(()=>{
+      document.querySelectorAll('#sortList .drag-item').forEach(item=>item.classList.remove('wrong'));
+      document.getElementById('feedback').className='feedback';
+    },1800);
+  }
+}
+
+// ============ 方位 3D寫實風景點擊互動（華山專屬）============
+function renderDirection(stage){
+  let html=`<p style="font-size:18px;color:var(--ink-light);text-align:center;margin-bottom:8px;">${stage.intro}</p>
+  <div class="scene-gallery" id="sceneGallery">
+    <div class="click-hint" id="clickHint">👆 點擊圖片切換視角</div>
+    <div class="scene-main" id="sceneMain" onclick="cycleScene()">
+      <img class="scene-main-img" id="sceneMainImg" src="${stage.views[0].img}" alt="${stage.views[0].name}">
+      <div class="scene-overlay">
+        <div class="scene-title" id="sceneTitle">${stage.views[0].title}</div>
+        <div class="scene-desc" id="sceneDesc">${stage.views[0].desc}</div>
+        <div class="scene-poem" id="scenePoem">「${stage.views[0].poem}」</div>
+      </div>
+    </div>
+    <div class="scene-thumbs" id="sceneThumbs">`;
+  stage.views.forEach((v,i)=>{
+    html+=`<div class="scene-thumb ${i===0?'active':''}" data-idx="${i}" onclick="switchScene(${i})">
+      <img src="${v.img}" alt="${v.name}" loading="lazy">
+      <span class="scene-thumb-label">${v.name}</span>
+    </div>`;
+  });
+  html+=`</div></div>
+  <div class="view-counter">
+    <span>已探索景色：</span>
+    <span id="viewCounter"><span class="viewed-badge">1</span> / ${stage.views.length}</span>
+  </div>
+  <div id="dirPopups"></div>
+  <div id="dirComplete" style="display:none;">
+    <div class="knowledge-card">
+      <strong>🎯 風景探索完成，你發現了嗎？</strong><br>
+      🌞 當你<strong>抬頭（舉頭）</strong>，會看到滾燙的紅日就在頭頂——「舉頭紅日近」，因為你站在高山之巔，太陽彷彿伸手可及！<br>
+      ☁️ 當你<strong>低頭回首</strong>，會看到白雲如海在腳下翻湧——「回首白雲低」，因為雲都在山腰，你比雲還高！<br>
+      🏔️ 當你<strong>正視遠方</strong>，華山主峰巍峨聳立——「只有天在上，更無山與齊」，天底下沒有比它更高的山了！<br>
+      一「舉」一「回」、一上一下、一日一雲，用景物<strong>襯托</strong>出華山的雄偉高大，讓讀者彷彿身歷其境！這就是寇準七歲時描繪的華山奇景。
+    </div>
+  </div>`;
+  return html;
+}
+function initDirection(){
+  const stage=currentPoem.stages[currentStage];
+  window.dirState={currentIdx:0,viewed:new Set([0]),total:stage.views.length};
+}
+function switchScene(idx){
+  if(!window.dirState)return;
+  const stage=currentPoem.stages[currentStage];
+  if(idx===window.dirState.currentIdx)return;
+  sfxClick();
+  
+  // 圖片淡出動畫
+  const mainImg=document.getElementById('sceneMainImg');
+  mainImg.classList.add('fading');
+  
+  setTimeout(()=>{
+    const view=stage.views[idx];
+    mainImg.src=view.img;
+    document.getElementById('sceneTitle').textContent=view.title;
+    document.getElementById('sceneDesc').textContent=view.desc;
+    document.getElementById('scenePoem').textContent='「'+view.poem+'」';
+    
+    // 更新縮略圖激活狀態
+    document.querySelectorAll('.scene-thumb').forEach((t,i)=>{
+      t.classList.toggle('active',i===idx);
+    });
+    
+    // 記錄已看過
+    window.dirState.viewed.add(idx);
+    window.dirState.currentIdx=idx;
+    
+    // 更新計數器
+    const viewedN=window.dirState.viewed.size;
+    document.getElementById('viewCounter').innerHTML=`<span class="viewed-badge">${viewedN}</span> / ${window.dirState.total}`;
+    
+    // 隱藏點擊提示（第一次點擊後）
+    const hint=document.getElementById('clickHint');
+    if(hint)hint.style.display='none';
+    
+    // 圖片淡入
+    setTimeout(()=>mainImg.classList.remove('fading'),50);
+    
+    // 顯示對應詩句知識卡
+    showViewKnowledge(idx,view);
+    
+    // 全部看過後顯示完成
+    if(viewedN===window.dirState.total){
+      setTimeout(()=>{
+        stars++;renderProgress();sfxWin();sfxStamp();
+        document.getElementById('dirComplete').style.display='block';
+        document.getElementById('nextBtn').classList.add('show');
+        launchConfetti();
+      },600);
+    }
+  },300);
+}
+function cycleScene(){
+  const stage=currentPoem.stages[currentStage];
+  const nextIdx=(window.dirState.currentIdx+1)%stage.views.length;
+  switchScene(nextIdx);
+}
+function showViewKnowledge(idx,view){
+  sfxCorrect();
+  const pop=document.getElementById('dirPopups');
+  const popId='popView'+idx;
+  if(document.getElementById(popId))return;
+  
+  let cardColor='#b9362b';
+  if(idx===1)cardColor='#e0a020'; // 舉頭-紅日金色
+  else if(idx===2)cardColor='#6a85b6'; // 回首-白雲藍色
+  else if(idx===3)cardColor='#3a6b52'; // 遠眺-群山綠色
+  
+  let explainText='';
+  if(idx===0){
+    explainText='你正視著華山主峰！巍峨的山峰直插天際，四周沒有任何山能與它比肩——這正是「只有天在上，更無山與齊」的真實寫照！';
+  }else if(idx===1){
+    explainText='你抬頭看見了近在咫尺的紅日！抬頭就是「舉頭」。站在華山頂上，紅日彷彿觸手可及，這是因為山太高啦，山頂離天空特別近！';
+  }else if(idx===2){
+    explainText='你低頭看見了翻湧的白雲海！回首低望就是「回首」。白雲竟然都在你的腳下飄蕩，可見山有多高，雲有多低！';
+  }else{
+    explainText='你極目遠眺！只見群山連綿、層巒疊嶂，一直延伸到天邊，華鶴立雞群，這就是「更無山與齊」的遼闊氣象！';
+  }
+  
+  pop.insertAdjacentHTML('beforeend',
+    `<div class="knowledge-card" id="${popId}" style="border-left-color:${cardColor};animation:popIn .4s ease;">
+      <strong>${view.title}</strong><br>${explainText}
+    </div>`);
+  
+  // 自動滾動到最新卡片
+  setTimeout(()=>{
+    const newCard=document.getElementById(popId);
+    if(newCard)newCard.scrollIntoView({behavior:'smooth',block:'nearest'});
+  },100);
+}
+
+// ============ 圖片配對 ============
+function renderImageMatch(stage){
+  let html='<div class="img-opt-grid">';
+  stage.images.forEach((img,i)=>{
+    html+=`<div class="img-opt" onclick="checkImageMatch(this,${i})">
+      <img src="${img.url}" loading="lazy">
+      <span>${img.desc}</span>
+    </div>`;
+  });
+  html+='</div>';
+  return html;
+}
+function checkImageMatch(btn,idx){
+  if(btn.classList.contains('disabled'))return;
+  sfxClick();
+  const stage=currentPoem.stages[currentStage];
+  const allOpts=document.querySelectorAll('.img-opt');
+  allOpts.forEach(b=>b.classList.add('disabled'));
+  if(stage.images[idx].correct){
+    btn.classList.add('correct');
+    sfxCorrect();sfxWin();sfxStamp();stars++;renderProgress();
+    showFeedback(true,'✅ 選對了！'+stage.explain);
+  }else{
+    btn.classList.add('wrong');sfxWrong();
+    stage.images.forEach((img,i)=>{
+      if(img.correct)allOpts[i].classList.add('correct');
+    });
+    showFeedback(false,'❌ 不是這幅哦！'+stage.explain);
+  }
+  document.getElementById('nextBtn').classList.add('show');
+}
+
+// ============ 通用反饋 ============
+function showFeedback(correct,msg){
+  const fb=document.getElementById('feedback');
+  if(!fb)return;
+  fb.className='feedback '+(correct?'correct-fb':'wrong-fb')+' show';
+  fb.innerHTML=msg;
+}
+
+// ============ 下一關 ============
+function nextStage(){
+  sfxClick();
+  currentStage++;
+  if(currentStage>=currentPoem.stages.length){
+    showComplete();
+  }else{
+    renderStage();
+  }
+}
+
+// ============ 通關頁 ============
+function showComplete(){
+  stopRead();
+  document.getElementById('gameArea').style.display='none';
+  document.getElementById('gameArea').classList.remove('active');
+  const cp=document.getElementById('completePage');
+  cp.style.display='block';
+  setTimeout(()=>cp.classList.add('active'),50);
+
+  const total=currentPoem.stages.length;
+  const earned=Math.min(stars,total);
+  const starStr='⭐'.repeat(earned)+'☆'.repeat(Math.max(0,total-earned));
+  document.getElementById('completeStars').textContent=starStr;
+  document.getElementById('completeTitle').textContent=`恭喜學成《${currentPoem.title}》！`;
+  document.getElementById('finalPoem').innerHTML=
+    `<div style="font-size:0.6em;color:var(--ink-light);margin-bottom:8px;">${currentPoem.author}</div>`+
+    currentPoem.lines.map(l=>`<div>${l.text}</div>`).join('');
+  document.getElementById('finalScore').textContent=`過關星級：${earned} / ${total} ⭐`;
+  document.getElementById('summaryText').innerHTML=currentPoem.summary;
+  sfxWin();
+  launchConfetti();
+}
+
+// ============ 朗讀功能 ============
+function toggleRead(){
+  if(isReading){stopRead();}else{startRead();}
+}
+function startRead(){
+  if(!('speechSynthesis' in window)){
+    alert('您的瀏覽器不支援語音朗讀功能');
+    return;
+  }
+  initAudio();
+  isReading=true;
+  const btn=document.getElementById('readBtn');
+  btn.classList.add('playing');
+  btn.textContent='⏹ 停止朗讀';
+
+  const text=currentPoem.title+'。'+currentPoem.author+'。'+currentPoem.lines.map(l=>l.text+'。').join('');
+  readUtterance=new SpeechSynthesisUtterance(text);
+  readUtterance.lang='zh-CN';
+  readUtterance.rate=0.75;
+  readUtterance.pitch=1;
+  const voices=speechSynthesis.getVoices();
+  const zhVoice=voices.find(v=>v.lang.includes('zh')||v.lang.includes('cmn'));
+  if(zhVoice)readUtterance.voice=zhVoice;
+  readUtterance.onend=()=>stopRead();
+  readUtterance.onerror=()=>stopRead();
+  speechSynthesis.cancel();
+  speechSynthesis.speak(readUtterance);
+}
+function stopRead(){
+  if('speechSynthesis' in window) speechSynthesis.cancel();
+  isReading=false;
+  const btn=document.getElementById('readBtn');
+  if(btn){
+    btn.classList.remove('playing');
+    btn.textContent='🔊 全詩朗讀';
+  }
+}
+
+// ============ 慶祝彩帶 ============
+function launchConfetti(){
+  const colors=['#b9362b','#c4923a','#3a6b52','#3d6b8a','#2c2418'];
+  for(let i=0;i<60;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.left=Math.random()*100+'vw';
+    c.style.top='-20px';
+    c.style.width=(Math.random()*8+6)+'px';
+    c.style.height=(Math.random()*8+6)+'px';
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(c);
+    const dur=Math.random()*2000+1500;
+    const drift=(Math.random()-0.5)*200;
+    c.animate([
+      {transform:`translate(0,0) rotate(0deg)`,opacity:1},
+      {transform:`translate(${drift}px,100vh) rotate(${Math.random()*720}deg)`,opacity:0}
+    ],{duration:dur,easing:'cubic-bezier(.2,.8,.2,1)'});
+    setTimeout(()=>c.remove(),dur);
+  }
+}
+
+// 語音列表預載
+if('speechSynthesis' in window){
+  speechSynthesis.getVoices();
+  speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
+}
+</script>
+</body>
+</html>

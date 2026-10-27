@@ -1,0 +1,1327 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
+<title>《太陽》互動學習遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --sun:#FFB347;--sun-deep:#FF8C42;--orange2:#FF6B35;
+    --blue:#4ECDC4;--blue-deep:#2BA9A1;
+    --green:#95D97F;--green-deep:#6FBF55;
+    --pink:#FFB7C5;--pink-deep:#FF8FA6;
+    --purple:#B8A3E8;--purple-deep:#8B6FCC;
+    --cream:#FFF9E6;--brown:#8B5E3C;--text:#3D2C1E;
+  }
+  *{font-family:'PingFang HK','PingFang SC','Microsoft JhengHei','Microsoft YaHei',sans-serif;}
+  html,body{margin:0;padding:0;color:var(--text);}
+  body{
+    background:linear-gradient(180deg,#FFF4D6 0%,#FFE8A3 40%,#B8E0FF 100%);
+    min-height:100vh;overflow-x:hidden;
+    -webkit-user-select:none;user-select:none;
+  }
+  .cloud{position:absolute;background:#fff;border-radius:50%;opacity:.85;filter:blur(.3px);animation:float 8s ease-in-out infinite;}
+  @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+  @keyframes sunPulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 20px #FFD166);}50%{transform:scale(1.05);filter:drop-shadow(0 0 40px #FFB347);}}
+  @keyframes spin-slow{to{transform:rotate(360deg);}}
+  @keyframes bounce-in{0%{transform:scale(.3);opacity:0;}60%{transform:scale(1.1);opacity:1;}100%{transform:scale(1);}}
+  @keyframes wiggle{0%,100%{transform:rotate(-3deg);}50%{transform:rotate(3deg);}}
+  @keyframes rayRotate{to{transform:rotate(360deg);}}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-8px);}75%{transform:translateX(8px);}}
+  @keyframes pop{0%{transform:scale(1);}50%{transform:scale(1.2);}100%{transform:scale(1);}}
+  @keyframes rainDrop{0%{transform:translateY(-20px);opacity:0;}50%{opacity:1;}100%{transform:translateY(60px);opacity:0;}}
+  @keyframes drift{to{transform:translateX(60px);}}
+  @keyframes glow{0%,100%{box-shadow:0 0 10px #FFD166;}50%{box-shadow:0 0 30px #FF8C42,0 0 60px #FFB347;}}
+  .sun-face{animation:sunPulse 3s ease-in-out infinite;}
+  .sun-rays{animation:rayRotate 40s linear infinite;transform-origin:center;}
+  .bounce-in{animation:bounce-in .5s cubic-bezier(.2,.8,.2,1) both;}
+  .wiggle{animation:wiggle 1.2s ease-in-out infinite;}
+  .shake{animation:shake .4s;}
+  .pop{animation:pop .3s;}
+  .glow{animation:glow 2s ease-in-out infinite;}
+
+  .card{
+    background:rgba(255,255,255,.95);border-radius:28px;
+    box-shadow:0 8px 0 rgba(139,94,60,.12),0 12px 30px rgba(255,140,66,.15);
+    border:3px solid #fff;
+  }
+  .btn-cartoon{
+    border-radius:999px;font-weight:800;box-shadow:0 6px 0 rgba(0,0,0,.15);
+    transition:all .15s;border:none;cursor:pointer;letter-spacing:1px;
+  }
+  .btn-cartoon:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.15);}
+  .btn-orange{background:linear-gradient(180deg,#FFB347,#FF8C42);color:#fff;}
+  .btn-blue{background:linear-gradient(180deg,#6EDCD4,#2BA9A1);color:#fff;}
+  .btn-green{background:linear-gradient(180deg,#B5E89A,#6FBF55);color:#fff;}
+  .btn-pink{background:linear-gradient(180deg,#FFC9D3,#FF8FA6);color:#fff;}
+  .btn-purple{background:linear-gradient(180deg,#C8B8FF,#8B6FCC);color:#fff;}
+  .btn-disabled{background:#ddd !important;color:#999 !important;cursor:not-allowed !important;box-shadow:0 2px 0 rgba(0,0,0,.1) !important;}
+
+  .screen{display:none;}
+  .screen.active{display:block;animation:bounce-in .5s cubic-bezier(.2,.8,.2,1);}
+
+  .dot{width:14px;height:14px;border-radius:50%;background:#FFE0B2;border:2px solid #fff;transition:all .3s;}
+  .dot.done{background:#6FBF55;}
+  .dot.current{background:#FF8C42;transform:scale(1.4);}
+
+  .method-tag{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:14px;margin:3px;}
+  .tag-compare{background:#FFE0B2;color:#C25900;}
+  .tag-num{background:#C8EFFF;color:#0B6E8F;}
+  .tag-example{background:#D4F7C5;color:#2E6B1C;}
+  .tag-question{background:#E8DBFF;color:#5A3392;}
+  .tag-order{background:#FFE8C8;color:#9B5C00;}
+
+  .mind-node{
+    background:#fff;border-radius:22px;padding:14px 18px;border:3px solid;
+    box-shadow:0 4px 0 rgba(0,0,0,.08);font-weight:700;text-align:center;cursor:pointer;
+    transition:transform .2s;
+  }
+  .mind-node:hover{transform:scale(1.04);}
+  .mind-center{
+    background:linear-gradient(135deg,#FFB347,#FF8C42);color:#fff;border-color:#FF8C42;
+    font-size:24px;padding:22px 30px;border-radius:50%;
+    width:140px;height:140px;display:flex;align-items:center;justify-content:center;
+  }
+  .big-num{
+    font-size:clamp(40px,7vw,68px);font-weight:900;
+    background:linear-gradient(180deg,#FF8C42,#FF5722);
+    -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.1;
+  }
+
+  .sound-toggle{
+    position:fixed;top:16px;right:16px;z-index:100;
+    width:48px;height:48px;border-radius:50%;background:#fff;border:3px solid #FFE0B2;
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.1);font-size:22px;
+  }
+
+  .earth-ball{
+    width:18px;height:18px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#7EC8E3,#2E86AB,#1A5276);
+    box-shadow:inset -2px -2px 4px rgba(0,0,0,.3);display:inline-block;
+  }
+  .sun-ball{
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#FFE066,#FFB347,#FF6B35);
+    box-shadow:0 0 30px #FFB347,inset -8px -8px 20px rgba(255,100,50,.4);
+    transition:all .5s;
+  }
+
+  .cycle-item{
+    background:#fff;border-radius:18px;padding:14px;border:2px dashed #4ECDC4;
+    text-align:center;font-weight:700;cursor:pointer;transition:all .2s;
+  }
+  .cycle-item.done{background:#E8FBF9;border-style:solid;border-color:#6FBF55;}
+  .cycle-item:hover{transform:scale(1.03);}
+
+  .star{position:absolute;color:#FFD700;font-size:20px;animation:wiggle 2s ease-in-out infinite;}
+
+  .title-xl{font-size:clamp(28px,5vw,48px);font-weight:900;line-height:1.2;}
+  .title-lg{font-size:clamp(22px,4vw,34px);font-weight:800;line-height:1.3;}
+  .title-md{font-size:clamp(18px,3vw,24px);font-weight:800;}
+  .text-big{font-size:clamp(16px,2.5vw,20px);line-height:1.7;}
+  .text-norm{font-size:clamp(15px,2vw,18px);line-height:1.7;}
+
+  .feedback-pop{
+    position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(0);
+    background:#fff;border-radius:28px;padding:30px 40px;
+    box-shadow:0 20px 60px rgba(0,0,0,.25);z-index:200;
+    text-align:center;transition:transform .4s cubic-bezier(.2,.8,.2,1);
+    border:4px solid #FFD166;max-width:90vw;
+  }
+  .feedback-pop.show{transform:translate(-50%,-50%) scale(1);}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;display:none;}
+  .mask.show{display:block;}
+
+  /* ===== 自定义滑块 ===== */
+  .range-wrap{position:relative;}
+  .range-track{
+    position:relative;height:12px;background:linear-gradient(90deg,#95D97F,#FFD166,#FF6B35);
+    border-radius:999px;cursor:pointer;
+  }
+  .range-thumb{
+    position:absolute;top:50%;width:36px;height:36px;border-radius:50%;
+    background:#fff;border:4px solid #FF8C42;transform:translate(-50%,-50%);
+    box-shadow:0 4px 0 rgba(0,0,0,.15);cursor:grab;transition:transform .15s;
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+  }
+  .range-thumb:active{cursor:grabbing;transform:translate(-50%,-50%) scale(1.15);}
+
+  /* ===== 拖拽卡片 ===== */
+  .drag-card{
+    background:#fff;border:3px solid #FFE0B2;border-radius:18px;padding:10px 14px;
+    font-weight:700;cursor:grab;display:inline-flex;align-items:center;gap:8px;
+    transition:all .2s;touch-action:none;
+    box-shadow:0 3px 0 rgba(0,0,0,.08);
+  }
+  .drag-card:hover{border-color:#FFB347;transform:translateY(-2px);}
+  .drag-card.dragging{opacity:.5;cursor:grabbing;}
+  .drag-card.placed{background:#E8FBF9;border-color:#6FBF55;cursor:default;pointer-events:none;}
+  .drag-card.wrong-place{background:#FFE8E8;border-color:#FF6B6B;}
+
+  .drop-zone{
+    border:3px dashed #ccc;border-radius:20px;padding:16px;min-height:110px;
+    transition:all .2s;background:#FAFAFA;
+  }
+  .drop-zone.hover{border-color:#FF8C42;background:#FFF8E7;transform:scale(1.02);}
+  .drop-zone.filled{border-style:solid;}
+
+  /* ===== 排序题 ===== */
+  .sort-item{
+    background:#fff;border:3px solid #C8EFFF;border-radius:18px;padding:14px 18px;
+    font-weight:700;cursor:grab;display:flex;align-items:center;gap:12px;margin:8px 0;
+    transition:all .2s;touch-action:none;
+    box-shadow:0 3px 0 rgba(0,0,0,.08);
+  }
+  .sort-item:hover{border-color:#4ECDC4;}
+  .sort-item .ord-num{
+    width:36px;height:36px;border-radius:50%;background:#C8EFFF;color:#0B6E8F;
+    display:flex;align-items:center;justify-content:center;font-black;font-size:18px;flex-shrink:0;
+  }
+  .sort-item.correct{border-color:#6FBF55;background:#E8F8E8;}
+  .sort-item.correct .ord-num{background:#95D97F;color:#fff;}
+
+  /* ===== 连线题 ===== */
+  .line-col{flex:1;}
+  .line-item{
+    background:#fff;border:3px solid #E8DBFF;border-radius:16px;padding:12px 16px;
+    margin:8px 0;font-weight:700;cursor:pointer;transition:all .2s;
+    text-align:center;min-height:48px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 0 rgba(0,0,0,.08);
+  }
+  .line-item:hover{border-color:#8B6FCC;transform:scale(1.03);}
+  .line-item.selected{border-color:#FF8C42;background:#FFF8E7;transform:scale(1.05);}
+  .line-item.matched{border-color:#6FBF55;background:#E8F8E8;pointer-events:none;opacity:.7;}
+  .line-item.wrong-match{border-color:#FF6B6B;background:#FFE8E8;}
+  #lineSvg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:5;}
+
+  /* ===== 温度计 ===== */
+  .thermometer{
+    width:100px;height:380px;background:#fff;border:6px solid #ddd;border-radius:50px;
+    position:relative;margin:0 auto;overflow:hidden;
+  }
+  .therm-fill{
+    position:absolute;bottom:0;left:0;right:0;
+    background:linear-gradient(0deg,#FF6B35 0%,#FFB347 60%,#FFE066 100%);
+    transition:height .8s cubic-bezier(.2,.8,.2,1);border-radius:0 0 44px 44px;
+  }
+  .therm-bulb{
+    position:absolute;bottom:-30px;left:50%;transform:translateX(-50%);
+    width:130px;height:130px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#FFB347,#FF6B35);
+    border:6px solid #fff;box-shadow:0 0 30px rgba(255,107,53,.5);
+  }
+  .temp-marks{position:absolute;inset:0;}
+  .temp-marks span{
+    position:absolute;right:-110px;transform:translateY(50%);font-size:16px;font-weight:700;color:#555;
+    background:#fff;padding:2px 8px;border-radius:6px;white-space:nowrap;
+  }
+  .temp-marks::before{
+    content:'';position:absolute;left:18px;right:-120px;top:var(--y);height:2px;background:#ccc;
+  }
+
+  /* ===== 雨滴动画 ===== */
+  .raindrop{
+    position:absolute;color:#4ECDC4;font-size:24px;animation:rainDrop 1s linear infinite;
+  }
+
+  /* ===== 可点击的知识卡 ===== */
+  .tap-card{
+    background:#fff;border-radius:20px;padding:16px;border:3px solid #FFE0B2;
+    cursor:pointer;transition:all .25s;text-align:center;
+    box-shadow:0 4px 0 rgba(0,0,0,.08);
+  }
+  .tap-card:hover{transform:translateY(-4px);box-shadow:0 8px 0 rgba(0,0,0,.1);}
+  .tap-card.opened{background:#FFF8E7;border-color:#FFB347;}
+  .tap-card .hidden-info{max-height:0;overflow:hidden;transition:max-height .4s ease;}
+  .tap-card.opened .hidden-info{max-height:200px;margin-top:10px;}
+  .tap-card .emoji-big{font-size:44px;transition:transform .3s;}
+  .tap-card.opened .emoji-big{transform:scale(1.2) rotate(10deg);}
+
+  /* ===== 判断对错按钮 ===== */
+  .tf-btn{
+    flex:1;padding:18px;border-radius:20px;border:4px solid;font-weight:900;font-size:22px;
+    cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  .tf-btn:hover{transform:scale(1.05);}
+  .tf-btn:active{transform:scale(.97);}
+  .tf-o{background:#E8F8E8;border-color:#6FBF55;color:#2E6B1C;}
+  .tf-x{background:#FFE8E8;border-color:#FF6B6B;color:#B3261E;}
+  .tf-btn.correct{background:#95D97F !important;color:#fff !important;border-color:#2E6B1C !important;}
+  .tf-btn.wrong{background:#FF6B6B !important;color:#fff !important;border-color:#B3261E !important;}
+
+  .hide-scroll::-webkit-scrollbar{display:none;}
+
+  /* ===== 选择题按钮 ===== */
+  .opt-btn{
+    display:block;width:100%;text-align:left;
+    background:#fff;border:3px solid #FFE0B2;border-radius:16px;
+    padding:14px 18px;margin:8px 0;font-weight:700;font-size:17px;
+    cursor:pointer;transition:all .2s;color:var(--text);
+    box-shadow:0 3px 0 rgba(0,0,0,.08);
+  }
+  .opt-btn:hover{border-color:#FFB347;transform:translateY(-2px);background:#FFF8E7;}
+  .opt-btn.correct{background:#E8F8E8;border-color:#6FBF55;color:#2E6B1C;}
+  .opt-btn.wrong{background:#FFE8E8;border-color:#FF6B6B;color:#B3261E;}
+  .opt-btn:disabled{cursor:default;}
+
+  /* ===== 连线题SVG尺寸（已在上方定义） ===== */
+</style>
+</head>
+<body>
+
+<!-- 音效开关 -->
+<button class="sound-toggle" id="soundBtn" onclick="toggleSound()" title="音效開關">🔊</button>
+
+<!-- 背景装饰 -->
+<div class="cloud" style="width:90px;height:40px;top:8%;left:8%;animation-delay:0s;"></div>
+<div class="cloud" style="width:120px;height:50px;top:15%;right:10%;animation-delay:2s;"></div>
+<div class="cloud" style="width:70px;height:30px;top:40%;left:5%;animation-delay:4s;"></div>
+<div class="star" style="top:20%;left:20%;">✨</div>
+<div class="star" style="top:12%;right:25%;animation-delay:.5s;">⭐</div>
+<div class="star" style="top:30%;right:8%;animation-delay:1s;">✨</div>
+
+<div class="max-w-5xl mx-auto px-4 py-6 md:py-10 relative">
+
+<!-- ============ 屏幕0：欢迎页 ============ -->
+<section class="screen active" id="screen0">
+  <div class="text-center py-6 md:py-10">
+    <div class="relative w-48 h-48 md:w-64 md:h-64 mx-auto mb-4">
+      <svg class="sun-rays absolute inset-0 w-full h-full" viewBox="0 0 200 200">
+        <g stroke="#FFD166" stroke-width="6" stroke-linecap="round">
+          <line x1="100" y1="10" x2="100" y2="30"/><line x1="100" y1="170" x2="100" y2="190"/>
+          <line x1="10" y1="100" x2="30" y2="100"/><line x1="170" y1="100" x2="190" y2="100"/>
+          <line x1="36" y1="36" x2="50" y2="50"/><line x1="150" y1="150" x2="164" y2="164"/>
+          <line x1="164" y1="36" x2="150" y2="50"/><line x1="50" y1="150" x2="36" y2="164"/>
+        </g>
+      </svg>
+      <div class="sun-face absolute inset-4 rounded-full flex items-center justify-center"
+           style="background:radial-gradient(circle at 35% 35%,#FFE066,#FFB347,#FF8C42);">
+        <div class="text-center"><div class="text-4xl md:text-5xl">😊</div></div>
+      </div>
+    </div>
+
+    <h1 class="title-xl text-[#C25900] mb-2">《太 陽》</h1>
+    <p class="text-big text-[#8B5E3C] font-bold mb-6">互動探索小遊戲 ☀️</p>
+
+    <div class="card p-6 md:p-8 max-w-xl mx-auto mb-6 text-left">
+      <p class="text-norm mb-3">🌞 小朋友，你認識天上的太陽嗎？</p>
+      <p class="text-norm mb-3">它看起來像一個盤子那麼大，其實……它超級大、超級遠、超級熱！</p>
+      <p class="text-norm mb-3">今天就讓我們一起動動手，用各種有趣的方式認識這顆偉大的星球吧！</p>
+      <div class="mt-4 p-3 rounded-xl bg-[#FFF8E7] border-2 border-dashed border-[#FFD166]">
+        <p class="text-[15px] font-bold text-[#C25900]">📚 你將會玩到：</p>
+        <ul class="text-[15px] mt-1 space-y-1 text-[#5D4037]">
+          <li>🎚️ <b>滑塊探索</b>：拖一拖，感受太陽的距離</li>
+          <li>🌡️ <b>溫度計</b>：點一點，看看溫度有多高</li>
+          <li>🧲 <b>拖曳分類</b>：把東西放進正確的籃子</li>
+          <li>🔢 <b>步驟排序</b>：排一排雨是怎樣形成的</li>
+          <li>🔗 <b>連線配對</b>：說明方法和例子連一連</li>
+          <li>🗺️ <b>全文概念圖</b>：點開查看每個重點</li>
+        </ul>
+      </div>
+    </div>
+
+    <button class="btn-cartoon btn-orange text-xl md:text-2xl px-10 py-4" onclick="goScreen(1);playSound('start')">
+      🚀 開始探索！
+    </button>
+  </div>
+</section>
+
+<!-- ============ 屏幕1：大小距离 滑块互动 ============ -->
+<section class="screen" id="screen1">
+  <div class="mb-4 flex items-center justify-between">
+    <button class="btn-cartoon btn-blue px-5 py-2 text-base" onclick="goScreen(0)">⬅ 返回</button>
+    <div class="flex gap-2"><div class="dot current"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="text-sm font-bold text-[#C25900]">1/6</div>
+  </div>
+
+  <div class="card p-5 md:p-8">
+    <h2 class="title-lg text-[#C25900] mb-2">第1站：太陽有多大？有多遠？🤔</h2>
+    <p class="text-norm text-[#8B5E3C] mb-4">👉 <b>拖一拖滑塊</b>，看看用不同方式去太陽要多久！</p>
+
+    <!-- 互动滑块：交通方式 -->
+    <div class="bg-[#FFF8E7] rounded-2xl p-4 md:p-5 mb-5 border-2 border-[#FFD166]">
+      <div class="text-center mb-3">
+        <div class="text-6xl md:text-7xl mb-2" id="travelIcon">🚶</div>
+        <p class="title-md text-[#C25900]" id="travelName">步行</p>
+      </div>
+      <div class="text-center mb-4">
+        <div class="big-num" id="travelTime">3500年</div>
+        <p class="text-big text-[#8B5E3C] font-bold" id="travelDesc">日以繼夜不停地走</p>
+      </div>
+      <div class="range-wrap px-4">
+        <div class="range-track" id="travelTrack">
+          <div class="range-thumb" id="travelThumb" style="left:0%;">
+            <span id="travelEmoji">🚶</span>
+          </div>
+        </div>
+        <div class="flex justify-between mt-2 text-sm font-bold text-[#8B5E3C]">
+          <span>🚶 步行</span><span>🏃 跑步</span><span>🚗 汽車</span><span>✈️ 飛機</span><span>🚀 火箭</span><span>💡 光速</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 大小对比 -->
+    <h3 class="title-md text-[#2BA9A1] mb-3">⚖️ 太陽和地球比一比</h3>
+    <div class="bg-[#FFF8E7] rounded-2xl p-4 md:p-5 mb-5 border-l-8 border-[#FFB347]">
+      <p class="text-norm mb-3">「實際上，它大得很，<b>一百三十多萬個地球</b>才抵得上一個太陽。」</p>
+    </div>
+
+    <div class="flex items-end justify-center gap-4 md:gap-8 my-6">
+      <div class="text-center">
+        <div class="sun-ball glow mx-auto flex items-center justify-center" id="sunBall" style="width:180px;height:180px;">
+          <span class="text-white font-black text-xl drop-shadow-lg">太陽</span>
+        </div>
+        <p class="mt-3 font-black text-[#FF6B35] text-lg">1個太陽</p>
+      </div>
+      <div class="text-5xl font-black text-[#C25900] self-center">=</div>
+      <div class="text-center">
+        <div class="relative mx-auto bg-[#E8F4FF] rounded-2xl p-3 border-2 border-dashed border-[#4ECDC4]" style="width:160px;min-height:180px;">
+          <div id="earthGrid" class="flex flex-wrap gap-1 justify-center content-center"></div>
+          <div class="mt-2 text-center font-black text-[#2E86AB] text-sm" id="earthLabel">點擊加地球！</div>
+        </div>
+        <p class="mt-3 font-black text-[#2E86AB] text-lg"><span id="earthCount">0</span> / 130萬 個</p>
+        <button class="btn-cartoon btn-blue px-4 py-2 text-sm mt-2" onclick="addEarth()">➕ 加10個地球</button>
+        <button class="btn-cartoon btn-pink px-4 py-2 text-sm mt-2" onclick="fillEarth()">🎯 填滿130萬</button>
+      </div>
+    </div>
+
+    <div class="bg-gradient-to-r from-[#FFF4D6] to-[#FFE8A3] rounded-2xl p-4 border-2 border-[#FFD166]">
+      <p class="font-black text-[#C25900] mb-2">💡 說明文小知識</p>
+      <p class="text-norm mb-2">作者把<b>地球和太陽比較</b>，又用了<b>具體的數字</b>，讓我們清楚感受到太陽有多大多遠。</p>
+      <div>
+        <span class="method-tag tag-compare">⚖️ 作比較：地球 vs 太陽</span>
+        <span class="method-tag tag-num">🔢 列數字：130萬個、1.5億公里</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center mt-6">
+    <button class="btn-cartoon btn-orange text-lg px-8 py-3" onclick="goScreen(2);playSound('click')">
+      下一站：太陽的溫度 🔥 ➡
+    </button>
+  </div>
+</section>
+
+<!-- ============ 屏幕2：温度 温度计互动 ============ -->
+<section class="screen" id="screen2">
+  <div class="mb-4 flex items-center justify-between">
+    <button class="btn-cartoon btn-blue px-5 py-2 text-base" onclick="goScreen(1)">⬅ 返回</button>
+    <div class="flex gap-2"><div class="dot done"></div><div class="dot current"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="text-sm font-bold text-[#C25900]">2/6</div>
+  </div>
+
+  <div class="card p-5 md:p-8">
+    <h2 class="title-lg text-[#C25900] mb-2">第2站：太陽有多熱？🔥</h2>
+    <p class="text-norm text-[#8B5E3C] mb-4">👉 <b>點擊下面的物品</b>，看看水銀柱會升到多高！</p>
+
+    <div class="grid md:grid-cols-2 gap-6 items-center mb-5">
+      <!-- 温度计 -->
+      <div class="flex justify-center">
+        <div class="relative" style="margin-bottom:60px;margin-right:120px;">
+          <div class="thermometer">
+            <div class="therm-fill" id="thermFill" style="height:5%;"></div>
+          </div>
+          <div class="therm-bulb"></div>
+          <div class="temp-marks">
+            <span style="top:95%;">0°C</span>
+            <span style="top:78%;">100°C（水滾）</span>
+            <span style="top:60%;">1500°C（鋼鐵熔化）</span>
+            <span style="top:20%;">5500°C（太陽表面）</span>
+            <span style="top:-14px;color:#E63946;font-size:15px;">中心1650萬°C 🤯</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 点击物品 -->
+      <div>
+        <p class="font-black text-[#C25900] mb-3 text-lg">🌡️ 點擊體驗溫度：</p>
+        <div class="grid grid-cols-2 gap-3" id="tempCards">
+          <button class="tap-card" onclick="setTemp(20,'ice','❄️','冰塊','0°C，水會結冰～')" data-temp="ice">
+            <div class="emoji-big">❄️</div>
+            <div class="font-black text-[#0B6E8F]">冰塊</div>
+            <div class="hidden-info text-sm text-[#5D4037]"></div>
+          </button>
+          <button class="tap-card" onclick="setTemp(35,'body','🤒','人體','37°C，我們的體溫')" data-temp="body">
+            <div class="emoji-big">🤒</div>
+            <div class="font-black text-[#2BA9A1]">人體</div>
+            <div class="hidden-info text-sm text-[#5D4037]"></div>
+          </button>
+          <button class="tap-card" onclick="setTemp(55,'boil','🍵','滾水','100°C，水沸騰了！')" data-temp="boil">
+            <div class="emoji-big">🍵</div>
+            <div class="font-black text-[#C25900]">滾水</div>
+            <div class="hidden-info text-sm text-[#5D4037]"></div>
+          </button>
+          <button class="tap-card" onclick="setTemp(75,'steel','⚙️','鋼鐵熔化','1500°C，鋼鐵變成液體！')" data-temp="steel">
+            <div class="emoji-big">⚙️</div>
+            <div class="font-black text-[#FF6B35]">鋼鐵熔化</div>
+            <div class="hidden-info text-sm text-[#5D4037]"></div>
+          </button>
+          <button class="tap-card col-span-2" onclick="setTemp(92,'sun','☀️','太陽表面','5500°C！鋼鐵一碰就變成氣體！😱')" data-temp="sun">
+            <div class="emoji-big">☀️</div>
+            <div class="font-black text-[#E63946] text-lg">太陽表面</div>
+            <div class="hidden-info text-sm text-[#5D4037]"></div>
+          </button>
+        </div>
+        <div id="tempDesc" class="mt-3 p-3 rounded-xl bg-[#FFF0E8] border-2 border-[#FF8C42] text-center font-bold text-[#C25900]">
+          👆 點擊上面的物品開始探索！
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[#FFF0E8] rounded-2xl p-4 md:p-5 border-l-8 border-[#FF6B35] mb-4">
+      <p class="text-norm">「太陽會發光、發熱，是個大火球。<b>它的表面有攝氏五千五百度，鋼鐵一碰到它，就會變成氣體。</b>中心溫度估計是表面的三千倍。」</p>
+    </div>
+
+    <div class="bg-gradient-to-r from-[#FFE8E8] to-[#FFD6D6] rounded-2xl p-4 border-2 border-[#FF6B6B]">
+      <p class="font-black text-[#B3261E] mb-2">💡 說明文小知識</p>
+      <p class="text-norm mb-2">作者用大家熟悉的「鋼鐵」做例子，又列出具體數字，讓我們想像得出有多熱。</p>
+      <div>
+        <span class="method-tag tag-num">🔢 列數字：5500°C、3000倍</span>
+        <span class="method-tag tag-example">🌰 舉例子：鋼鐵碰到變氣體</span>
+        <span class="method-tag tag-compare">⚖️ 作比較：中心 vs 表面</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center mt-6">
+    <button class="btn-cartoon btn-orange text-lg px-8 py-3" onclick="goScreen(3);playSound('click')">
+      下一站：太陽與生命 🌱 ➡
+    </button>
+  </div>
+</section>
+
+<!-- ============ 屏幕3：生命 拖拽分类 ============ -->
+<section class="screen" id="screen3">
+  <div class="mb-4 flex items-center justify-between">
+    <button class="btn-cartoon btn-blue px-5 py-2 text-base" onclick="goScreen(2)">⬅ 返回</button>
+    <div class="flex gap-2"><div class="dot done"></div><div class="dot done"></div><div class="dot current"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="text-sm font-bold text-[#C25900]">3/6</div>
+  </div>
+
+  <div class="card p-5 md:p-8">
+    <h2 class="title-lg text-[#C25900] mb-2">第3站：太陽與我們的關係 🌍</h2>
+    <p class="text-norm text-[#8B5E3C] mb-4">
+      有了太陽，植物才能生長，動物才能生存，我們才有食物和衣服。<br>
+      👉 <b>把下面的東西拖到正確的籃子裏！</b>
+    </p>
+
+    <div class="bg-[#E8FBF9] rounded-2xl p-4 md:p-5 border-l-8 border-[#4ECDC4] mb-5">
+      <p class="text-norm">「鳥、獸、蟲、魚才能生存、繁殖。<b>因為植物靠着太陽生長，動物吃植物，我們吃動植物。</b>」</p>
+    </div>
+
+    <!-- 拖拽源 -->
+    <div class="bg-[#FFF9E6] rounded-2xl p-4 mb-5 border-2 border-dashed border-[#FFD166]">
+      <p class="font-black text-[#C25900] mb-2 text-center">📦 待分類的物品（拖一拖它們）</p>
+      <div id="dragPool" class="flex flex-wrap gap-2 justify-center min-h-[50px]">
+        <!-- JS填充 -->
+      </div>
+    </div>
+
+    <!-- 放置区 -->
+    <div class="grid md:grid-cols-2 gap-4 mb-4" id="dropZones">
+      <div>
+        <div class="text-center mb-2 font-black text-[#2E6B1C] text-lg">🌾 來自植物</div>
+        <div class="drop-zone" data-zone="plant" data-color="#95D97F"></div>
+      </div>
+      <div>
+        <div class="text-center mb-2 font-black text-[#C25900] text-lg">🐄 來自動物</div>
+        <div class="drop-zone" data-zone="animal" data-color="#FFB347"></div>
+      </div>
+    </div>
+
+    <div id="classifyFeedback" class="text-center font-bold text-lg mb-3 min-h-[28px]"></div>
+
+    <div class="bg-gradient-to-r from-[#E8F8E8] to-[#D4F7C5] rounded-2xl p-4 border-2 border-[#95D97F]">
+      <p class="font-black text-[#2E6B1C] mb-2">💡 說明文小知識</p>
+      <p class="text-norm mb-2">作者<b>從植物講到動物，再講到人類</b>，條理非常清楚，讓人一看就明白！</p>
+      <div>
+        <span class="method-tag tag-example">🌰 舉例子：莊稼、鳥獸、棉麻</span>
+        <span class="method-tag tag-order">📋 按順序：植物→動物→人類</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center mt-6">
+    <button class="btn-cartoon btn-green text-lg px-8 py-3" id="goto4" onclick="if(!classifyDone){this.classList.add('shake');setTimeout(()=>this.classList.remove('shake'),500);return;}goScreen(4);playSound('click');">
+      下一站：風雨的形成 💨 ➡
+    </button>
+    <p class="text-sm text-[#8B5E3C] mt-2" id="classifyHint">💡 先把所有東西分類好，才能前進哦！</p>
+  </div>
+</section>
+
+<!-- ============ 屏幕4：水循环 点击+排序+云朵下雨 ============ -->
+<section class="screen" id="screen4">
+  <div class="mb-4 flex items-center justify-between">
+    <button class="btn-cartoon btn-blue px-5 py-2 text-base" onclick="goScreen(3)">⬅ 返回</button>
+    <div class="flex gap-2"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot current"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="text-sm font-bold text-[#C25900]">4/6</div>
+  </div>
+
+  <div class="card p-5 md:p-8">
+    <h2 class="title-lg text-[#C25900] mb-2">第4站：風、雲、雨、雪是怎樣來的？💧</h2>
+
+    <!-- 点击云朵下雨互动 -->
+    <div class="bg-[#E8F4FF] rounded-2xl p-5 mb-5 border-2 border-[#4ECDC4] relative overflow-hidden" style="min-height:200px;">
+      <p class="text-center font-black text-[#0B6E8F] mb-3">🌧️ 點一點太陽和雲朵，看看雨是怎樣來的！</p>
+      <div class="flex justify-around items-end relative" style="height:160px;">
+        <!-- 太阳 -->
+        <div class="text-center cursor-pointer" id="sun4" onclick="activateStep4(0)">
+          <div class="text-6xl sun-face" id="s4emoji">☀️</div>
+          <div class="text-sm font-bold text-[#C25900] mt-1" id="s4label">點太陽！</div>
+        </div>
+        <!-- 蒸汽 -->
+        <div class="text-center opacity-30" id="vapor4">
+          <div class="text-6xl">💨</div>
+          <div class="text-sm font-bold text-[#0B6E8F] mt-1" id="v4label">蒸發</div>
+        </div>
+        <!-- 云 -->
+        <div class="text-center cursor-pointer opacity-30" id="cloud4" onclick="activateStep4(2)">
+          <div class="text-6xl relative" id="c4emoji">☁️<span id="rainArea"></span></div>
+          <div class="text-sm font-bold text-[#0B6E8F] mt-1" id="c4label">凝結成雲</div>
+        </div>
+        <!-- 雨 -->
+        <div class="text-center opacity-30" id="rain4">
+          <div class="text-6xl">🌧️</div>
+          <div class="text-sm font-bold text-[#0B6E8F] mt-1" id="r4label">下雨啦！</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[#E8F4FF] rounded-2xl p-4 md:p-5 border-l-8 border-[#4ECDC4] mb-5">
+      <p class="text-norm">「空氣有冷有熱，才能流動，<b>空氣一流動，就成了風</b>。地面的水吸熱變成水蒸氣上升，遇冷凝成小水滴，<b>聚成雲，變成雨或雪落下來</b>。」</p>
+    </div>
+
+    <!-- 排序题 -->
+    <h3 class="title-md text-[#2BA9A1] mb-3">🔢 排一排：雨的形成順序（拖動調整）</h3>
+    <p class="text-norm text-[#8B5E3C] mb-3">👉 把下面四個步驟<b>按正確順序排列</b>（按住拖動），然後按「檢查答案」！</p>
+    <div id="sortArea" class="mb-3"></div>
+    <div class="text-center mb-4">
+      <button class="btn-cartoon btn-green px-6 py-2 text-lg" id="checkSortBtn" onclick="checkSort()">✅ 檢查答案</button>
+      <button class="btn-cartoon btn-blue px-6 py-2 text-lg ml-2" onclick="initSort()">🔀 重新打亂</button>
+    </div>
+    <div id="sortFeedback" class="text-center font-bold text-lg min-h-[28px] mb-3"></div>
+
+    <div class="bg-gradient-to-r from-[#E8F4FF] to-[#C8EFFF] rounded-2xl p-4 border-2 border-[#4ECDC4]">
+      <p class="font-black text-[#0B6E8F] mb-2">💡 說明文小知識</p>
+      <p class="text-norm mb-2">作者用<b>「先…再…然後…最後…」</b>一步步講清過程，還講明了原因和結果。</p>
+      <div>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center mt-6">
+    <button class="btn-cartoon btn-purple text-lg px-8 py-3" id="goto5" onclick="if(!sortDone){this.classList.add('shake');setTimeout(()=>this.classList.remove('shake'),500);return;}resetChallenge();goScreen(5);playSound('click');">
+      下一站：連線大挑戰 🎯 ➡
+    </button>
+    <p class="text-sm text-[#8B5E3C] mt-2" id="sortHint">💡 先把步驟排對，才能前進哦！</p>
+  </div>
+</section>
+
+<!-- ============ 屏幕5：混合挑战（判断+连线+选择） ============ -->
+<section class="screen" id="screen5">
+  <div class="mb-4 flex items-center justify-between">
+    <button class="btn-cartoon btn-blue px-5 py-2 text-base" onclick="goScreen(4)">⬅ 返回</button>
+    <div class="flex gap-2"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot current"></div><div class="dot"></div></div>
+    <div class="text-sm font-bold text-[#C25900]">5/6</div>
+  </div>
+
+  <div class="card p-5 md:p-8">
+    <h2 class="title-lg text-[#C25900] mb-2">🎯 知識大挑戰</h2>
+    <p class="text-norm text-[#8B5E3C] mb-4">完成三個關卡，解鎖全文概念圖！</p>
+
+    <div class="flex items-center gap-2 mb-5">
+      <div class="flex-1 h-4 bg-[#FFE8A3] rounded-full overflow-hidden">
+        <div id="chalBar" class="h-full bg-gradient-to-r from-[#95D97F] to-[#6FBF55] rounded-full transition-all duration-500" style="width:0%"></div>
+      </div>
+      <span id="chalScore" class="font-black text-[#2E6B1C] text-lg">0/3</span>
+    </div>
+
+    <!-- 关卡1：判断对错 -->
+    <div id="chal1" class="mb-6 bounce-in">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="bg-[#8B6FCC] text-white font-black rounded-full w-10 h-10 flex items-center justify-center text-lg">1</span>
+        <p class="title-md text-[#5A3392]">判斷對錯</p>
+      </div>
+      <div class="bg-[#F5F0FF] rounded-2xl p-4 border-2 border-[#B8A3E8]">
+        <p class="text-big font-bold mb-4 text-center">「太陽看起來不大，是因為它離我們很遠。」</p>
+        <div class="flex gap-3">
+          <button class="tf-btn tf-o" onclick="answerTF(true,this)">
+            <span class="text-3xl">⭕</span><span>對</span>
+          </button>
+          <button class="tf-btn tf-x" onclick="answerTF(false,this)">
+            <span class="text-3xl">❌</span><span>錯</span>
+          </button>
+        </div>
+        <div id="tfFeedback" class="text-center font-bold mt-3 min-h-[24px]"></div>
+      </div>
+    </div>
+
+    <!-- 关卡2：选择题 -->
+    <div id="chal2" class="mb-6 hidden">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="bg-[#FF8C42] text-white font-black rounded-full w-10 h-10 flex items-center justify-center text-lg">2</span>
+        <p class="title-md text-[#C25900]">選擇題</p>
+      </div>
+      <div class="bg-[#FFF8E7] rounded-2xl p-4 border-2 border-[#FFD166]">
+        <p class="text-big font-bold mb-3">根據課文，風形成的主要原因是甚麼？</p>
+        <div id="mcArea"></div>
+      </div>
+    </div>
+
+    <!-- 关卡3：连线题 -->
+    <div id="chal3" class="mb-6 hidden">
+      <div class="flex items-center gap-2 mb-3">
+        <span class="bg-[#2BA9A1] text-white font-black rounded-full w-10 h-10 flex items-center justify-center text-lg">3</span>
+        <p class="title-md text-[#0B6E8F]">連連看：說明方法和例子</p>
+      </div>
+      <p class="text-norm text-[#8B5E3C] mb-3">👉 先點左邊的「說明方法」，再點右邊對應的「課文例子」！</p>
+      <div class="bg-[#E8FBF9] rounded-2xl p-4 border-2 border-[#4ECDC4] relative" id="lineWrap">
+        <svg id="lineSvg"></svg>
+        <div class="flex gap-4 relative z-10">
+          <div class="line-col" id="lineLeft"></div>
+          <div class="line-col" id="lineRight"></div>
+        </div>
+        <div id="lineFeedback" class="text-center font-bold mt-3 min-h-[24px]"></div>
+      </div>
+    </div>
+
+    <div id="chalDone" class="hidden text-center py-6">
+      <div class="text-6xl mb-3">🎉</div>
+      <p class="title-lg text-[#C25900] mb-2">太厲害了！全部過關！</p>
+      <p class="text-big text-[#8B5E3C] mb-4">你已經掌握了課文的主要內容！</p>
+      <button class="btn-cartoon btn-pink text-lg px-8 py-3" onclick="goScreen(6);playSound('win')">
+        查看全文概念圖 🗺️ ➡
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 屏幕6：概念图（可点击展开） ============ -->
+<section class="screen" id="screen6">
+  <div class="mb-4 flex items-center justify-between">
+    <button class="btn-cartoon btn-blue px-5 py-2 text-base" onclick="goScreen(5)">⬅ 返回</button>
+    <div class="flex gap-2"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot current"></div></div>
+    <div class="text-sm font-bold text-[#C25900]">6/6</div>
+  </div>
+
+  <div class="card p-5 md:p-8">
+    <h2 class="title-lg text-[#C25900] mb-2 text-center">🗺️ 《太陽》全文概念圖</h2>
+    <p class="text-center text-norm text-[#8B5E3C] mb-6">👉 <b>點擊四周的卡片</b>，展開看詳細內容！</p>
+
+    <div class="relative bg-gradient-to-b from-[#FFF9E6] to-[#FFE8A3] rounded-3xl p-6 md:p-10 mb-6 overflow-hidden">
+      <div class="flex justify-center mb-8">
+        <div class="mind-center sun-face">太陽☀️</div>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="mindGrid"></div>
+    </div>
+
+    <!-- 说明文特点 -->
+    <div class="bg-gradient-to-r from-[#FFF4D6] to-[#FFE8A3] rounded-2xl p-5 border-2 border-[#FFD166] mb-5">
+      <h3 class="title-md text-[#C25900] mb-3">📖 說明文三大特點</h3>
+      <div class="grid md:grid-cols-3 gap-3">
+        <div class="bg-white rounded-xl p-3 text-center border-2 border-[#FFE0B2]">
+          <div class="text-3xl mb-1">🎯</div>
+          <div class="font-black text-[#C25900]">客觀準確</div>
+          <div class="text-sm text-[#5D4037]">用數字和事實說話</div>
+        </div>
+        <div class="bg-white rounded-xl p-3 text-center border-2 border-[#C8EFFF]">
+          <div class="text-3xl mb-1">📋</div>
+          <div class="font-black text-[#0B6E8F]">條理清晰</div>
+          <div class="text-sm text-[#5D4037]">按順序分段說明</div>
+        </div>
+        <div class="bg-white rounded-xl p-3 text-center border-2 border-[#D4F7C5]">
+          <div class="text-3xl mb-1">🔍</div>
+          <div class="font-black text-[#2E6B1C]">語言通俗</div>
+          <div class="text-sm text-[#5D4037]">用生活例子幫助理解</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 说明方法 -->
+    <div class="bg-gradient-to-r from-[#E8F4FF] to-[#C8EFFF] rounded-2xl p-5 border-2 border-[#4ECDC4] mb-5">
+      <h3 class="title-md text-[#0B6E8F] mb-3">🛠️ 課文用到的說明方法</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2 text-norm">
+        <div>🔢 <b>列數字：</b>130萬、1.5億公里、5500°C</div>
+        <div>⚖️ <b>作比較：</b>地球 vs 太陽、表面 vs 中心、有太陽 vs 沒有太陽</div>
+        <div>🌰 <b>舉例子：</b>鋼鐵變氣體、糧食蔬菜水果、棉麻毛絲</div>
+      </div>
+    </div>
+
+    <div class="text-center py-4">
+      <div class="text-5xl mb-3">🌟</div>
+      <p class="title-lg text-[#C25900] mb-3">恭喜你完成學習！</p>
+      <p class="text-big text-[#8B5E3C] mb-5">沒有太陽，就沒有我們這個美麗可愛的世界。<br>讓我們一起珍惜陽光、愛護地球吧！🌍</p>
+      <button class="btn-cartoon btn-orange text-lg px-6 py-3" onclick="goScreen(0);resetAll();playSound('click')">
+        🔄 再玩一次
+      </button>
+    </div>
+  </div>
+</section>
+
+</div><!-- /max-w -->
+
+<!-- 反馈弹窗 -->
+<div class="mask" id="mask"></div>
+<div class="feedback-pop" id="feedback">
+  <div id="fbIcon" class="text-6xl mb-2">🎉</div>
+  <div id="fbTitle" class="text-2xl font-black text-[#C25900] mb-1">答對了！</div>
+  <div id="fbMsg" class="text-base text-[#5D4037]"></div>
+  <button class="btn-cartoon btn-orange mt-4 px-6 py-2" onclick="closeFeedback()">繼續 ➡</button>
+</div>
+
+<script>
+/* ============ 音效 ============ */
+let soundOn=true,audioCtx=null;
+function getCtx(){if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();return audioCtx;}
+function playSound(type){
+  if(!soundOn)return;
+  try{
+    const ctx=getCtx(),now=ctx.currentTime;
+    if(type==='click'){const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.setValueAtTime(600,now);o.frequency.exponentialRampToValueAtTime(900,now+.08);g.gain.setValueAtTime(.15,now);g.gain.exponentialRampToValueAtTime(.001,now+.15);o.start(now);o.stop(now+.16);}
+    else if(type==='correct'){[523,659,784].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.2,now+i*.1);g.gain.exponentialRampToValueAtTime(.001,now+i*.1+.3);o.start(now+i*.1);o.stop(now+i*.1+.32);});}
+    else if(type==='wrong'){const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sawtooth';o.frequency.setValueAtTime(300,now);o.frequency.exponentialRampToValueAtTime(150,now+.25);g.gain.setValueAtTime(.12,now);g.gain.exponentialRampToValueAtTime(.001,now+.3);o.start(now);o.stop(now+.32);}
+    else if(type==='start'){[440,554,659,880].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.18,now+i*.1);g.gain.exponentialRampToValueAtTime(.001,now+i*.1+.3);o.start(now+i*.1);o.stop(now+i*.1+.32);});}
+    else if(type==='win'){[523,659,784,1047,1319].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.15,now+i*.12);g.gain.exponentialRampToValueAtTime(.001,now+i*.12+.3);o.start(now+i*.12);o.stop(now+i*.12+.32);});}
+    else if(type==='drop'){const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.type='sine';o.frequency.setValueAtTime(400,now);o.frequency.exponentialRampToValueAtTime(800,now+.15);g.gain.setValueAtTime(.15,now);g.gain.exponentialRampToValueAtTime(.001,now+.2);o.start(now);o.stop(now+.22);}
+  }catch(e){}
+}
+function toggleSound(){soundOn=!soundOn;document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇';}
+
+/* ============ 屏幕切换 ============ */
+function goScreen(n){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen'+n).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ============ 屏幕1：滑块 ============ */
+const travelData=[
+  {icon:'🚶',name:'步行',time:'3500年',desc:'日以繼夜不停地走',emoji:'🚶'},
+  {icon:'🏃',name:'跑步',time:'約700年',desc:'日夜不停地跑',emoji:'🏃'},
+  {icon:'🚗',name:'汽車',time:'約170年',desc:'時速100公里',emoji:'🚗'},
+  {icon:'✈️',name:'飛機',time:'17年',desc:'時速一千公里',emoji:'✈️'},
+  {icon:'🚀',name:'火箭',time:'約8個月',desc:'人類最快的交通工具',emoji:'🚀'},
+  {icon:'💡',name:'光速',time:'8分多鐘',desc:'每秒30萬公里！',emoji:'💡'}
+];
+let travelIdx=0;
+function setTravel(i){
+  travelIdx=i;
+  const d=travelData[i];
+  document.getElementById('travelIcon').textContent=d.icon;
+  document.getElementById('travelName').textContent=d.name;
+  document.getElementById('travelTime').textContent=d.time;
+  document.getElementById('travelDesc').textContent=d.desc;
+  document.getElementById('travelEmoji').textContent=d.emoji;
+  document.getElementById('travelThumb').style.left=(i/(travelData.length-1)*100)+'%';
+  document.getElementById('travelIcon').classList.add('pop');
+  setTimeout(()=>document.getElementById('travelIcon').classList.remove('pop'),300);
+  playSound('click');
+}
+function initSlider(){
+  const track=document.getElementById('travelTrack');
+  const thumb=document.getElementById('travelThumb');
+  let dragging=false;
+  function updateFromX(clientX){
+    const r=track.getBoundingClientRect();
+    let p=(clientX-r.left)/r.width;
+    p=Math.max(0,Math.min(1,p));
+    const i=Math.round(p*(travelData.length-1));
+    if(i!==travelIdx)setTravel(i);
+  }
+  thumb.addEventListener('mousedown',e=>{dragging=true;e.preventDefault();});
+  thumb.addEventListener('touchstart',e=>{dragging=true;e.preventDefault();},{passive:false});
+  document.addEventListener('mousemove',e=>{if(dragging)updateFromX(e.clientX);});
+  document.addEventListener('touchmove',e=>{if(dragging)updateFromX(e.touches[0].clientX);},{passive:false});
+  document.addEventListener('mouseup',()=>dragging=false);
+  document.addEventListener('touchend',()=>dragging=false);
+  track.addEventListener('click',e=>updateFromX(e.clientX));
+}
+
+/* 地球点阵 */
+let earthNum=0;
+function renderEarth(){
+  const g=document.getElementById('earthGrid');
+  g.innerHTML='';
+  const show=Math.min(earthNum,60);
+  for(let i=0;i<show;i++){
+    const d=document.createElement('span');
+    d.className='earth-ball bounce-in';
+    d.style.animationDelay=(i*0.01)+'s';
+    g.appendChild(d);
+  }
+  if(earthNum>=1300000){
+    document.getElementById('earthCount').textContent='130萬';
+    document.getElementById('earthLabel').textContent='太驚人了！';
+  }else{
+    document.getElementById('earthCount').textContent=earthNum;
+  }
+}
+function addEarth(){earthNum+=10;if(earthNum>1300000)earthNum=1300000;renderEarth();playSound('click');}
+function fillEarth(){earthNum=1300000;renderEarth();playSound('win');
+  document.getElementById('earthLabel').textContent='😱 130萬個才等於1個太陽！';
+}
+
+/* ============ 屏幕2：温度计 ============ */
+function setTemp(pct,key,emoji,name,desc){
+  document.getElementById('thermFill').style.height=pct+'%';
+  document.querySelectorAll('#tempCards .tap-card').forEach(c=>c.classList.remove('opened'));
+  const card=document.querySelector(`[data-temp="${key}"]`);
+  card.classList.add('opened');
+  card.querySelector('.emoji-big').textContent=emoji;
+  document.getElementById('tempDesc').innerHTML=`<div class="text-2xl mb-1">${emoji} ${name}</div><div class="text-norm">${desc}</div>`;
+  playSound('click');
+  if(key==='sun')setTimeout(()=>playSound('win'),300);
+}
+
+/* ============ 屏幕3：拖拽分类 ============ */
+const classifyItems=[
+  {id:'c1',emoji:'🍎',text:'蘋果',zones:['plant']},
+  {id:'c2',emoji:'🥬',text:'蔬菜',zones:['plant']},
+  {id:'c3',emoji:'🌾',text:'稻米',zones:['plant']},
+  {id:'c5',emoji:'🍗',text:'雞肉',zones:['animal']},
+  {id:'c6',emoji:'🥛',text:'牛奶',zones:['animal']},
+  {id:'c7',emoji:'🐟',text:'魚肉',zones:['animal']},
+  {id:'c8',emoji:'🧶',text:'羊毛衫',zones:['animal']},
+];
+let classifyDone=false;
+let placedCount=0;
+function initClassify(){
+  placedCount=0;classifyDone=false;
+  document.getElementById('classifyFeedback').textContent='';
+  document.getElementById('classifyHint').textContent='💡 先把所有東西分類好，才能前進哦！';
+  const pool=document.getElementById('dragPool');
+  pool.innerHTML='';
+  document.querySelectorAll('.drop-zone').forEach(z=>z.innerHTML='');
+  const shuffled=[...classifyItems].sort(()=>Math.random()-.5);
+  shuffled.forEach(it=>{
+    const el=document.createElement('div');
+    el.className='drag-card';el.draggable=true;el.dataset.id=it.id;
+    el.innerHTML=`<span class="text-xl">${it.emoji}</span><span>${it.text}</span>`;
+    addDragHandlers(el);
+    pool.appendChild(el);
+  });
+  addDropHandlers();
+}
+function addDragHandlers(el){
+  let startX,startY,ghost;
+  function onDown(e){
+    if(el.classList.contains('placed'))return;
+    e.preventDefault();
+    const touch=e.touches?e.touches[0]:e;
+    startX=touch.clientX;startY=touch.clientY;
+    const r=el.getBoundingClientRect();
+    ghost=el.cloneNode(true);
+    ghost.style.position='fixed';ghost.style.zIndex='999';ghost.style.pointerEvents='none';
+    ghost.style.left=r.left+'px';ghost.style.top=r.top+'px';ghost.style.width=r.width+'px';
+    ghost.classList.add('dragging');
+    document.body.appendChild(ghost);
+    el.style.opacity='.3';
+    document.addEventListener('mousemove',onMove);document.addEventListener('touchmove',onMove,{passive:false});
+    document.addEventListener('mouseup',onUp);document.addEventListener('touchend',onUp);
+  }
+  function onMove(e){
+    e.preventDefault();
+    const t=e.touches?e.touches[0]:e;
+    ghost.style.left=(t.clientX-ghost.offsetWidth/2)+'px';
+    ghost.style.top=(t.clientY-ghost.offsetHeight/2)+'px';
+    document.querySelectorAll('.drop-zone').forEach(z=>{
+      const zr=z.getBoundingClientRect();
+      if(t.clientX>=zr.left&&t.clientX<=zr.right&&t.clientY>=zr.top&&t.clientY<=zr.bottom){
+        z.classList.add('hover');
+      }else z.classList.remove('hover');
+    });
+  }
+  function onUp(e){
+    document.removeEventListener('mousemove',onMove);document.removeEventListener('touchmove',onMove);
+    document.removeEventListener('mouseup',onUp);document.removeEventListener('touchend',onUp);
+    const t=e.changedTouches?e.changedTouches[0]:e;
+    let dropped=false;
+    document.querySelectorAll('.drop-zone').forEach(z=>{
+      z.classList.remove('hover');
+      const zr=z.getBoundingClientRect();
+      if(t.clientX>=zr.left&&t.clientX<=zr.right&&t.clientY>=zr.top&&t.clientY<=zr.bottom){
+        const item=classifyItems.find(c=>c.id===el.dataset.id);
+        if(item.zones.includes(z.dataset.zone)){
+          el.classList.add('placed');el.classList.remove('wrong-place');
+          const clone=el.cloneNode(true);clone.style.opacity='1';clone.classList.remove('dragging');
+          z.appendChild(clone);z.classList.add('filled');
+          el.remove();placedCount++;playSound('drop');
+          if(placedCount>=classifyItems.length){
+            classifyDone=true;
+            document.getElementById('classifyFeedback').innerHTML='<span class="text-[#2E6B1C]">🎉 全部正確！不論是食物還是衣服，都離不開太陽！</span>';
+            document.getElementById('classifyHint').textContent='';
+            playSound('win');
+          }
+        }else{
+          el.classList.add('shake','wrong-place');
+          setTimeout(()=>el.classList.remove('shake','wrong-place'),500);
+          playSound('wrong');
+          document.getElementById('classifyFeedback').innerHTML='<span class="text-[#B3261E]">🤔 再想一想～這個東西來自哪裏呢？</span>';
+          setTimeout(()=>{const fb=document.getElementById('classifyFeedback');if(fb.textContent.includes('再想一想'))fb.textContent='';},1500);
+        }
+        dropped=true;
+      }
+    });
+    if(!dropped){el.style.opacity='1';}
+    if(ghost)ghost.remove();
+    el.style.opacity=el.classList.contains('placed')?'1':'';
+  }
+  el.addEventListener('mousedown',onDown);el.addEventListener('touchstart',onDown,{passive:false});
+}
+function addDropHandlers(){
+  // zones already handled dynamically
+}
+
+/* ============ 屏幕4：点击云朵 + 排序 ============ */
+let step4State=[false,false,false,false];
+function activateStep4(i){
+  // 需要按顺序：太阳→蒸汽→云→雨；蒸汽由点击太阳时自动激活
+  if(i===0){
+    if(step4State[0])return;
+    step4State[0]=true;step4State[1]=true;
+    playSound('click');
+    document.getElementById('s4label').textContent='太陽曝曬！';
+    document.getElementById('s4emoji').textContent='🌞';
+    setTimeout(()=>{
+      document.getElementById('vapor4').style.opacity='1';
+      document.getElementById('vapor4').classList.add('bounce-in');
+      document.getElementById('v4label').textContent='水蒸氣上升！';
+      playSound('drop');
+    },300);
+  }else if(i===2){
+    if(!step4State[1]){playSound('wrong');return;} // 要先点太阳
+    if(step4State[2])return;
+    step4State[2]=true;
+    playSound('click');
+    document.getElementById('cloud4').style.opacity='1';
+    document.getElementById('cloud4').classList.add('bounce-in');
+    document.getElementById('c4label').textContent='聚成雲朵！';
+    document.getElementById('c4emoji').innerHTML='🌫️<span id="rainArea"></span>';
+    // 开始下雨动画
+    setTimeout(()=>{
+      const rainArea=document.getElementById('rainArea');
+      rainArea.innerHTML='';
+      for(let k=0;k<8;k++){
+        const d=document.createElement('span');
+        d.className='raindrop';d.textContent='💧';
+        d.style.left=(k*10-35)+'px';d.style.animationDelay=(k*0.12)+'s';
+        rainArea.appendChild(d);
+      }
+    },200);
+    setTimeout(()=>{
+      step4State[3]=true;
+      document.getElementById('rain4').style.opacity='1';
+      document.getElementById('rain4').classList.add('bounce-in');
+      document.getElementById('r4label').textContent='嘩啦下雨！';
+      playSound('correct');
+    },1000);
+  }
+}
+function resetStep4(){
+  step4State=[false,false,false,false];
+  document.getElementById('s4label').textContent='點太陽！';
+  document.getElementById('s4emoji').textContent='☀️';
+  document.getElementById('vapor4').style.opacity='.3';
+  document.getElementById('cloud4').style.opacity='.3';
+  document.getElementById('c4emoji').innerHTML='☁️<span id="rainArea"></span>';
+  document.getElementById('c4label').textContent='凝結成雲';
+  document.getElementById('rain4').style.opacity='.3';
+  document.getElementById('r4label').textContent='下雨啦！';
+}
+
+const sortSteps=[
+  {id:0,emoji:'☀️',text:'太陽猛烈照射地面'},
+  {id:1,emoji:'💨',text:'地面水分吸熱，變成水蒸氣上升'},
+  {id:2,emoji:'☁️',text:'水蒸氣遇冷凝成小水滴，聚成雲'},
+  {id:3,emoji:'🌧️',text:'小水滴越聚越多，變成雨落下來'}
+];
+let sortOrder=[];let sortDone=false;
+function initSort(){
+  sortDone=false;
+  document.getElementById('sortFeedback').textContent='';
+  document.getElementById('sortHint').textContent='💡 先把步驟排對，才能前進哦！';
+  sortOrder=[...sortSteps].sort(()=>Math.random()-.5);
+  renderSort();
+}
+function renderSort(){
+  const area=document.getElementById('sortArea');
+  area.innerHTML='';
+  sortOrder.forEach((s,idx)=>{
+    const el=document.createElement('div');
+    el.className='sort-item';el.dataset.idx=idx;
+    el.innerHTML=`<div class="ord-num">${idx+1}</div><span class="text-3xl">${s.emoji}</span><span class="flex-1">${s.text}</span><span class="text-gray-400 text-2xl">⋮⋮</span>`;
+    makeDraggable(el);
+    area.appendChild(el);
+  });
+}
+function makeDraggable(el){
+  let startY,startIdx;
+  el.addEventListener('mousedown',onDown);el.addEventListener('touchstart',onDown,{passive:false});
+  function onDown(e){
+    e.preventDefault();
+    const t=e.touches?e.touches[0]:e;
+    startY=t.clientY;
+    startIdx=+el.dataset.idx;
+    el.style.zIndex='10';el.style.background='#FFF8E7';
+    document.addEventListener('mousemove',onMove);document.addEventListener('touchmove',onMove,{passive:false});
+    document.addEventListener('mouseup',onUp);document.addEventListener('touchend',onUp);
+  }
+  function onMove(e){
+    e.preventDefault();
+    const t=e.touches?e.touches[0]:e;
+    const dy=t.clientY-startY;
+    el.style.transform=`translateY(${dy}px)`;
+    const items=[...document.querySelectorAll('.sort-item')];
+    items.forEach((it,i)=>{
+      if(it===el)return;
+      const r=it.getBoundingClientRect();
+      if(t.clientY>=r.top&&t.clientY<=r.bottom){
+        const targetIdx=+it.dataset.idx;
+        if(targetIdx!==startIdx){
+          // swap
+          const tmp=sortOrder[startIdx];
+          sortOrder.splice(startIdx,1);
+          sortOrder.splice(targetIdx,0,tmp);
+          startIdx=targetIdx;
+          renderSort();
+          playSound('click');
+          // restart drag on new element at startIdx
+          const newEl=document.querySelector(`.sort-item[data-idx="${startIdx}"]`);
+          if(newEl){
+            newEl.style.zIndex='10';newEl.style.background='#FFF8E7';
+            el.dispatchEvent(new Event('mouseup'));
+          }
+        }
+      }
+    });
+  }
+  function onUp(){
+    document.removeEventListener('mousemove',onMove);document.removeEventListener('touchmove',onMove);
+    document.removeEventListener('mouseup',onUp);document.removeEventListener('touchend',onUp);
+    el.style.transform='';el.style.zIndex='';el.style.background='';
+  }
+}
+function checkSort(){
+  let ok=true;
+  sortOrder.forEach((s,i)=>{if(s.id!==i)ok=false;});
+  const items=document.querySelectorAll('.sort-item');
+  items.forEach(it=>it.classList.add('correct'));
+  if(ok){
+    sortDone=true;
+    document.getElementById('sortFeedback').innerHTML='<span class="text-[#2E6B1C]">🎉 完全正確！你明白雨是怎樣形成了！</span>';
+    document.getElementById('sortHint').textContent='';
+    playSound('win');
+  }else{
+    items.forEach(it=>it.classList.remove('correct'));
+    document.getElementById('sortFeedback').innerHTML='<span class="text-[#B3261E]">🤔 順序不對哦，再試試！</span>';
+    playSound('wrong');
+  }
+}
+
+/* ============ 屏幕5：挑战关卡（进入时重置） ============ */
+let chalStage=0,chalRight=0;
+function resetChallenge(){
+  chalStage=0;chalRight=0;chalUpdateBar();
+  document.getElementById('chal1').classList.remove('hidden');
+  document.getElementById('chal2').classList.add('hidden');
+  document.getElementById('chal3').classList.add('hidden');
+  document.getElementById('chalDone').classList.add('hidden');
+  document.querySelectorAll('.tf-btn').forEach(b=>{b.disabled=false;b.classList.remove('correct','wrong');});
+  document.getElementById('tfFeedback').textContent='';
+  document.getElementById('mcArea').innerHTML='';
+  document.getElementById('lineLeft').innerHTML='';
+  document.getElementById('lineRight').innerHTML='';
+  if(document.getElementById('lineSvg'))document.getElementById('lineSvg').innerHTML='';
+  if(document.getElementById('lineFeedback'))document.getElementById('lineFeedback').textContent='';
+}
+function chalUpdateBar(){
+  document.getElementById('chalScore').textContent=chalRight+'/3';
+  document.getElementById('chalBar').style.width=(chalRight/3*100)+'%';
+}
+// 关卡2选项
+const mcData={
+  q:'根據課文，風形成的主要原因是甚麼？',
+  opts:['雲朵飄動造成','冷熱空氣流動','海水流動產生','大樹搖出來的'],
+  ans:1
+};
+function renderMC(){
+  const a=document.getElementById('mcArea');
+  a.innerHTML=mcData.opts.map((o,i)=>`<button class="opt-btn" onclick="answerMC(${i},this)">${String.fromCharCode(65+i)}. ${o}</button>`).join('');
+}
+function answerMC(i,btn){
+  const btns=btn.parentElement.querySelectorAll('.opt-btn');
+  btns.forEach(b=>b.disabled=true);
+  if(i===mcData.ans){
+    btn.classList.add('correct');btn.innerHTML+=' ✅';chalRight++;playSound('correct');
+    document.getElementById('chalFeedback')&&(document.getElementById('mcFeedback')||{});
+    setTimeout(()=>{chalStage=2;chalUpdateBar();document.getElementById('chal3').classList.remove('hidden');renderLines();playSound('click');},800);
+  }else{
+    btn.classList.add('wrong');btn.innerHTML+=' ❌';btns[mcData.ans].classList.add('correct');btns[mcData.ans].innerHTML+=' ✅';
+    playSound('wrong');
+    setTimeout(()=>{chalStage=2;chalUpdateBar();document.getElementById('chal3').classList.remove('hidden');renderLines();playSound('click');},1200);
+  }
+}
+function answerTF(v,btn){
+  const btns=btn.parentElement.querySelectorAll('.tf-btn');
+  btns.forEach(b=>b.disabled=true);
+  if(v===true){
+    btn.classList.add('correct');chalRight++;playSound('correct');
+    document.getElementById('tfFeedback').innerHTML='<span class="text-[#2E6B1C]">✅ 對！因為太陽離我們1.5億公里，看起來才像盤子那麼大！</span>';
+    setTimeout(()=>{chalStage=1;chalUpdateBar();document.getElementById('chal2').classList.remove('hidden');renderMC();playSound('click');},1200);
+  }else{
+    btns[0].classList.add('correct');btn.classList.add('wrong');playSound('wrong');
+    document.getElementById('tfFeedback').innerHTML='<span class="text-[#B3261E]">❌ 其實是對的！太陽離我們很遠，才看起來不大。</span>';
+    setTimeout(()=>{chalStage=1;chalUpdateBar();document.getElementById('chal2').classList.remove('hidden');renderMC();playSound('click');},1500);
+  }
+}
+
+// 连线题
+const linePairs=[
+  {L:'🔢 列數字',R:'太陽表面溫度有攝氏五千五百度'},
+  {L:'⚖️ 作比較',R:'如果沒有太陽，地球上就不會有植物，也不會有動物'},
+  {L:'🌰 舉例子',R:'我們吃的糧食、蔬菜、水果都離不開太陽'},
+];
+let lineMatched=0;let selectedL=null;
+function renderLines(){
+  lineMatched=0;selectedL=null;
+  const L=document.getElementById('lineLeft'),R=document.getElementById('lineRight');
+  const shuffledR=[...linePairs].sort(()=>Math.random()-.5);
+  L.innerHTML='';R.innerHTML='';
+  linePairs.forEach((p,i)=>{
+    const el=document.createElement('div');
+    el.className='line-item';el.dataset.side='L';el.dataset.idx=i;el.textContent=p.L;
+    el.addEventListener('click',()=>selectLine(el,'L',i));
+    L.appendChild(el);
+  });
+  shuffledR.forEach((p,i)=>{
+    const ri=linePairs.findIndex(x=>x.R===p.R);
+    const el=document.createElement('div');
+    el.className='line-item';el.dataset.side='R';el.dataset.idx=ri;el.textContent=p.R;
+    el.addEventListener('click',()=>selectLine(el,'R',ri));
+    R.appendChild(el);
+  });
+  document.getElementById('lineSvg').innerHTML='';
+  document.getElementById('lineFeedback').textContent='';
+}
+function selectLine(el,side,idx){
+  if(el.classList.contains('matched'))return;
+  if(side==='L'){
+    document.querySelectorAll('#lineLeft .line-item').forEach(e=>e.classList.remove('selected'));
+    el.classList.add('selected');selectedL={el,idx};
+    playSound('click');
+  }else if(side==='R'&&selectedL){
+    if(selectedL.idx===idx){
+      el.classList.add('matched');selectedL.el.classList.add('matched','correct');
+      el.classList.remove('selected');selectedL.el.classList.remove('selected');
+      drawLine(selectedL.el,el,'#6FBF55');
+      lineMatched++;playSound('correct');
+      document.getElementById('lineFeedback').innerHTML=`<span class="text-[#2E6B1C]">✅ 正確！還剩 ${linePairs.length-lineMatched} 組</span>`;
+      if(lineMatched>=linePairs.length){
+        chalRight++;chalUpdateBar();
+        document.getElementById('lineFeedback').innerHTML='<span class="text-[#2E6B1C]">🎉 全部連對了！</span>';
+        setTimeout(()=>{
+          document.getElementById('chalDone').classList.remove('hidden');playSound('win');
+        },600);
+      }
+      selectedL=null;
+    }else{
+      el.classList.add('wrong-match');selectedL.el.classList.add('wrong-match');
+      playSound('wrong');
+      document.getElementById('lineFeedback').innerHTML='<span class="text-[#B3261E]">❌ 配錯了，再試試！</span>';
+      setTimeout(()=>{el.classList.remove('wrong-match');selectedL.el.classList.remove('wrong-match','selected');},600);
+      selectedL=null;
+    }
+  }
+}
+function drawLine(a,b,color){
+  const svg=document.getElementById('lineSvg');
+  const wrap=document.getElementById('lineWrap').getBoundingClientRect();
+  const ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+  const x1=ar.right-wrap.left,y1=ar.top+ar.height/2-wrap.top;
+  const x2=br.left-wrap.left,y2=br.top+br.height/2-wrap.top;
+  const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+  const mx=(x1+x2)/2;
+  path.setAttribute('d',`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`);
+  path.setAttribute('stroke',color);path.setAttribute('stroke-width','4');path.setAttribute('fill','none');path.setAttribute('stroke-linecap','round');
+  svg.appendChild(path);
+}
+
+/* ============ 屏幕6：概念图点击展开 ============ */
+const mindData=[
+  {color:'#FF8C42',bg:'#FFF0E8',icon:'📏',title:'特點',items:['大：130萬個地球才抵一個','遠：離地球1.5億公里','熱：表面5500°C，中心是3000倍']},
+  {color:'#6FBF55',bg:'#E8F8E8',icon:'🌱',title:'與生命',items:['植物：發芽、長葉、開花、結果','動物：生存、繁殖','人類：食（穀物蔬果、肉奶蛋）','人類：衣（棉、麻、毛、絲）']},
+  {color:'#4ECDC4',bg:'#E8FBF9',icon:'🌦️',title:'自然現象',items:['風：冷熱空氣流動','雲：水蒸氣遇冷凝結','雨/雪：水滴聚集落下']},
+  {color:'#FF8FA6',bg:'#FFE8F0',icon:'💝',title:'總結',items:['沒有太陽＝黑暗冰冷','沒有太陽＝沒有風雨雪','沒有太陽＝沒有生命','有太陽＝美麗可愛的世界']},
+];
+function renderMind(){
+  const g=document.getElementById('mindGrid');
+  g.innerHTML='';
+  mindData.forEach(m=>{
+    const node=document.createElement('div');
+    node.className='mind-node mx-auto';
+    node.style.cssText=`border-color:${m.color};background:${m.bg};max-width:320px;`;
+    node.innerHTML=`<div style="color:${m.color};font-size:18px;">${m.icon} ${m.title}</div>
+      <div class="mind-detail" style="max-height:0;overflow:hidden;transition:max-height .4s ease;">
+        <div class="text-sm font-normal text-[#5D4037] mt-2 text-left" style="border-top:2px dashed ${m.color};padding-top:8px;">
+          ${m.items.map(it=>`<div style="margin:4px 0;">• ${it}</div>`).join('')}
+        </div>
+      </div>`;
+    node.addEventListener('click',()=>{
+      const d=node.querySelector('.mind-detail');
+      if(node.classList.contains('open')){node.classList.remove('open');d.style.maxHeight='0';}
+      else{node.classList.add('open');d.style.maxHeight='300px';playSound('click');}
+    });
+    g.appendChild(node);
+  });
+}
+
+/* ============ 重置全部 ============ */
+function resetAll(){
+  // screen1
+  earthNum=0;renderEarth();setTravel(0);
+  document.getElementById('earthLabel').textContent='點擊加地球！';
+  // screen2
+  document.getElementById('thermFill').style.height='5%';
+  document.querySelectorAll('#tempCards .tap-card').forEach(c=>c.classList.remove('opened'));
+  document.getElementById('tempDesc').innerHTML='👆 點擊上面的物品開始探索！';
+  // screen3
+  initClassify();resetStep4();initSort();
+  // screen5
+  chalStage=0;chalRight=0;chalUpdateBar();
+  document.getElementById('chal2').classList.add('hidden');
+  document.getElementById('chal3').classList.add('hidden');
+  document.getElementById('chalDone').classList.add('hidden');
+  document.querySelectorAll('.tf-btn').forEach(b=>{b.disabled=false;b.classList.remove('correct','wrong');});
+  document.getElementById('tfFeedback').textContent='';
+  renderMind();
+}
+
+/* ============ 弹窗 ============ */
+function showFeedback(icon,title,msg,type){
+  document.getElementById('fbIcon').textContent=icon;
+  document.getElementById('fbTitle').textContent=title;
+  document.getElementById('fbTitle').style.color=type==='correct'?'#2E6B1C':'#B3261E';
+  document.getElementById('fbMsg').textContent=msg;
+  document.getElementById('mask').classList.add('show');
+  document.getElementById('feedback').classList.add('show');
+}
+function closeFeedback(){
+  document.getElementById('mask').classList.remove('show');
+  document.getElementById('feedback').classList.remove('show');
+}
+
+/* ============ 初始化 ============ */
+window.addEventListener('load',()=>{
+  initSlider();
+  renderEarth();
+  initClassify();
+  resetStep4();
+  initSort();
+  renderMind();
+  chalUpdateBar();
+});
+</script>
+</body>
+</html>

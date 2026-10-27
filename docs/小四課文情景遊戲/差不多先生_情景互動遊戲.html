@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>差不多先生 情景互動遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+:root {
+  --paper: #f5ecd7;
+  --paper-dark: #e8dcc0;
+  --ink: #2c2416;
+  --ink-light: #5a4d3a;
+  --red: #b83a3a;
+  --red-light: #d45656;
+  --blue: #3a6b8c;
+  --blue-light: #5a8bac;
+  --gold: #c4943a;
+  --green: #5a8a4a;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.font-serif-tc {
+  font-family: 'Noto Serif TC', 'Songti TC', 'SimSun', serif;
+}
+
+.paper-bg {
+  background-color: var(--paper);
+  background-image: 
+    radial-gradient(ellipse at 20% 30%, rgba(180,140,80,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, rgba(100,80,50,0.06) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+
+.ink-border {
+  border: 3px solid var(--ink);
+  box-shadow: 
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 5px var(--ink),
+    4px 4px 0 rgba(44,36,22,0.2);
+}
+
+.btn-ink {
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  padding: 16px 36px;
+  font-size: 20px;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Noto Sans TC', sans-serif;
+  position: relative;
+  z-index: 100;
+  box-shadow: 4px 4px 0 rgba(44,36,22,0.3);
+}
+
+.btn-ink:hover {
+  transform: translate(-2px,-2px);
+  box-shadow: 6px 6px 0 rgba(44,36,22,0.3);
+}
+
+.btn-ink:active {
+  transform: translate(2px,2px);
+  box-shadow: 2px 2px 0 rgba(44,36,22,0.3);
+}
+
+.btn-red {
+  background: var(--red);
+  color: #fff;
+}
+
+.btn-choice {
+  background: #fff;
+  border: 3px solid var(--ink);
+  padding: 18px 24px;
+  font-size: 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Noto Sans TC', sans-serif;
+  text-align: left;
+  width: 100%;
+  margin: 8px 0;
+  color: var(--ink);
+  font-weight: 500;
+  position: relative;
+}
+
+.btn-choice:hover {
+  background: var(--paper-dark);
+  transform: translateX(4px);
+}
+
+.btn-choice.correct {
+  background: #d4edda;
+  border-color: var(--green);
+  color: #2d5a2d;
+}
+
+.btn-choice.wrong {
+  background: #f8d7da;
+  border-color: var(--red);
+  color: #7a2a2a;
+}
+
+.btn-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.stamp {
+  display: inline-block;
+  border: 4px solid var(--red);
+  color: var(--red);
+  padding: 8px 20px;
+  font-size: 24px;
+  font-weight: 900;
+  transform: rotate(-8deg);
+  font-family: 'Noto Serif TC', serif;
+  background: rgba(255,255,255,0.7);
+}
+
+.scene {
+  display: none;
+  animation: fadeIn 0.5s ease-out;
+}
+
+.scene.active {
+  display: block;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.bounce { animation: bounce 1s ease-in-out infinite; }
+.shake { animation: shake 0.5s ease-in-out; }
+.pulse { animation: pulse 1.5s ease-in-out infinite; }
+.pulse { position: relative; z-index: 10; }
+
+.speech-bubble {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 20px;
+  padding: 20px 28px;
+  position: relative;
+  font-size: 19px;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -16px;
+  left: 40px;
+  width: 0;
+  height: 0;
+  border-left: 16px solid transparent;
+  border-right: 16px solid transparent;
+  border-top: 20px solid var(--ink);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.speech-bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 43px;
+  width: 0;
+  height: 0;
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-top: 16px solid #fff;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.progress-dots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper-dark);
+  border: 2px solid var(--ink);
+  transition: all 0.3s;
+}
+
+.dot.active {
+  background: var(--red);
+  transform: scale(1.3);
+}
+
+.dot.done {
+  background: var(--green);
+}
+
+.concept-node {
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  padding: 16px 20px;
+  text-align: center;
+  font-weight: 700;
+  font-size: 17px;
+  box-shadow: 3px 3px 0 rgba(44,36,22,0.2);
+  transition: transform 0.2s;
+}
+
+.concept-node:hover {
+  transform: scale(1.05);
+}
+
+.concept-center {
+  background: var(--red);
+  color: #fff;
+  font-size: 24px;
+  padding: 24px;
+  border-radius: 50%;
+  width: 160px;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 4px solid var(--ink);
+  box-shadow: 4px 4px 0 rgba(44,36,22,0.3);
+  font-family: 'Noto Serif TC', serif;
+}
+
+.feedback-box {
+  padding: 20px;
+  border-radius: 12px;
+  margin: 16px 0;
+  font-size: 18px;
+  font-weight: 600;
+  display: none;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.feedback-box.show {
+  display: block;
+}
+
+.feedback-good {
+  background: #d4edda;
+  border: 3px solid var(--green);
+  color: #2d5a2d;
+}
+
+.feedback-bad {
+  background: #f8d7da;
+  border: 3px solid var(--red);
+  color: #7a2a2a;
+}
+
+.title-big {
+  font-size: clamp(36px, 8vw, 72px);
+  font-weight: 900;
+  font-family: 'Noto Serif TC', serif;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--red);
+  letter-spacing: 8px;
+  position: relative;
+  z-index: 2;
+}
+
+.chapter-title {
+  font-size: clamp(24px, 5vw, 40px);
+  font-weight: 900;
+  font-family: 'Noto Serif TC', serif;
+  color: var(--red);
+  border-bottom: 4px double var(--ink);
+  padding-bottom: 12px;
+  margin-bottom: 20px;
+  display: inline-block;
+}
+
+.illustration {
+  width: 100%;
+  max-width: 420px;
+  border-radius: 16px;
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 rgba(44,36,22,0.25);
+  margin: 12px auto;
+  display: block;
+}
+
+.text-big {
+  font-size: clamp(17px, 3vw, 22px);
+  line-height: 1.9;
+}
+
+.decorative-corner {
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  opacity: 0.3;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .speech-bubble { font-size: 17px; padding: 16px 20px; }
+  .btn-choice { font-size: 16px; padding: 14px 18px; }
+  .btn-ink { font-size: 18px; padding: 14px 28px; }
+}
+</style>
+</head>
+<body class="paper-bg">
+
+<div class="max-w-4xl mx-auto px-4 py-6 md:py-10 relative">
+
+  <!-- 進度條 -->
+  <div class="progress-dots" id="progressDots">
+    <div class="dot active" data-scene="0"></div>
+    <div class="dot" data-scene="1"></div>
+    <div class="dot" data-scene="2"></div>
+    <div class="dot" data-scene="3"></div>
+    <div class="dot" data-scene="4"></div>
+    <div class="dot" data-scene="5"></div>
+    <div class="dot" data-scene="6"></div>
+  </div>
+
+  <!-- 場景 0：封面 -->
+  <div class="scene active" id="scene0">
+    <div class="text-center py-6 md:py-10">
+      <div class="mb-4"><span class="stamp">課文互動</span></div>
+      <h1 class="title-big mb-2">差不多先生</h1>
+      <p class="font-serif-tc text-xl md:text-2xl text-[var(--ink-light)] mb-4 tracking-widest">胡 適</p>
+      
+      <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/95a2600_qwen_1792375801254548328_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792375801254548328_1.png%22" class="illustration" style="max-width:320px; position:relative; z-index:1;" alt="差不多先生">
+      
+      <div class="speech-bubble max-w-lg mx-auto mt-4 text-left" style="position:relative; z-index:1;">
+        <p class="font-serif-tc text-lg">「凡事只要差不多就好了，何必太精明呢？」</p>
+        <p class="text-right mt-2 text-[var(--ink-light)]">—— 差不多先生的口頭禪</p>
+      </div>
+
+      <div class="mt-6 clear-both">
+        <button class="btn-ink btn-red" style="position:relative; z-index:999;" onclick="goScene(1)">🔊 開始遊戲</button>
+        <p class="text-[var(--ink-light)] text-sm mt-3">📱 適用手機、平板、電腦｜建議開啟聲音</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景 1：人物介紹 -->
+  <div class="scene" id="scene1">
+    <div class="py-6">
+      <h2 class="chapter-title">第一幕｜認識主角</h2>
+      
+      <div class="md:grid md:grid-cols-2 gap-6 items-center">
+        <div>
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/25e24dd_qwen_1792375899735613595_2.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792375899735613595_2.png%22" class="illustration" alt="差不多先生肖像">
+        </div>
+        <div>
+          <div class="speech-bubble">
+            <p class="text-big font-serif-tc">
+              大家好，我叫<strong class="text-[var(--red)]">差不多先生</strong>。<br>
+              我的相貌和你和我都差不多……
+            </p>
+          </div>
+          <div class="mt-6 space-y-3 text-big">
+            <p>👀 他有一雙眼睛，但看得<strong>不很清楚</strong></p>
+            <p>👂 有兩隻耳朵，但聽得<strong>不很分明</strong></p>
+            <p>👃 有鼻子和嘴，但對氣味和口味都<strong>不很講究</strong></p>
+            <p>🧠 腦子也不小，但記性<strong>不很精明</strong>，思想<strong>不很細密</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-8 p-6 bg-white/70 rounded-xl border-3 border-[var(--ink)]" style="border-width:3px;">
+        <p class="font-bold text-xl mb-4 text-center">🎮 互動時間：你覺得差不多先生是個怎樣的人？</p>
+        <div id="quiz1">
+          <button class="btn-choice" onclick="answerQuiz(1, this, false)">A. 做事認真細心，一絲不苟</button>
+          <button class="btn-choice" onclick="answerQuiz(1, this, true)">B. 凡事馬虎，敷衍了事</button>
+          <button class="btn-choice" onclick="answerQuiz(1, this, false)">C. 非常精明，記性很好</button>
+        </div>
+        <div class="feedback-box" id="feedback1"></div>
+      </div>
+
+      <div class="text-center mt-8">
+        <button class="btn-ink" onclick="goScene(2)" id="next1" style="display:none;">繼續故事 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景 2：故事一 趕火車 -->
+  <div class="scene" id="scene2">
+    <div class="py-6">
+      <h2 class="chapter-title">第二幕｜趕火車記</h2>
+      
+      <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/41f533f_qwen_1792375978630517887_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792375978630517887_1.png%22" class="illustration" alt="趕火車">
+
+      <div class="speech-bubble mt-4">
+        <p class="text-big font-serif-tc">
+          有一天，差不多先生要搭<strong>八點三十分</strong>的火車到上海去。<br>
+          他從從容容地走到火車站，遲了<strong>兩分鐘</strong>，火車已開走了。
+        </p>
+      </div>
+
+      <div class="my-6 p-6 bg-[rgba(184,58,58,0.08)] rounded-xl border-2 border-[var(--red)]">
+        <p class="text-big text-center font-serif-tc">
+          他白瞪着眼，望着遠去的火車搖搖頭說：
+        </p>
+        <p class="text-2xl md:text-3xl font-serif-tc text-center mt-4 text-[var(--red)] font-bold">
+          「八點三十分開，同八點三十二分開，<br>不是差不多嗎？」
+        </p>
+      </div>
+
+      <div class="p-6 bg-white/70 rounded-xl" style="border:3px solid var(--ink);">
+        <p class="font-bold text-xl mb-4 text-center">🤔 想一想：八點三十分和八點三十二分真的差不多嗎？</p>
+        <div id="quiz2">
+          <button class="btn-choice" onclick="answerQuiz(2, this, true)">A. 不一樣！火車不等人，遲兩分鐘就趕不上了</button>
+          <button class="btn-choice" onclick="answerQuiz(2, this, false)">B. 只差兩分鐘，當然差不多，火車小氣</button>
+          <button class="btn-choice" onclick="answerQuiz(2, this, false)">C. 火車公司太認真了，應該等他</button>
+        </div>
+        <div class="feedback-box" id="feedback2"></div>
+      </div>
+
+      <div class="text-center mt-8">
+        <button class="btn-ink" onclick="goScene(3)" id="next2" style="display:none;">繼續 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景 3：故事二 請醫生 -->
+  <div class="scene" id="scene3">
+    <div class="py-6">
+      <h2 class="chapter-title">第三幕｜急病請醫</h2>
+      
+      <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/741d6a6_qwen_1792377662828572298_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377662828572298_1.png%22" class="illustration" alt="請醫生">
+
+      <div class="speech-bubble mt-4">
+        <p class="text-big font-serif-tc">
+          一天，差不多先生忽然得了<strong>急病</strong>，趕快叫家人去請<strong>東街的汪醫生</strong>。<br>
+          家人一時着急，卻把<strong>西街的獸醫王大夫</strong>請來了！
+        </p>
+      </div>
+
+      <div class="my-6 p-5 rounded-xl" style="background:rgba(58,107,140,0.08); border:2px solid var(--blue);">
+        <p class="text-xl font-bold mb-3 text-center">⚠️ 這時候差不多先生怎麼想？</p>
+        <div id="quiz3">
+          <button class="btn-choice" onclick="answerQuiz(3, this, false)">A. 哎呀！搞錯了！趕快請家人重找汪醫生</button>
+          <button class="btn-choice" onclick="answerQuiz(3, this, true)">B. 王大夫同汪大夫也差不多，讓他試試吧</button>
+          <button class="btn-choice" onclick="answerQuiz(3, this, false)">C. 太好了，獸醫也會醫人吧</button>
+        </div>
+        <div class="feedback-box" id="feedback3"></div>
+      </div>
+
+      <div id="story3end" style="display:none;" class="p-6 bg-[rgba(184,58,58,0.1)] rounded-xl border-2 border-[var(--red)] mt-6">
+        <p class="text-big font-serif-tc text-center">
+          於是這位獸醫王大夫走近牀前，<br>
+          用<strong class="text-[var(--red)]">醫牛的法子</strong>給差不多先生治病。<br><br>
+          結果，不到一個鐘頭，<br>
+          <span class="text-2xl md:text-3xl font-bold text-[var(--red)]">差不多先生就一命嗚呼了。</span>
+        </p>
+      </div>
+
+      <div class="text-center mt-8">
+        <button class="btn-ink btn-red" onclick="goScene(4)" id="next3" style="display:none;">這個故事教訓了什麼？ →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景 4：道理探討 -->
+  <div class="scene" id="scene4">
+    <div class="py-6">
+      <h2 class="chapter-title">第四幕｜故事啟示</h2>
+      
+      <div class="text-center mb-6">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/78b0d0c_qwen_1792377662982884549_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792377662982884549_1.png%22" class="illustration" alt="思考">
+      </div>
+
+      <div class="p-6 bg-white/80 rounded-xl mb-6" style="border:3px solid var(--ink);">
+        <p class="text-big text-center font-serif-tc mb-6">
+          差不多先生因為凡事「差不多」，結果：
+        </p>
+        <div class="space-y-4">
+          <div class="flex items-start gap-3 p-4 bg-[rgba(196,148,58,0.1)] rounded-lg">
+            <span class="text-3xl">🚂</span>
+            <p class="text-lg">遲了<strong class="text-[var(--red)]">兩分鐘</strong> → 趕不上火車，誤了大事</p>
+          </div>
+          <div class="flex items-start gap-3 p-4 bg-[rgba(184,58,58,0.1)] rounded-lg">
+            <span class="text-3xl">💉</span>
+            <p class="text-lg">請錯了<strong class="text-[var(--red)]">醫生</strong>（汪大夫 vs 王大夫）→ 丟了性命</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-6 rounded-xl" style="background:linear-gradient(135deg, rgba(212,86,86,0.1), rgba(196,148,58,0.1)); border:3px double var(--red);">
+        <p class="text-2xl md:text-3xl font-serif-tc text-center font-bold text-[var(--red)] mb-4">
+          💡 故事帶給我們的教訓
+        </p>
+        <p class="text-big text-center font-serif-tc leading-loose">
+          「差不多」的心態，<br>
+          小則誤事，大則害己！<br>
+          <strong>做人處事要認真仔細，<br>不能敷衍馬虎。</strong>
+        </p>
+      </div>
+
+      <div class="text-center mt-8">
+        <button class="btn-ink" onclick="goScene(5)">🧩 挑戰小測驗 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景 5：小測驗 -->
+  <div class="scene" id="scene5">
+    <div class="py-6">
+      <h2 class="chapter-title">第五幕｜課文小測驗</h2>
+      <p class="text-big text-center mb-6">答對全部題目，就能解鎖全文概念圖！</p>
+
+      <div class="space-y-6">
+        <!-- Q1 -->
+        <div class="p-5 bg-white/80 rounded-xl" style="border:3px solid var(--ink);">
+          <p class="font-bold text-lg mb-3">1. 差不多先生的口頭禪是什麼？</p>
+          <div id="q1">
+            <button class="btn-choice" onclick="answerFinal(1, this, false)">A. 今日事今日畢</button>
+            <button class="btn-choice" onclick="answerFinal(1, this, true)">B. 凡事只要差不多就好了，何必太精明呢？</button>
+            <button class="btn-choice" onclick="answerFinal(1, this, false)">C. 一分耕耘一分收穫</button>
+          </div>
+        </div>
+
+        <!-- Q2 -->
+        <div class="p-5 bg-white/80 rounded-xl" style="border:3px solid var(--ink);">
+          <p class="font-bold text-lg mb-3">2. 差不多先生趕火車遲了幾分鐘？</p>
+          <div id="q2">
+            <button class="btn-choice" onclick="answerFinal(2, this, false)">A. 十分鐘</button>
+            <button class="btn-choice" onclick="answerFinal(2, this, false)">B. 五分鐘</button>
+            <button class="btn-choice" onclick="answerFinal(2, this, true)">C. 兩分鐘</button>
+          </div>
+        </div>
+
+        <!-- Q3 -->
+        <div class="p-5 bg-white/80 rounded-xl" style="border:3px solid var(--ink);">
+          <p class="font-bold text-lg mb-3">3. 家人本來要請東街的汪醫生，結果請了誰？</p>
+          <div id="q3">
+            <button class="btn-choice" onclick="answerFinal(3, this, false)">A. 北街的李醫生</button>
+            <button class="btn-choice" onclick="answerFinal(3, this, true)">B. 西街的獸醫王大夫</button>
+            <button class="btn-choice" onclick="answerFinal(3, this, false)">C. 南街的張大夫</button>
+          </div>
+        </div>
+
+        <!-- Q4 -->
+        <div class="p-5 bg-white/80 rounded-xl" style="border:3px solid var(--ink);">
+          <p class="font-bold text-lg mb-3">4. 這個故事諷刺了哪種人？</p>
+          <div id="q4">
+            <button class="btn-choice" onclick="answerFinal(4, this, true)">A. 做事馬虎、不肯認真的人</button>
+            <button class="btn-choice" onclick="answerFinal(4, this, false)">B. 太過認真、斤斤計較的人</button>
+            <button class="btn-choice" onclick="answerFinal(4, this, false)">C. 勤奮好學的人</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="quizResult" class="mt-6 p-6 rounded-xl text-center" style="display:none; background:rgba(90,138,74,0.15); border:3px solid var(--green);">
+        <p class="text-3xl mb-2">🎉</p>
+        <p class="text-2xl font-bold text-[var(--green)]">測驗完成！</p>
+        <p class="text-lg mt-2" id="scoreText"></p>
+      </div>
+
+      <div class="text-center mt-8">
+        <button class="btn-ink btn-red" onclick="goScene(6)" id="toConcept" style="display:none;">🗺️ 查看全文概念圖 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景 6：全文概念圖 -->
+  <div class="scene" id="scene6">
+    <div class="py-6">
+      <h2 class="chapter-title text-center w-full block">第六幕｜全文概念圖</h2>
+      <p class="text-center text-big mb-8 text-[var(--ink-light)]">點擊各個方框，重溫課文重點</p>
+
+      <div class="relative min-h-[700px] md:min-h-[750px] p-4 rounded-2xl" style="background:linear-gradient(135deg, rgba(255,255,255,0.6), rgba(245,236,215,0.8)); border:3px solid var(--ink);">
+        
+        <!-- 中心節點 -->
+        <div class="flex justify-center mb-8 mt-4">
+          <div class="concept-center pulse">差不多<br>先生傳</div>
+        </div>
+
+        <!-- 主題 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <div class="concept-node" style="background:rgba(184,58,58,0.1); border-color:var(--red);">
+            <div class="text-sm text-[var(--ink-light)] mb-1">📌 文章主旨</div>
+            <div class="text-base font-normal">諷刺國人處事馬虎、敷衍苟且的態度</div>
+          </div>
+          <div class="concept-node" style="background:rgba(58,107,140,0.1); border-color:var(--blue);">
+            <div class="text-sm text-[var(--ink-light)] mb-1">✍️ 作者</div>
+            <div class="text-base font-normal">胡適（現代文學家、思想家）</div>
+          </div>
+        </div>
+
+        <!-- 性格特點 -->
+        <div class="mb-6">
+          <div class="text-center mb-3">
+            <span class="inline-block px-4 py-1 rounded-full text-white font-bold" style="background:var(--gold);">👤 人物性格：馬虎</span>
+          </div>
+          <div class="flex justify-center mb-3">
+            <div class="concept-node pulse" style="background:var(--red); color:#fff; font-size:20px; padding:16px 32px; border-radius:50%; width:100px; height:100px; display:flex; align-items:center; justify-content:center;">馬虎</div>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="concept-node text-sm" style="padding:12px;">眼睛看不清楚</div>
+            <div class="concept-node text-sm" style="padding:12px;">耳朵聽不分明</div>
+            <div class="concept-node text-sm" style="padding:12px;">口味不講究</div>
+            <div class="concept-node text-sm" style="padding:12px;">記性不精明<br>思想不細密</div>
+          </div>
+          <p class="text-center text-[var(--ink-light)] text-sm mt-3 font-serif-tc">＊以上都是「馬虎」性格的具體表現＊</p>
+        </div>
+
+        <!-- 事例 -->
+        <div class="mb-6">
+          <div class="text-center mb-3">
+            <span class="inline-block px-4 py-1 rounded-full text-white font-bold" style="background:var(--blue);">📖 典型事例</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="concept-node" style="text-align:left; background:rgba(58,107,140,0.08);">
+              <div class="font-bold text-[var(--blue)] mb-2">🚂 事例一：趕火車</div>
+              <div class="text-sm font-normal leading-relaxed">
+                • 八點三十分的火車，遲了兩分鐘<br>
+                • 認為「30分同32分差不多」<br>
+                • 結果：趕不上火車，誤了行程
+              </div>
+            </div>
+            <div class="concept-node" style="text-align:left; background:rgba(184,58,58,0.08);">
+              <div class="font-bold text-[var(--red)] mb-2">💉 事例二：請醫生</div>
+              <div class="text-sm font-normal leading-relaxed">
+                • 要請汪醫生，請來了獸醫王大夫<br>
+                • 認為「王大夫同汪大夫差不多」<br>
+                • 結果：被醫牛的法治死，一命嗚呼
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 教訓 -->
+        <div class="p-5 rounded-xl text-center" style="background:linear-gradient(135deg, rgba(212,86,86,0.12), rgba(196,148,58,0.12)); border:3px double var(--red);">
+          <div class="inline-block px-4 py-1 rounded-full text-white font-bold mb-3" style="background:var(--red);">💡 課文教訓</div>
+          <p class="text-lg md:text-xl font-serif-tc font-bold leading-relaxed">
+            凡事「差不多」，<br>
+            小則誤事，大則害己；<br>
+            做人處事要認真仔細，<br>
+            不可敷衍馬虎！
+          </p>
+        </div>
+      </div>
+
+      <div class="text-center mt-8 space-x-0 md:space-x-4 space-y-3 md:space-y-0">
+        <button class="btn-ink" onclick="goScene(0)">🔄 重新開始</button>
+        <button class="btn-ink btn-red" onclick="playApplause()">👏 完成學習</button>
+      </div>
+
+      <div id="applauseMsg" class="mt-6 text-center hidden">
+        <p class="text-2xl font-bold text-[var(--red)] font-serif-tc">🎊 恭喜你完成《差不多先生》互動學習！🎊</p>
+        <p class="text-lg mt-2 text-[var(--ink-light)]">希望你記住這個教訓，做個認真細心的好學生！</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// 音效系統（使用 Web Audio API）
+let audioCtx;
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+function playTone(freq, duration, type = 'sine', vol = 0.2) {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+function playClick() {
+  playTone(600, 0.08, 'square', 0.1);
+}
+
+function playCorrect() {
+  playTone(523, 0.15, 'sine', 0.2);
+  setTimeout(() => playTone(659, 0.15, 'sine', 0.2), 120);
+  setTimeout(() => playTone(784, 0.25, 'sine', 0.2), 240);
+}
+
+function playWrong() {
+  playTone(200, 0.2, 'sawtooth', 0.15);
+  setTimeout(() => playTone(160, 0.3, 'sawtooth', 0.15), 180);
+}
+
+function playTransition() {
+  playTone(440, 0.1, 'sine', 0.15);
+  setTimeout(() => playTone(550, 0.1, 'sine', 0.15), 80);
+  setTimeout(() => playTone(660, 0.15, 'sine', 0.15), 160);
+}
+
+function playApplause() {
+  playCorrect();
+  setTimeout(() => {
+    document.getElementById('applauseMsg').classList.remove('hidden');
+    document.getElementById('applauseMsg').classList.add('bounce');
+  }, 400);
+}
+
+// 場景切換
+let currentScene = 0;
+const totalScenes = 7;
+
+function goScene(n) {
+  playTransition();
+  document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+  document.getElementById('scene' + n).classList.add('active');
+  
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.remove('active', 'done');
+    if (i < n) d.classList.add('done');
+    if (i === n) d.classList.add('active');
+  });
+  
+  currentScene = n;
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+// 劇中問答（前三幕）
+function answerQuiz(qNum, btn, isCorrect) {
+  playClick();
+  const container = document.getElementById('quiz' + qNum);
+  const buttons = container.querySelectorAll('.btn-choice');
+  buttons.forEach(b => b.disabled = true);
+  
+  const feedback = document.getElementById('feedback' + qNum);
+  
+  if (isCorrect) {
+    btn.classList.add('correct');
+    feedback.className = 'feedback-box show feedback-good';
+    playCorrect();
+    
+    if (qNum === 1) {
+      feedback.innerHTML = '✅ 答對了！差不多先生就是個凡事馬虎、敷衍了事的人。';
+      document.getElementById('next1').style.display = 'inline-block';
+    } else if (qNum === 2) {
+      feedback.innerHTML = '✅ 非常好！時間是很寶貴的，火車不等人，兩分鐘也能誤大事。';
+      document.getElementById('next2').style.display = 'inline-block';
+    } else if (qNum === 3) {
+      feedback.innerHTML = '😱 答對了（但這是個壞選擇）！差不多先生真的這樣想……';
+      setTimeout(() => {
+        document.getElementById('story3end').style.display = 'block';
+        playWrong();
+        document.getElementById('next3').style.display = 'inline-block';
+      }, 800);
+    }
+  } else {
+    btn.classList.add('wrong');
+    feedback.className = 'feedback-box show feedback-bad';
+    playWrong();
+    feedback.innerHTML = '❌ 不太對哦，再看看課文想想看～<br><button onclick="retryQuiz(' + qNum + ')" class="mt-2 px-4 py-2 bg-white rounded border-2 border-[var(--ink)] text-sm font-bold cursor-pointer">重試一次</button>';
+  }
+}
+
+function retryQuiz(qNum) {
+  playClick();
+  const container = document.getElementById('quiz' + qNum);
+  const buttons = container.querySelectorAll('.btn-choice');
+  buttons.forEach(b => {
+    b.disabled = false;
+    b.classList.remove('correct', 'wrong');
+  });
+  const feedback = document.getElementById('feedback' + qNum);
+  feedback.className = 'feedback-box';
+  feedback.innerHTML = '';
+}
+
+// 最後小測驗
+let finalScore = 0;
+let answeredQuestions = new Set();
+
+function answerFinal(qNum, btn, isCorrect) {
+  if (answeredQuestions.has(qNum)) return;
+  answeredQuestions.add(qNum);
+  playClick();
+  
+  const container = document.getElementById('q' + qNum);
+  const buttons = container.querySelectorAll('.btn-choice');
+  buttons.forEach(b => b.disabled = true);
+  
+  if (isCorrect) {
+    btn.classList.add('correct');
+    finalScore++;
+    playCorrect();
+  } else {
+    btn.classList.add('wrong');
+    buttons.forEach(b => {
+      if (b.onclick.toString().includes('true')) b.classList.add('correct');
+    });
+    playWrong();
+  }
+  
+  if (answeredQuestions.size === 4) {
+    setTimeout(() => {
+      const result = document.getElementById('quizResult');
+      result.style.display = 'block';
+      let msg = '';
+      if (finalScore === 4) {
+        msg = '滿分 4/4 🌟 你完全理解課文了！真棒！';
+        playCorrect();
+      } else if (finalScore >= 2) {
+        msg = '得分 ' + finalScore + '/4 👍 不錯！再看看概念圖複習一下吧。';
+      } else {
+        msg = '得分 ' + finalScore + '/4 📖 別灰心，回到前面重溫故事吧！';
+      }
+      document.getElementById('scoreText').textContent = msg;
+      document.getElementById('toConcept').style.display = 'inline-block';
+    }, 500);
+  }
+}
+
+// 綁定開始按鈕音頻
+document.addEventListener('click', function initOnce() {
+  initAudio();
+  document.removeEventListener('click', initOnce);
+}, {once: true});
+</script>
+
+</body>
+</html>

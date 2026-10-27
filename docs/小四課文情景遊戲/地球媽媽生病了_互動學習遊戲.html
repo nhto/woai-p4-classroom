@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>地球媽媽生病了 — 互動學習遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+:root{
+  --sky2:#d4f1ff;--grass1:#7ed957;--grass2:#4fb63a;
+  --sun:#ffd83d;--pink:#ff8fa3;--brown:#8b5a2b;
+  --red:#ff5a5a;--orange:#ffa94d;--paper:#fffdf5;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;font-family:'PingFang HK','PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif;background:linear-gradient(180deg,var(--sky2) 0%,#e8f8ff 100%);min-height:100vh;overflow-x:hidden;}
+body{font-size:18px;color:#2c3e50;}
+
+.screen{display:none;}
+.screen.active{display:block;animation:fadeIn .5s ease;}
+@keyframes fadeIn{from{opacity:.85}to{opacity:1}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-3deg)}75%{transform:rotate(3deg)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes sparkle{0%,100%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1)}}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+.bounce{animation:bounce 2s infinite ease-in-out;}
+.shake{animation:shake .6s infinite ease-in-out;}
+.float{animation:float 3s infinite ease-in-out;}
+.pulse{animation:pulse 1.5s infinite ease-in-out;}
+.sway{animation:sway 3s infinite ease-in-out;transform-origin:bottom center;}
+
+.btn-big{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:16px 36px;border-radius:999px;font-size:22px;font-weight:700;
+  border:4px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.15),0 8px 20px rgba(0,0,0,.12);
+  cursor:pointer;transition:all .15s;user-select:none;background:#fff;color:#2c3e50;
+}
+.btn-big:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.15),0 3px 8px rgba(0,0,0,.12);}
+.btn-green{background:linear-gradient(180deg,#7ed957,#4fb63a);color:#fff;}
+.btn-blue{background:linear-gradient(180deg,#64b5f6,#1e88e5);color:#fff;}
+.btn-orange{background:linear-gradient(180deg,#ffb347,#ff8c00);color:#fff;}
+.btn-pink{background:linear-gradient(180deg,#ff8fa3,#ff5a7a);color:#fff;}
+
+.bubble{background:#fff;border:4px solid #2c3e50;border-radius:24px;padding:20px 24px;font-size:20px;line-height:1.7;position:relative;box-shadow:0 6px 0 rgba(0,0,0,.1);max-width:90%;}
+.bubble::after{content:'';position:absolute;bottom:-18px;left:40px;border:12px solid transparent;border-top-color:#2c3e50;}
+.bubble::before{content:'';position:absolute;bottom:-11px;left:44px;border:10px solid transparent;border-top-color:#fff;z-index:1;}
+
+.progress-bar{position:fixed;top:0;left:0;right:0;height:8px;background:#e0e0e0;z-index:100;pointer-events:none;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#7ed957,#4fb63a);transition:width .5s;width:0;}
+
+.top-bar{position:sticky;top:8px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;margin:8px 12px 0;background:#fff;border-radius:20px;box-shadow:0 4px 12px rgba(0,0,0,.08);}
+.top-bar .title{font-size:18px;font-weight:700;color:#2c3e50;}
+.stars{font-size:18px;font-weight:700;}
+
+.card{background:var(--paper);border-radius:24px;border:4px solid #2c3e50;box-shadow:0 6px 0 rgba(0,0,0,.12);padding:20px;}
+.option-btn{display:block;width:100%;padding:16px 18px;margin:10px 0;border-radius:18px;background:#fff;border:4px solid #2c3e50;font-size:19px;font-weight:600;text-align:left;cursor:pointer;transition:all .2s;box-shadow:0 5px 0 rgba(0,0,0,.12);}
+.option-btn:hover{background:#f0f8ff;transform:translateY(-2px);}
+.option-btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.12);}
+.option-btn.correct{background:#d4edda;border-color:#28a745;color:#155724;}
+.option-btn.wrong{background:#f8d7da;border-color:#dc3545;color:#721c24;animation:shake .4s;}
+
+.clickable{cursor:pointer;transition:transform .2s;}
+.clickable:hover{transform:scale(1.08);}
+.clickable:active{transform:scale(.95);}
+
+.tool-item{width:76px;height:76px;border-radius:50%;background:#fff;border:4px solid #2c3e50;display:flex;align-items:center;justify-content:center;font-size:36px;cursor:grab;box-shadow:0 4px 0 rgba(0,0,0,.15);transition:transform .2s;position:relative;user-select:none;touch-action:none;}
+.tool-item:hover{transform:scale(1.1) rotate(-5deg);}
+.tool-item.used{opacity:.3;pointer-events:none;}
+
+.feature-card{background:linear-gradient(135deg,#fff3cd,#ffeaa7);border:4px solid #d4a017;border-radius:20px;padding:16px;margin:10px 0;box-shadow:0 5px 0 #b8860b;}
+.feature-tag{display:inline-block;background:#d4a017;color:#fff;padding:4px 14px;border-radius:999px;font-size:16px;font-weight:700;margin-bottom:8px;}
+
+.text-huge{font-size:34px;font-weight:900;}
+.text-big{font-size:24px;font-weight:800;}
+.text-normal{font-size:18px;line-height:1.7;}
+@media(min-width:768px){
+  .text-huge{font-size:48px;}
+  .text-big{font-size:30px;}
+  .text-normal{font-size:20px;}
+}
+
+.dots{display:flex;gap:6px;}
+.dot{width:12px;height:12px;border-radius:50%;background:#ccc;border:2px solid #fff;box-shadow:0 2px 4px rgba(0,0,0,.15);}
+.dot.active{background:#ffd83d;transform:scale(1.3);}
+.dot.done{background:#7ed957;}
+
+.cloud{position:absolute;background:#fff;border-radius:50px;opacity:.6;pointer-events:none;z-index:-1;}
+.cloud::before,.cloud::after{content:'';position:absolute;background:#fff;border-radius:50%;pointer-events:none;}
+.cloud.c1{width:90px;height:32px;top:8%;left:8%;}
+.cloud.c1::before{width:44px;height:44px;top:-22px;left:12px;}
+.cloud.c1::after{width:34px;height:34px;top:-16px;right:8px;}
+.cloud.c2{width:120px;height:40px;top:6%;right:5%;}
+.cloud.c2::before{width:52px;height:52px;top:-26px;left:18px;}
+.cloud.c2::after{width:44px;height:44px;top:-20px;right:18px;}
+.cloud.c3{width:70px;height:26px;top:20%;left:55%;}
+.cloud.c3::before{width:34px;height:34px;top:-17px;left:8px;}
+.cloud.c3::after{width:30px;height:30px;top:-14px;right:6px;}
+
+.smoke{position:absolute;font-size:32px;opacity:.7;animation:smokeRise 3s infinite ease-out;pointer-events:none;}
+@keyframes smokeRise{0%{transform:translateY(0) scale(.5);opacity:.8}100%{transform:translateY(-70px) scale(1.5);opacity:0}}
+
+.wrap{max-width:700px;margin:0 auto;padding:0 14px 40px;}
+.center{text-align:center;}
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- ===== 畫面0：封面 ===== -->
+<div class="screen active" id="screen0" style="padding-top:40px;position:relative;overflow:hidden;">
+  <div class="cloud c1"></div>
+  <div class="cloud c2"></div>
+  <div class="cloud c3"></div>
+  <div class="wrap" style="padding:20px 14px 40px;">
+    <div class="center">
+      <div style="position:relative;display:inline-block;">
+        <svg width="200" height="200" viewBox="0 0 260 260" class="shake">
+          <defs>
+            <radialGradient id="earthSick" cx="40%" cy="35%">
+              <stop offset="0%" stop-color="#e8d5a0"/>
+              <stop offset="60%" stop-color="#c9b88a"/>
+              <stop offset="100%" stop-color="#a89868"/>
+            </radialGradient>
+          </defs>
+          <rect x="60" y="70" width="50" height="25" rx="4" fill="#f5deb3" stroke="#8b7355" stroke-width="2" transform="rotate(-20 85 82)"/>
+          <circle cx="130" cy="130" r="110" fill="url(#earthSick)" stroke="#5c4f3a" stroke-width="4"/>
+          <path d="M60,120 Q70,100 90,105 Q110,95 125,110 Q115,125 95,130 Q75,135 60,120Z" fill="#7ed957" opacity=".6"/>
+          <path d="M150,150 Q165,140 180,150 Q180,170 170,180 Q155,185 145,170Z" fill="#7ed957" opacity=".5"/>
+          <path d="M90,80 Q120,70 150,85 Q170,100 160,125 Q130,130 100,115 Q80,100 90,80Z" fill="#d4a574" opacity=".8"/>
+          <path d="M140,100 Q170,90 195,110 Q200,130 185,145 Q160,150 145,135Z" fill="#c9a86c" opacity=".8"/>
+          <ellipse cx="100" cy="120" rx="8" ry="10" fill="#fff"/>
+          <ellipse cx="160" cy="120" rx="8" ry="10" fill="#fff"/>
+          <circle cx="100" cy="123" r="5" fill="#2c3e50"/>
+          <circle cx="160" cy="123" r="5" fill="#2c3e50"/>
+          <path d="M85,105 Q100,100 115,108" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M145,108 Q160,100 175,105" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M110,155 Q130,145 150,155" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </svg>
+        <div style="position:absolute;top:10px;left:10px;background:#ff5a5a;color:#fff;width:36px;height:36px;border-radius:8px;font-size:24px;display:flex;align-items:center;justify-content:center;font-weight:900;transform:rotate(-15deg);">✚</div>
+      </div>
+    </div>
+    <div class="center" style="margin-top:10px;">
+      <h1 class="text-huge" style="color:#2c3e50;margin:8px 0;text-shadow:3px 3px 0 #fff;">地球媽媽<br>生病了</h1>
+      <p class="text-normal" style="color:#555;max-width:500px;margin:8px auto;">🌍 一起來當小醫生，診斷地球媽媽的病情，幫她恢復健康吧！</p>
+    </div>
+    <div class="center" style="margin:20px 0;">
+      <button class="btn-big btn-green" onclick="startGame()" style="font-size:24px;padding:18px 44px;position:relative;z-index:999;">🎮 開始遊戲</button>
+    </div>
+    <div class="center" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <div style="background:#fff;border:3px solid #2c3e50;border-radius:14px;padding:7px 14px;font-size:15px;font-weight:600;">📖 文意理解</div>
+      <div style="background:#fff;border:3px solid #2c3e50;border-radius:14px;padding:7px 14px;font-size:15px;font-weight:600;">📝 說明文特點</div>
+      <div style="background:#fff;border:3px solid #2c3e50;border-radius:14px;padding:7px 14px;font-size:15px;font-weight:600;">🗺️ 概念圖</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面1：故事引入 ===== -->
+<div class="screen" id="screen1">
+  <div class="top-bar">
+    <div class="title">🏥 小醫生出任務</div>
+    <div class="dots" id="dots1"><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="stars" id="stars1">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="center" style="padding:20px 0 10px;">
+      <svg width="220" height="220" viewBox="0 0 260 260" class="float">
+        <circle cx="130" cy="130" r="110" fill="#c9b88a" stroke="#5c4f3a" stroke-width="4"/>
+        <path d="M60,120 Q80,95 110,100 Q130,85 160,100 Q180,110 195,130 Q180,150 150,155 Q115,160 80,145 Q60,135 60,120Z" fill="#d4a574"/>
+        <path d="M140,90 Q170,85 200,105 Q210,130 195,150 Q170,160 150,145Z" fill="#b8956a"/>
+        <path d="M70,125 Q85,115 95,120 Q90,135 75,135Z" fill="#7ed957" opacity=".7"/>
+        <ellipse cx="100" cy="120" rx="9" ry="11" fill="#fff"/>
+        <ellipse cx="160" cy="120" rx="9" ry="11" fill="#fff"/>
+        <circle cx="102" cy="124" r="5" fill="#2c3e50"/>
+        <circle cx="162" cy="124" r="5" fill="#2c3e50"/>
+        <path d="M82,102 Q100,95 118,105" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M142,105 Q160,95 178,102" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <path d="M110,158 Q130,150 150,158" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round">
+          <animate attributeName="d" values="M110,158 Q130,150 150,158;M112,158 Q130,153 148,158;M110,158 Q130,150 150,158" dur="1s" repeatCount="indefinite"/>
+        </path>
+        <ellipse cx="95" cy="140" rx="5" ry="8" fill="#87ceeb"><animate attributeName="cy" values="140;170;140" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="2s" repeatCount="indefinite"/></ellipse>
+        <ellipse cx="165" cy="140" rx="5" ry="8" fill="#87ceeb"><animate attributeName="cy" values="140;165;140" dur="2.3s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0;1" dur="2.3s" repeatCount="indefinite"/></ellipse>
+        <text x="30" y="60" font-size="24" fill="#ff5a5a" font-weight="bold">💢</text>
+        <text x="210" y="70" font-size="20" fill="#ff5a5a" font-weight="bold">💢</text>
+      </svg>
+    </div>
+    <div class="bubble" style="margin:10px auto 20px;">
+      <p style="margin:0;font-size:20px;">
+        <span style="color:#ff5a5a;font-weight:700;">「唔⋯⋯好痛啊⋯⋯」</span><br>
+        一位疾病纏身的媽媽在痛苦地呻吟着，用顫抖的聲音呼喚着。<br><br>
+        她就是我們所有人的媽媽 — <span style="color:#4a90d9;font-weight:700;font-size:24px;">地球 🌍</span>
+      </p>
+    </div>
+    <div class="center" style="padding:20px 0;">
+      <button class="btn-big btn-blue" onclick="goScreen(2)">我要幫地球媽媽看病！➡️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面2：脫髮症 ===== -->
+<div class="screen" id="screen2">
+  <div class="top-bar">
+    <div class="title">🔍 診斷一：脫髮症</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="stars" id="stars2">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="center" style="padding:14px 0 8px;">
+      <div style="width:100%;max-width:560px;height:230px;background:linear-gradient(180deg,#bfe9ff 0%,#d4f1ff 60%,#8b7355 60%,#6b5340 100%);border-radius:24px;border:4px solid #2c3e50;position:relative;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.12);margin:0 auto;">
+        <div style="position:absolute;top:12px;right:20px;width:46px;height:46px;background:#ffd83d;border-radius:50%;box-shadow:0 0 24px #ffd83d;"></div>
+        <svg class="sway" style="position:absolute;bottom:64px;left:14px;" width="56" height="90" viewBox="0 0 60 100"><rect x="25" y="55" width="10" height="40" fill="#8b5a2b"/><circle cx="30" cy="40" r="26" fill="#4fb63a"/><circle cx="18" cy="50" r="17" fill="#7ed957"/><circle cx="42" cy="48" r="19" fill="#5cb85c"/></svg>
+        <svg class="sway" style="position:absolute;bottom:68px;left:70px;animation-delay:.5s;" width="48" height="80" viewBox="0 0 60 100"><rect x="25" y="55" width="10" height="40" fill="#8b5a2b"/><circle cx="30" cy="40" r="24" fill="#4fb63a"/><circle cx="20" cy="50" r="15" fill="#7ed957"/></svg>
+        <div id="stump1" class="clickable" onclick="chopTree('stump1')" style="position:absolute;bottom:62px;left:150px;">
+          <svg width="46" height="46" viewBox="0 0 60 60"><ellipse cx="30" cy="20" rx="22" ry="10" fill="#c8956d" stroke="#6b4423" stroke-width="2"/><ellipse cx="30" cy="18" rx="18" ry="7" fill="#d4a574"/><rect x="18" y="20" width="24" height="25" fill="#8b5a2b"/></svg>
+          <div style="position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:18px;">🪓</div>
+        </div>
+        <div id="stump2" class="clickable" onclick="chopTree('stump2')" style="position:absolute;bottom:64px;left:220px;">
+          <svg width="42" height="42" viewBox="0 0 60 60"><ellipse cx="30" cy="20" rx="22" ry="10" fill="#c8956d" stroke="#6b4423" stroke-width="2"/><ellipse cx="30" cy="18" rx="18" ry="7" fill="#d4a574"/><rect x="18" y="20" width="24" height="25" fill="#8b5a2b"/></svg>
+        </div>
+        <div id="stump3" class="clickable" onclick="chopTree('stump3')" style="position:absolute;bottom:60px;right:50px;">
+          <svg width="50" height="50" viewBox="0 0 60 60"><ellipse cx="30" cy="20" rx="22" ry="10" fill="#c8956d" stroke="#6b4423" stroke-width="2"/><ellipse cx="30" cy="18" rx="18" ry="7" fill="#d4a574"/><rect x="18" y="20" width="24" height="25" fill="#8b5a2b"/></svg>
+        </div>
+        <div id="chopHint" style="position:absolute;top:8px;left:50%;transform:translateX(-50%);background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:5px 12px;font-size:14px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.1);white-space:nowrap;">👆 點擊斧頭看看</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:46px;height:46px;background:#ff8fa3;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.15);flex-shrink:0;">💇</div>
+        <div><div class="text-big" style="color:#c0392b;font-size:22px;">第一種病：脫髮症</div><div style="font-size:15px;color:#777;">地球媽媽的秀髮不見了！</div></div>
+      </div>
+      <p class="text-normal" style="margin:6px 0;">由於人們<span style="color:#c0392b;font-weight:700;">肆意砍伐樹木，毀壞森林</span>，森林面積日益減少。地球媽媽開始出現<span style="color:#c0392b;font-weight:700;">斑禿</span>，大片地方甚麼都不長了。</p>
+      <div class="bubble" style="margin-top:10px;background:#fff3cd;border-color:#d4a017;font-size:17px;"><p style="margin:0;">💬 地球媽媽傷心地說：<br><span style="color:#c0392b;font-style:italic;">「孩子，我恐怕不能給你們提供富有生機的綠色保護了。」</span></p></div>
+    </div>
+    <div class="center" style="padding:16px 0;">
+      <button id="nextBtn2" class="btn-big btn-green" onclick="goScreen(3)" disabled style="opacity:.5;cursor:not-allowed;">看完了，繼續 ➡️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面3：皮膚病 ===== -->
+<div class="screen" id="screen3">
+  <div class="top-bar">
+    <div class="title">🔍 診斷二：皮膚病</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="stars" id="stars3">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="center" style="padding:14px 0 8px;">
+      <div style="width:100%;max-width:560px;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 auto;">
+        <div style="background:linear-gradient(180deg,#bfe9ff 0%,#d4f1ff 40%,#4fb63a 40%,#7ed957 100%);border-radius:20px;border:4px solid #2c3e50;height:200px;position:relative;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.12);">
+          <div style="position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#fff;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;border:2px solid #2c3e50;white-space:nowrap;">😊 健康的皮膚</div>
+          <div style="position:absolute;bottom:16px;left:18%;font-size:28px;">🌸</div>
+          <div style="position:absolute;bottom:12px;right:18%;font-size:26px;">🌼</div>
+          <div style="position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:28px;">🌱</div>
+        </div>
+        <div id="desertCard" onclick="makeDesert()" style="background:linear-gradient(180deg,#ffeaa7 0%,#fdcb6e 40%,#d4a574 40%,#c9a86c 100%);border-radius:20px;border:4px solid #2c3e50;height:200px;position:relative;overflow:hidden;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.12);">
+          <div style="position:absolute;top:6px;left:50%;transform:translateX(-50%);background:#fff;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;border:2px solid #2c3e50;white-space:nowrap;">😢 生病了</div>
+          <div id="desertContent" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;"><div style="background:rgba(255,255,255,.9);border:3px dashed #c0392b;border-radius:12px;padding:8px 10px;font-size:14px;font-weight:700;color:#c0392b;text-align:center;">👆 點我看<br>土地變化</div></div>
+          <svg id="cracks" style="position:absolute;inset:0;width:100%;height:100%;display:none;" viewBox="0 0 200 200"><path d="M40,90 L60,110 L50,140 L70,160 L65,185" stroke="#5c3a1e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60,110 L85,100 L100,120" stroke="#5c3a1e" stroke-width="2" fill="none"/><path d="M100,120 L130,110 L150,135 L140,170" stroke="#5c3a1e" stroke-width="3" fill="none"/><path d="M50,140 L30,155" stroke="#5c3a1e" stroke-width="2" fill="none"/></svg>
+          <div id="deadPlant" style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);font-size:32px;display:none;">🥀</div>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:46px;height:46px;background:#f0c674;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.15);flex-shrink:0;">🩹</div>
+        <div><div class="text-big" style="color:#b8860b;font-size:22px;">第二種病：皮膚病</div><div style="font-size:15px;color:#777;">地球媽媽的皮膚乾裂了！</div></div>
+      </div>
+      <p class="text-normal" style="margin:6px 0;">她的皮膚 — <span style="color:#b8860b;font-weight:700;">土地</span>，開始<span style="color:#c0392b;font-weight:700;">沙漠化</span>，不再滋潤肥沃，不再充滿生機與活力。</p>
+      <div class="bubble" style="margin-top:10px;background:#fff3cd;border-color:#d4a017;font-size:17px;"><p style="margin:0;">💬 地球媽媽難受地說：<br><span style="color:#b8860b;font-style:italic;">「孩子們，我恐怕不能為你們提供生存的食物了。」</span></p></div>
+    </div>
+    <div class="center" style="padding:16px 0;">
+      <button id="nextBtn3" class="btn-big btn-green" onclick="goScreen(4)" disabled style="opacity:.5;cursor:not-allowed;">看完了，繼續 ➡️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面4：肺結核 ===== -->
+<div class="screen" id="screen4">
+  <div class="top-bar">
+    <div class="title">🔍 診斷三：肺結核</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div><div class="dot"></div></div>
+    <div class="stars" id="stars4">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="center" style="padding:14px 0 8px;">
+      <div style="width:100%;max-width:560px;height:220px;background:linear-gradient(180deg,#b0b0b0 0%,#d0d0d0 60%,#8b7355 60%,#6b5340 100%);border-radius:24px;border:4px solid #2c3e50;position:relative;overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.12);margin:0 auto;">
+        <div style="position:absolute;bottom:60px;left:22px;"><div style="width:80px;height:70px;background:#7f8c8d;border:3px solid #2c3e50;border-radius:8px 8px 0 0;position:relative;"><div style="position:absolute;top:12px;left:8px;width:14px;height:14px;background:#2c3e50;"></div><div style="position:absolute;top:12px;left:30px;width:14px;height:14px;background:#2c3e50;"></div><div style="position:absolute;top:38px;left:22px;width:26px;height:30px;background:#2c3e50;border-radius:4px 4px 0 0;"></div></div><div style="position:absolute;top:-46px;left:26px;width:22px;height:50px;background:#555;border:3px solid #2c3e50;"></div><div class="smoke" style="left:28px;top:-52px;">💨</div><div class="smoke" style="left:24px;top:-56px;animation-delay:.7s;">💨</div></div>
+        <div style="position:absolute;bottom:60px;right:28px;"><div style="width:90px;height:76px;background:#95a5a6;border:3px solid #2c3e50;border-radius:8px 8px 0 0;position:relative;"><div style="position:absolute;top:8px;left:8px;width:68px;height:12px;background:#2c3e50;"></div><div style="position:absolute;top:28px;left:16px;width:18px;height:22px;background:#2c3e50;border-radius:50%;"></div><div style="position:absolute;top:28px;right:16px;width:18px;height:22px;background:#2c3e50;border-radius:50%;"></div></div><div style="position:absolute;top:-54px;left:14px;width:20px;height:58px;background:#555;border:3px solid #2c3e50;"></div><div style="position:absolute;top:-54px;right:14px;width:20px;height:58px;background:#555;border:3px solid #2c3e50;"></div><div class="smoke" style="left:16px;top:-60px;animation-delay:.3s;">💨</div><div class="smoke" style="right:16px;top:-60px;animation-delay:1s;">💨</div></div>
+        <div style="position:absolute;bottom:60px;left:50%;transform:translateX(-50%);font-size:42px;">🚗</div>
+        <div class="smoke" style="left:calc(50% + 22px);bottom:100px;animation-delay:.5s;font-size:22px;">💨</div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:46px;height:46px;background:#b0b0b0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.15);flex-shrink:0;">🫁</div>
+        <div><div class="text-big" style="color:#555;font-size:22px;">第三種病：嚴重肺結核</div><div style="font-size:15px;color:#777;">地球媽媽呼吸困難！</div></div>
+      </div>
+      <p class="text-normal" style="margin:6px 0;">因為<span style="color:#c0392b;font-weight:700;">植物大量減少</span>，加上<span style="color:#c0392b;font-weight:700;">工業煙塵、汽車廢氣、化學物品濫用</span>，她的肺中充滿了髒空氣。</p>
+      <div style="margin-top:12px;background:#e8f4fd;border:3px solid #4a90d9;border-radius:14px;padding:12px;">
+        <div style="font-size:17px;font-weight:700;color:#1e88e5;margin-bottom:8px;">🤔 小挑戰：點擊會污染空氣的東西</div>
+        <div id="polluteOptions" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <div class="clickable pollute-item" data-answer="yes" onclick="checkPollute(this)" style="background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:8px;text-align:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.1);">🏭<div style="font-size:12px;font-weight:600;margin-top:2px;">工廠廢氣</div></div>
+          <div class="clickable pollute-item" data-answer="no" onclick="checkPollute(this)" style="background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:8px;text-align:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.1);">🌳<div style="font-size:12px;font-weight:600;margin-top:2px;">種植樹木</div></div>
+          <div class="clickable pollute-item" data-answer="yes" onclick="checkPollute(this)" style="background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:8px;text-align:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.1);">🚗<div style="font-size:12px;font-weight:600;margin-top:2px;">汽車廢氣</div></div>
+          <div class="clickable pollute-item" data-answer="yes" onclick="checkPollute(this)" style="background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:8px;text-align:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.1);">🧪<div style="font-size:12px;font-weight:600;margin-top:2px;">化學物品</div></div>
+          <div class="clickable pollute-item" data-answer="no" onclick="checkPollute(this)" style="background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:8px;text-align:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.1);">🚲<div style="font-size:12px;font-weight:600;margin-top:2px;">騎單車</div></div>
+          <div class="clickable pollute-item" data-answer="no" onclick="checkPollute(this)" style="background:#fff;border:3px solid #2c3e50;border-radius:12px;padding:8px;text-align:center;font-size:24px;box-shadow:0 3px 0 rgba(0,0,0,.1);">💨<div style="font-size:12px;font-weight:600;margin-top:2px;">新鮮空氣</div></div>
+        </div>
+        <div id="polluteResult" style="margin-top:8px;font-size:16px;font-weight:700;text-align:center;min-height:22px;"></div>
+      </div>
+      <div class="bubble" style="margin-top:10px;background:#fff3cd;border-color:#d4a017;font-size:17px;"><p style="margin:0;">💬 地球媽媽悲哀地說：<br><span style="color:#555;font-style:italic;">「孩子，我恐怕不能給你們提供潔淨的空氣了。」</span></p></div>
+    </div>
+    <div class="center" style="padding:16px 0;">
+      <button id="nextBtn4" class="btn-big btn-green" onclick="goScreen(5)" disabled style="opacity:.5;cursor:not-allowed;">診斷完成，繼續 ➡️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面5：文意理解測驗 ===== -->
+<div class="screen" id="screen5">
+  <div class="top-bar">
+    <div class="title">📖 文意理解小測驗</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot active"></div></div>
+    <div class="stars" id="stars5">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="card" style="margin-top:10px;">
+      <div class="center" style="margin-bottom:12px;"><div style="font-size:40px;">📝</div><div class="text-big" style="font-size:24px;">動動腦，想一想！</div><div style="font-size:15px;color:#777;">答對一題可獲得一顆 ⭐</div></div>
+      <div id="quizContainer"></div>
+      <div id="quizFeedback" style="margin-top:12px;padding:12px;border-radius:12px;font-size:17px;font-weight:600;text-align:center;display:none;"></div>
+      <div class="center" style="margin-top:12px;"><button id="quizNext" class="btn-big btn-blue" onclick="nextQuiz()" style="display:none;">下一題 ➡️</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面6：說明文特點 ===== -->
+<div class="screen" id="screen6">
+  <div class="top-bar">
+    <div class="title">📝 說明文小課堂</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div></div>
+    <div class="stars" id="stars6">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="card" style="margin-top:10px;">
+      <div class="center" style="margin-bottom:10px;"><div style="font-size:44px;">📚</div><div class="text-big" style="font-size:26px;">認識「說明文（說物）」</div><div class="text-normal" style="color:#666;font-size:17px;">這是一篇<span style="color:#d4a017;font-weight:700;">說明文</span>，用來說明事物的特點。</div></div>
+      <div class="feature-card"><div class="feature-tag">特點 ①</div><div class="text-big" style="font-size:20px;color:#8b6914;margin-bottom:4px;">🎯 抓住事物特徵</div><div style="font-size:16px;line-height:1.6;">把地球當成「媽媽」，把環境問題分為<span style="color:#c0392b;font-weight:700;">三種「疾病」</span>，讓人容易明白。</div><div style="background:#fff;border:2px dashed #d4a017;border-radius:10px;padding:8px;margin-top:6px;font-size:15px;"><b>例子：</b>脫髮症（森林減少）、皮膚病（沙漠化）、肺結核（空氣污染）</div></div>
+      <div class="feature-card"><div class="feature-tag">特點 ②</div><div class="text-big" style="font-size:20px;color:#8b6914;margin-bottom:4px;">🔗 結構清晰有條理</div><div style="font-size:16px;line-height:1.6;">按「總—分—總」結構：先總說生病了，再分述三種病，最後呼籲救地球。</div><div style="background:#fff;border:2px dashed #d4a017;border-radius:10px;padding:8px;margin-top:6px;font-size:15px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;"><span style="background:#ff8fa3;color:#fff;padding:3px 8px;border-radius:6px;">總起</span>→<span style="background:#ffa94d;color:#fff;padding:3px 8px;border-radius:6px;">分述三病</span>→<span style="background:#7ed957;color:#fff;padding:3px 8px;border-radius:6px;">總結呼籲</span></div></div>
+      <div class="feature-card"><div class="feature-tag">特點 ③</div><div class="text-big" style="font-size:20px;color:#8b6914;margin-bottom:4px;">💬 運用修辭手法</div><div style="font-size:16px;line-height:1.7;"><b>• 擬人：</b>地球會呻吟、說話、流淚。<br><b>• 比喻：</b>森林=秀髮、土地=皮膚、空氣問題=肺病。</div></div>
+      <div class="feature-card"><div class="feature-tag">特點 ④</div><div class="text-big" style="font-size:20px;color:#8b6914;margin-bottom:4px;">📢 說明的目的</div><div style="font-size:16px;line-height:1.6;">不僅說明問題，還<span style="color:#c0392b;font-weight:700;">呼籲行動</span> — 當地球的醫生，保護環境。</div></div>
+      <div style="margin-top:14px;background:#e8f5e9;border:3px solid #4fb63a;border-radius:14px;padding:12px;">
+        <div style="font-size:17px;font-weight:700;color:#2e7d32;margin-bottom:8px;">🎮 小練習：這是哪一種修辭？</div>
+        <div style="font-size:16px;margin-bottom:8px;"><b>句子：</b>「她就是我們所有人的媽媽 ── 地球。」</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+          <div class="clickable rhet-opt" onclick="checkRhet(this,'A')" style="background:#fff;border:3px solid #2c3e50;border-radius:10px;padding:8px;text-align:center;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.1);font-size:15px;">A. 比喻 + 擬人</div>
+          <div class="clickable rhet-opt" onclick="checkRhet(this,'B')" style="background:#fff;border:3px solid #2c3e50;border-radius:10px;padding:8px;text-align:center;font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.1);font-size:15px;">B. 對偶</div>
+        </div>
+        <div id="rhetResult" style="margin-top:8px;font-weight:700;text-align:center;min-height:20px;font-size:15px;"></div>
+      </div>
+    </div>
+    <div class="center" style="padding:16px 0;">
+      <button id="nextBtn6" class="btn-big btn-orange" onclick="goScreen(7)" disabled style="opacity:.5;cursor:not-allowed;">去治療地球媽媽！💊➡️</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面7：治療地球 ===== -->
+<div class="screen" id="screen7">
+  <div class="top-bar">
+    <div class="title">💊 小醫生，動手治療！</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div></div>
+    <div class="stars" id="stars7">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="center" style="padding:10px 0 6px;"><div class="text-big" style="font-size:22px;">把正確的道具拖到地球媽媽身上！</div><div style="font-size:14px;color:#888;">（電腦：拖曳 / 手機：直接點擊道具）</div></div>
+    <div style="position:relative;width:220px;height:220px;margin:10px auto;" id="earthPatient">
+      <svg id="earthHealSvg" width="220" height="220" viewBox="0 0 260 260">
+        <defs><radialGradient id="earthSick2" cx="40%" cy="35%"><stop offset="0%" stop-color="#e8d5a0"/><stop offset="100%" stop-color="#c9b88a"/></radialGradient><radialGradient id="earthHealthy" cx="40%" cy="35%"><stop offset="0%" stop-color="#7ec8e3"/><stop offset="60%" stop-color="#4a90d9"/><stop offset="100%" stop-color="#2c6aa0"/></radialGradient></defs>
+        <rect id="bandage1" x="55" y="65" width="50" height="24" rx="4" fill="#f5deb3" stroke="#8b7355" stroke-width="2" transform="rotate(-20 80 77)"/>
+        <circle id="earthBody" cx="130" cy="130" r="110" fill="url(#earthSick2)" stroke="#5c4f3a" stroke-width="4"/>
+        <path id="greenPath1" d="M65,120 Q80,105 95,115 Q85,130 70,130Z" fill="#7ed957"/>
+        <path id="desertPath" d="M90,80 Q120,70 150,85 Q170,100 160,125 Q130,130 100,115 Q80,100 90,80Z" fill="#d4a574" opacity=".9"/>
+        <path id="desertPath2" d="M140,100 Q170,90 195,110 Q200,130 185,145 Q160,150 145,135Z" fill="#c9a86c" opacity=".9"/>
+        <g id="sickFace">
+          <ellipse cx="100" cy="120" rx="8" ry="10" fill="#fff"/><ellipse cx="160" cy="120" rx="8" ry="10" fill="#fff"/>
+          <circle cx="100" cy="123" r="5" fill="#2c3e50"/><circle cx="160" cy="123" r="5" fill="#2c3e50"/>
+          <path d="M85,105 Q100,100 115,108" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M145,108 Q160,100 175,105" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M110,155 Q130,148 150,155" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </g>
+        <g id="smokeGroup"><text x="30" y="50" font-size="22" opacity=".6">💨</text><text x="200" y="60" font-size="20" opacity=".6">💨</text></g>
+      </svg>
+      <div style="position:absolute;bottom:-24px;left:0;right:0;"><div style="background:#e0e0e0;border-radius:999px;height:14px;border:3px solid #2c3e50;overflow:hidden;"><div id="healProgress" style="height:100%;background:linear-gradient(90deg,#7ed957,#4fb63a);width:0%;transition:width .6s;"></div></div><div style="text-align:center;font-size:13px;font-weight:700;margin-top:2px;"><span id="healCount">0</span>/3 個治療完成</div></div>
+    </div>
+    <div id="toolsArea" style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:30px 0 10px;">
+      <div class="tool-item" data-cure="hair" onclick="useTool(this,'hair')" draggable="true" ondragstart="toolDragStart(event,this)">🌲<div style="position:absolute;bottom:-24px;font-size:12px;font-weight:700;white-space:nowrap;">種樹造林</div></div>
+      <div class="tool-item" data-cure="skin" onclick="useTool(this,'skin')" draggable="true" ondragstart="toolDragStart(event,this)">💧<div style="position:absolute;bottom:-24px;font-size:12px;font-weight:700;white-space:nowrap;">節水種草</div></div>
+      <div class="tool-item" data-cure="lung" onclick="useTool(this,'lung')" draggable="true" ondragstart="toolDragStart(event,this)">🌬️<div style="position:absolute;bottom:-24px;font-size:12px;font-weight:700;white-space:nowrap;">淨化空氣</div></div>
+      <div class="tool-item" data-cure="bad" onclick="useTool(this,'bad')" draggable="true" ondragstart="toolDragStart(event,this)" style="opacity:.6;">🪓<div style="position:absolute;bottom:-24px;font-size:12px;font-weight:700;white-space:nowrap;color:#c0392b;">砍樹(錯)</div></div>
+      <div class="tool-item" data-cure="bad" onclick="useTool(this,'bad')" draggable="true" ondragstart="toolDragStart(event,this)" style="opacity:.6;">🗑️<div style="position:absolute;bottom:-24px;font-size:12px;font-weight:700;white-space:nowrap;color:#c0392b;">垃圾(錯)</div></div>
+    </div>
+    <div id="healFeedback" style="font-size:17px;font-weight:700;text-align:center;min-height:28px;padding:6px;"></div>
+    <div class="center" style="padding:10px 0;">
+      <button id="nextBtn7" class="btn-big btn-pink" onclick="goScreen(8)" disabled style="opacity:.5;cursor:not-allowed;">地球媽媽痊癒了！🎉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 畫面8：概念圖 + 結語 ===== -->
+<div class="screen" id="screen8">
+  <div class="top-bar">
+    <div class="title">🗺️ 全文概念圖</div>
+    <div class="dots"><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div><div class="dot done"></div></div>
+    <div class="stars" id="stars8">⭐ 0</div>
+  </div>
+  <div class="wrap">
+    <div class="center" style="padding:10px 0 6px;"><div class="text-big" style="font-size:24px;">地球媽媽生病了 — 概念圖</div></div>
+    <div class="card" style="padding:16px 10px;">
+      <div class="center" style="margin-bottom:16px;">
+        <div style="background:linear-gradient(135deg,#ff8fa3,#ff5a7a);color:#fff;border-radius:50%;width:120px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;font-weight:900;box-shadow:0 6px 16px rgba(255,90,122,.4);border:4px solid #fff;animation:pulse 2s infinite;"><div style="font-size:30px;">🌍</div><div>地球媽媽<br>生病了</div></div>
+      </div>
+      <div style="display:grid;gap:8px;margin-bottom:12px;">
+        <div style="background:linear-gradient(135deg,#fff3cd,#ffeaa7);border:3px solid #d4a017;border-radius:14px;padding:10px;">
+          <div style="display:flex;align-items:center;gap:8px;"><div style="font-size:24px;">💇</div><div style="font-size:17px;font-weight:800;color:#8b6914;">病症① 脫髮症</div></div>
+          <div style="font-size:14px;line-height:1.6;padding-left:34px;"><b>病因：</b>砍伐樹木、毀壞森林<br><b>病徵：</b>森林減少、出現斑禿<br><b>後果：</b>失去綠色保護</div>
+        </div>
+        <div style="background:linear-gradient(135deg,#fce4b8,#f0c674);border:3px solid #d4a017;border-radius:14px;padding:10px;">
+          <div style="display:flex;align-items:center;gap:8px;"><div style="font-size:24px;">🩹</div><div style="font-size:17px;font-weight:800;color:#8b6914;">病症② 皮膚病</div></div>
+          <div style="font-size:14px;line-height:1.6;padding-left:34px;"><b>病因：</b>土地沙漠化<br><b>病徵：</b>土地不再肥沃<br><b>後果：</b>不能提供食物</div>
+        </div>
+        <div style="background:linear-gradient(135deg,#e0e0e0,#b0b0b0);border:3px solid #666;border-radius:14px;padding:10px;">
+          <div style="display:flex;align-items:center;gap:8px;"><div style="font-size:24px;">🫁</div><div style="font-size:17px;font-weight:800;color:#333;">病症③ 肺結核</div></div>
+          <div style="font-size:14px;line-height:1.6;padding-left:34px;"><b>病因：</b>植物減少、廢氣、化學品<br><b>病徵：</b>空氣污濁<br><b>後果：</b>失去潔淨空氣</div>
+        </div>
+      </div>
+      <div style="background:linear-gradient(135deg,#e3f2fd,#bbdefb);border:3px solid #1e88e5;border-radius:14px;padding:10px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><div style="font-size:24px;">📝</div><div style="font-size:17px;font-weight:800;color:#1565c0;">說明文寫作手法</div></div>
+        <div style="font-size:14px;line-height:1.7;padding-left:34px;">✅ 擬人：把地球當成生病的媽媽<br>✅ 比喻：森林=秀髮、土地=皮膚<br>✅ 結構：總—分—總<br>✅ 目的：說明問題 + 呼籲行動</div>
+      </div>
+      <div style="background:linear-gradient(135deg,#e8f5e9,#c8e6c9);border:3px solid #4fb63a;border-radius:14px;padding:12px;text-align:center;">
+        <div style="font-size:28px;">💚</div>
+        <div style="font-size:18px;font-weight:800;color:#2e7d32;">我們都是地球的小醫生！</div>
+        <div style="font-size:15px;color:#388e3c;margin-top:2px;">保護環境，讓地球媽媽重獲健康 🌱</div>
+      </div>
+    </div>
+    <div class="center" style="margin:16px auto;">
+      <svg width="200" height="200" viewBox="0 0 260 260" class="bounce">
+        <circle cx="130" cy="130" r="110" fill="url(#earthHealthy)" stroke="#1a4d7a" stroke-width="4"/>
+        <path d="M55,100 Q75,70 115,75 Q140,60 170,80 Q195,95 190,125 Q175,150 140,155 Q100,160 70,140 Q45,120 55,100Z" fill="#5cb85c"/>
+        <path d="M150,140 Q175,130 195,150 Q200,175 180,190 Q155,195 140,175Z" fill="#7ed957"/>
+        <path d="M60,150 Q80,145 95,160 Q85,175 70,170Z" fill="#4fb63a"/>
+        <path d="M88,115 Q100,105 112,115" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M148,115 Q160,105 172,115" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M105,145 Q130,168 155,145" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="80" cy="140" rx="10" ry="6" fill="#ff8fa3" opacity=".5"/>
+        <ellipse cx="180" cy="140" rx="10" ry="6" fill="#ff8fa3" opacity=".5"/>
+      </svg>
+    </div>
+    <div class="center" style="padding-bottom:20px;">
+      <div id="finalScore" style="font-size:22px;font-weight:800;color:#d4a017;margin-bottom:12px;">你獲得了 ⭐ 0 顆星！</div>
+      <button class="btn-big btn-green pulse" onclick="restartGame()" style="font-size:20px;">🔄 再玩一次</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// 音效
+let audioCtx;
+function initAudio(){if(!audioCtx)try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+function playTone(f,d,t='sine',v=.18){try{initAudio();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch(e){}}
+function sfxClick(){playTone(600,.08);setTimeout(()=>playTone(800,.08),60);}
+function sfxCorrect(){[523,659,784].forEach((f,i)=>setTimeout(()=>playTone(f,.14),i*110));}
+function sfxWrong(){playTone(200,.18,'sawtooth');setTimeout(()=>playTone(150,.25,'sawtooth'),120);}
+function sfxChop(){playTone(100,.1,'sawtooth');setTimeout(()=>playTone(80,.15,'sawtooth'),80);}
+function sfxHeal(){[523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,.15),i*90));}
+function sfxWin(){[523,659,784,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,.16,'triangle',.22),i*110));}
+
+let state={screen:0,stars:0,chopped:0,desertDone:false,polluteFound:0,polluteTotal:3,quizIndex:0,quizScore:0,rhetDone:false,healCount:0,healed:{}};
+const quizData=[
+ {q:'地球媽媽為甚麼會得「脫髮症」？',opts:['因為人們砍伐樹木、毀壞森林','因為頭髮沒有營養','因為雨水太多'],ans:0},
+ {q:'地球媽媽的「皮膚」是指甚麼？',opts:['雲層','土地','海洋'],ans:1},
+ {q:'以下哪項<i>不是</i>肺結核的病因？',opts:['工業煙塵','汽車廢氣','種植樹木'],ans:2},
+ {q:'作者把地球比作甚麼？',opts:['一位老爺爺','一位生病的媽媽','一個小朋友'],ans:1},
+ {q:'文章最後呼籲我們做甚麼？',opts:['離開地球','當地球的醫生，為她治病','不用理會'],ans:1}
+];
+
+function goScreen(n){
+  sfxClick();
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen'+n).classList.add('active');
+  state.screen=n;
+  document.getElementById('progressFill').style.width=Math.min(n/8*100,100)+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+  updateStars();
+  if(n===5)startQuiz();
+  if(n===8)showFinal();
+}
+function startGame(){initAudio();goScreen(1);}
+function updateStars(){
+  for(let i=1;i<=8;i++){const el=document.getElementById('stars'+i);if(el)el.textContent='⭐ '+state.stars;}
+}
+function addStar(n=1){state.stars+=n;updateStars();}
+
+function restartGame(){
+  state={screen:0,stars:0,chopped:0,desertDone:false,polluteFound:0,polluteTotal:3,quizIndex:0,quizScore:0,rhetDone:false,healCount:0,healed:{}};
+  ['stump1','stump2','stump3'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.display='';el.style.opacity='1';el.style.transform='';}});
+  const ch=document.getElementById('chopHint');if(ch){ch.textContent='👆 點擊斧頭看看';ch.style.background='#fff';ch.style.borderColor='#2c3e50';ch.style.color='#2c3e50';}
+  const b2=document.getElementById('nextBtn2');if(b2){b2.disabled=true;b2.style.opacity=.5;b2.style.cursor='not-allowed';}
+  document.getElementById('cracks').style.display='none';
+  document.getElementById('deadPlant').style.display='none';
+  document.getElementById('desertContent').style.display='flex';
+  state.desertDone=false;
+  const b3=document.getElementById('nextBtn3');if(b3){b3.disabled=true;b3.style.opacity=.5;}
+  document.querySelectorAll('.pollute-item').forEach(el=>{el.style.background='#fff';el.style.borderColor='#2c3e50';el.style.pointerEvents='auto';});
+  state.polluteFound=0;
+  document.getElementById('polluteResult').textContent='';
+  const b4=document.getElementById('nextBtn4');if(b4){b4.disabled=true;b4.style.opacity=.5;}
+  document.querySelectorAll('.rhet-opt').forEach(el=>{el.style.background='#fff';el.style.borderColor='#2c3e50';el.style.pointerEvents='auto';});
+  document.getElementById('rhetResult').textContent='';state.rhetDone=false;
+  const b6=document.getElementById('nextBtn6');if(b6){b6.disabled=true;b6.style.opacity=.5;}
+  state.healCount=0;state.healed={};
+  document.getElementById('healCount').textContent='0';document.getElementById('healProgress').style.width='0%';
+  document.getElementById('healFeedback').textContent='';
+  document.querySelectorAll('.tool-item').forEach(t=>{t.classList.remove('used');t.style.opacity=t.dataset.cure==='bad'?.6:'1';});
+  const b1=document.getElementById('bandage1');if(b1)b1.style.display='';
+  document.getElementById('desertPath').setAttribute('fill','#d4a574');
+  document.getElementById('desertPath2').setAttribute('fill','#c9a86c');
+  document.getElementById('earthBody').setAttribute('fill','url(#earthSick2)');
+  document.getElementById('smokeGroup').style.display='';
+  const face=document.getElementById('sickFace');
+  if(face)face.innerHTML=`<ellipse cx="100" cy="120" rx="8" ry="10" fill="#fff"/><ellipse cx="160" cy="120" rx="8" ry="10" fill="#fff"/><circle cx="100" cy="123" r="5" fill="#2c3e50"/><circle cx="160" cy="123" r="5" fill="#2c3e50"/><path d="M85,105 Q100,100 115,108" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M145,108 Q160,100 175,105" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M110,155 Q130,148 150,155" stroke="#2c3e50" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  // remove added trees/flowers
+  const svg=document.getElementById('earthHealSvg');
+  svg.querySelectorAll('.added-heal').forEach(n=>n.remove());
+  const b7=document.getElementById('nextBtn7');if(b7){b7.disabled=true;b7.style.opacity=.5;}
+  goScreen(0);
+}
+
+function chopTree(id){
+  const el=document.getElementById(id);
+  if(!el||el.style.display==='none')return;
+  sfxChop();
+  el.style.transition='transform .4s,opacity .4s';
+  el.style.transform='scale(0) rotate(20deg)';el.style.opacity='0';
+  setTimeout(()=>{el.style.display='none';},400);
+  state.chopped++;
+  if(state.chopped>=3){
+    const h=document.getElementById('chopHint');
+    h.textContent='😢 森林不見了！地球媽媽變禿了...';h.style.background='#ffe4e1';h.style.borderColor='#c0392b';h.style.color='#c0392b';
+    setTimeout(()=>{const b=document.getElementById('nextBtn2');b.disabled=false;b.style.opacity='1';b.style.cursor='pointer';addStar(1);sfxCorrect();},500);
+  }
+}
+
+function makeDesert(){
+  if(state.desertDone)return;
+  sfxChop();
+  document.getElementById('desertContent').style.display='none';
+  document.getElementById('cracks').style.display='block';
+  document.getElementById('deadPlant').style.display='block';
+  state.desertDone=true;
+  setTimeout(()=>{const b=document.getElementById('nextBtn3');b.disabled=false;b.style.opacity='1';b.style.cursor='pointer';addStar(1);sfxCorrect();},600);
+}
+
+function checkPollute(el){
+  if(el.style.pointerEvents==='none')return;
+  const bad=el.dataset.answer==='yes';
+  el.style.pointerEvents='none';
+  if(bad){
+    el.style.background='#d4edda';el.style.borderColor='#28a745';sfxCorrect();state.polluteFound++;
+    const label=el.querySelector('div');if(label)label.textContent='✅ '+label.textContent;
+  }else{
+    el.style.background='#f8d7da';el.style.borderColor='#dc3545';sfxWrong();
+    const label=el.querySelector('div');if(label)label.textContent='❌ 這是好事！';
+  }
+  if(state.polluteFound>=state.polluteTotal){
+    document.getElementById('polluteResult').innerHTML='<span style="color:#28a745;">🎉 太棒了！你找出了所有污染源！</span>';
+    addStar(1);
+    setTimeout(()=>{const b=document.getElementById('nextBtn4');b.disabled=false;b.style.opacity='1';b.style.cursor='pointer';},600);
+  }else{
+    document.getElementById('polluteResult').innerHTML='<span style="color:#d4a017;">繼續找污染源 ('+state.polluteFound+'/'+state.polluteTotal+')</span>';
+  }
+}
+
+function startQuiz(){state.quizIndex=0;state.quizScore=0;renderQuiz();}
+function renderQuiz(){
+  const q=quizData[state.quizIndex];
+  document.getElementById('quizContainer').innerHTML=
+    '<div style="margin-bottom:10px;"><div style="font-size:14px;color:#888;">第 '+(state.quizIndex+1)+' / '+quizData.length+' 題</div>'+
+    '<div style="background:#f0f8ff;border-left:6px solid #4a90d9;padding:10px 14px;border-radius:0 12px 12px 0;margin-top:4px;font-size:18px;font-weight:700;">'+q.q+'</div></div>'+
+    '<div id="quizOpts">'+q.opts.map((o,i)=>'<button class="option-btn" onclick="answerQuiz('+i+',this)">'+String.fromCharCode(65+i)+'. '+o.replace(/<[^>]+>/g,'')+'</button>').join('')+'</div>';
+  document.getElementById('quizFeedback').style.display='none';
+  document.getElementById('quizNext').style.display='none';
+}
+function answerQuiz(i,btn){
+  const q=quizData[state.quizIndex];
+  document.querySelectorAll('#quizOpts .option-btn').forEach(b=>b.disabled=true);
+  if(i===q.ans){
+    btn.classList.add('correct');btn.innerHTML+=' ✅';sfxCorrect();state.quizScore++;addStar(1);
+    document.getElementById('quizFeedback').style.display='block';document.getElementById('quizFeedback').style.background='#d4edda';document.getElementById('quizFeedback').style.color='#155724';
+    document.getElementById('quizFeedback').textContent='🎉 答對了！';
+  }else{
+    btn.classList.add('wrong');btn.innerHTML+=' ❌';
+    const btns=document.querySelectorAll('#quizOpts .option-btn');btns[q.ans].classList.add('correct');btns[q.ans].innerHTML+=' ✅';
+    sfxWrong();
+    document.getElementById('quizFeedback').style.display='block';document.getElementById('quizFeedback').style.background='#f8d7da';document.getElementById('quizFeedback').style.color='#721c24';
+    document.getElementById('quizFeedback').textContent='😅 答錯了，正確答案已標出。';
+  }
+  document.getElementById('quizNext').style.display='inline-flex';
+  document.getElementById('quizNext').textContent=state.quizIndex===quizData.length-1?'完成問答 🎉':'下一題 ➡️';
+}
+function nextQuiz(){sfxClick();state.quizIndex++;if(state.quizIndex>=quizData.length){goScreen(6);return;}renderQuiz();}
+
+function checkRhet(el,ans){
+  document.querySelectorAll('.rhet-opt').forEach(o=>o.style.pointerEvents='none');
+  if(ans==='A'){
+    el.style.background='#d4edda';el.style.borderColor='#28a745';
+    document.getElementById('rhetResult').innerHTML='<span style="color:#28a745;">✅ 答對了！把地球當「媽媽」是擬人和比喻。</span>';
+    sfxCorrect();addStar(1);state.rhetDone=true;
+  }else{
+    el.style.background='#f8d7da';el.style.borderColor='#dc3545';
+    document.querySelectorAll('.rhet-opt')[0].style.background='#d4edda';document.querySelectorAll('.rhet-opt')[0].style.borderColor='#28a745';
+    document.getElementById('rhetResult').innerHTML='<span style="color:#c0392b;">❌ 正確答案是 A。</span>';
+    sfxWrong();state.rhetDone=true;
+  }
+  setTimeout(()=>{const b=document.getElementById('nextBtn6');b.disabled=false;b.style.opacity='1';b.style.cursor='pointer';},700);
+}
+
+// 拖放
+let dragging=null;
+function toolDragStart(e,el){dragging=el;e.dataTransfer.setData('text/plain',el.dataset.cure);e.dataTransfer.effectAllowed='move';}
+function useTool(el,cure){
+  if(el.classList.contains('used'))return;
+  // 點擊直接套用（手機友好）
+  applyCure(el,cure);
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const earth=document.getElementById('earthPatient');if(!earth)return;
+  earth.addEventListener('dragover',e=>{e.preventDefault();});
+  earth.addEventListener('drop',e=>{e.preventDefault();if(dragging){applyCure(dragging,dragging.dataset.cure);dragging=null;}});
+});
+function applyCure(el,cure){
+  if(state.healed[cure])return;
+  if(cure==='bad'){sfxWrong();document.getElementById('healFeedback').innerHTML='<span style="color:#c0392b;">❌ 這會讓地球媽媽更不舒服！試試其他道具。</span>';earthPatient();return;}
+  if(el.classList.contains('used'))return;
+  sfxHeal();
+  state.healCount++;state.healed[cure]=true;
+  el.classList.add('used');
+  document.getElementById('healCount').textContent=state.healCount;
+  document.getElementById('healProgress').style.width=(state.healCount/3*100)+'%';
+  const svg=document.getElementById('earthHealSvg');
+  if(cure==='hair'){
+    document.getElementById('healFeedback').innerHTML='<span style="color:#28a745;">🌲 樹木長回來了！秀髮重生！</span>';
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','sway added-heal');g.innerHTML='<rect x="70" y="92" width="7" height="24" fill="#8b5a2b"/><circle cx="73" cy="85" r="17" fill="#4fb63a"/><circle cx="65" cy="92" r="11" fill="#7ed957"/>';svg.appendChild(g);
+    const g2=document.createElementNS('http://www.w3.org/2000/svg','g');g2.setAttribute('class','sway added-heal');g2.style.animationDelay='.3s';g2.innerHTML='<rect x="165" y="78" width="7" height="22" fill="#8b5a2b"/><circle cx="168" cy="72" r="15" fill="#5cb85c"/>';svg.appendChild(g2);
+  }else if(cure==='skin'){
+    document.getElementById('healFeedback').innerHTML='<span style="color:#28a745;">💧 土地變回肥沃的綠地了！</span>';
+    document.getElementById('desertPath').setAttribute('fill','#5cb85c');document.getElementById('desertPath2').setAttribute('fill','#7ed957');
+    const f=document.createElementNS('http://www.w3.org/2000/svg','text');f.setAttribute('x','130');f.setAttribute('y','112');f.setAttribute('font-size','18');f.setAttribute('class','added-heal');f.textContent='🌸';svg.appendChild(f);
+  }else if(cure==='lung'){
+    document.getElementById('healFeedback').innerHTML='<span style="color:#28a745;">🌬️ 空氣變清新了！</span>';
+    document.getElementById('smokeGroup').style.display='none';
+    document.getElementById('earthBody').setAttribute('fill','#6ab0e0');
+  }
+  addStar(1);
+  if(state.healCount>=3)setTimeout(finalHeal,1000);
+}
+function earthPatient(){const e=document.getElementById('earthPatient');e.classList.add('shake');setTimeout(()=>e.classList.remove('shake'),600);}
+function finalHeal(){
+  sfxWin();
+  document.getElementById('healFeedback').innerHTML='<span style="color:#28a745;font-size:20px;">🎉 地球媽媽痊癒了！她笑了！</span>';
+  const b1=document.getElementById('bandage1');if(b1)b1.style.display='none';
+  document.getElementById('earthBody').setAttribute('fill','url(#earthHealthy)');
+  const face=document.getElementById('sickFace');
+  face.innerHTML=`<path d="M88,115 Q100,105 112,115" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M148,115 Q160,105 172,115" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M105,145 Q130,165 155,145" stroke="#2c3e50" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="80" cy="138" rx="9" ry="5" fill="#ff8fa3" opacity=".6"/><ellipse cx="180" cy="138" rx="9" ry="5" fill="#ff8fa3" opacity=".6"/>`;
+  const svg=document.getElementById('earthHealSvg');
+  ['✨','⭐','💚'].forEach((em,i)=>{
+    const s=document.createElementNS('http://www.w3.org/2000/svg','text');
+    s.setAttribute('x',30+Math.random()*200);s.setAttribute('y',30+Math.random()*180);s.setAttribute('font-size','22');s.setAttribute('class','added-heal');s.textContent=em;
+    s.style.animation='sparkle 1.5s infinite';s.style.animationDelay=(i*.3)+'s';
+    svg.appendChild(s);
+  });
+  setTimeout(()=>{const b=document.getElementById('nextBtn7');b.disabled=false;b.style.opacity='1';b.style.cursor='pointer';},800);
+}
+function showFinal(){
+  sfxWin();
+  let msg='';
+  if(state.stars>=12)msg='🏆 超級小醫生！你完全學會了這課！';
+  else if(state.stars>=8)msg='🥇 很棒！你對課文有很好的理解！';
+  else if(state.stars>=5)msg='👍 不錯！再玩一次會更棒！';
+  else msg='💪 再玩一次，挑戰更多星星！';
+  document.getElementById('finalScore').innerHTML='你獲得了 ⭐ <b>'+state.stars+'</b> 顆星！<br><span style="font-size:17px;color:#2c3e50;font-weight:600;">'+msg+'</span>';
+}
+</script>
+</body>
+</html>

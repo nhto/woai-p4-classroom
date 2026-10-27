@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
+<title>畫楊桃 · 情景互動學習遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --brand:#FF8C42;        /* 橙 */
+    --brand2:#4ECDC4;       /* 青綠 */
+    --brand3:#FFE66D;       /* 黃 */
+    --brand4:#FF6B9D;       /* 粉 */
+    --bg-cream:#FFF8E7;     /* 奶油底 */
+    --ink:#2C3E50;
+    --paper:#FFFFFF;
+  }
+  *{ -webkit-tap-highlight-color: transparent; }
+  html,body{
+    font-family:'PingFang HK','PingFang SC','Microsoft JhengHei','Noto Sans TC',sans-serif;
+    background: linear-gradient(135deg, #FFF8E7 0%, #FFEFD5 50%, #E0F7F4 100%);
+    color: var(--ink);
+    overflow-x:hidden;
+  }
+  /* 大字體教學觀看 */
+  .text-huge{ font-size: clamp(28px, 6vw, 52px); line-height:1.2; }
+  .text-big{ font-size: clamp(20px, 4vw, 32px); line-height:1.4; }
+  .text-norm{ font-size: clamp(17px, 3vw, 22px); line-height:1.7; }
+  .text-small{ font-size: clamp(14px, 2.2vw, 17px); line-height:1.6; }
+
+  /* 浮動裝飾 */
+  @keyframes floaty {
+    0%,100%{ transform: translateY(0) rotate(0deg); }
+    50%{ transform: translateY(-15px) rotate(5deg); }
+  }
+  @keyframes pop {
+    0%{ transform: scale(0.6); opacity:0; }
+    60%{ transform: scale(1.1); opacity:1; }
+    100%{ transform: scale(1); opacity:1; }
+  }
+  @keyframes shake {
+    0%,100%{ transform: translateX(0); }
+    20%,60%{ transform: translateX(-8px); }
+    40%,80%{ transform: translateX(8px); }
+  }
+  @keyframes bounce-in {
+    0%{ transform: scale(0) rotate(-180deg); opacity:0; }
+    70%{ transform: scale(1.15) rotate(5deg); opacity:1; }
+    100%{ transform: scale(1) rotate(0); }
+  }
+  @keyframes wiggle {
+    0%,100%{ transform: rotate(-3deg); }
+    50%{ transform: rotate(3deg); }
+  }
+  @keyframes sparkle {
+    0%,100%{ opacity:0.3; transform: scale(0.8); }
+    50%{ opacity:1; transform: scale(1.2); }
+  }
+  @keyframes slide-up {
+    from{ transform: translateY(40px); opacity:.92; }
+    to{ transform: translateY(0); opacity:1; }
+  }
+  .floaty{ animation: floaty 4s ease-in-out infinite; }
+  .pop-in{ animation: pop 0.5s cubic-bezier(.2,.8,.2,1) forwards; }
+  .bounce-in{ animation: bounce-in 0.6s cubic-bezier(.2,.8,.2,1) forwards; }
+  .wiggle{ animation: wiggle 1s ease-in-out infinite; }
+  .sparkle{ animation: sparkle 1.5s ease-in-out infinite; }
+  .slide-up{ animation: slide-up 0.6s cubic-bezier(.2,.8,.2,1) both; }
+
+  /* 場景 */
+  .scene{ display:none; min-height:100vh; padding: 20px 16px 80px; }
+  .scene.active{ display:block; }
+
+  /* 卡片 */
+  .card{
+    background: var(--paper);
+    border-radius: 28px;
+    box-shadow: 0 8px 30px rgba(255,140,66,0.15), 0 2px 8px rgba(0,0,0,0.05);
+    border: 3px solid rgba(255,140,66,0.2);
+  }
+  .btn-primary{
+    background: linear-gradient(135deg, #FF8C42, #FF6B35);
+    color:#fff;
+    border-radius: 50px;
+    font-weight:700;
+    box-shadow: 0 6px 0 #D65A1F, 0 8px 20px rgba(255,107,53,0.3);
+    transition: all .15s;
+    border: none;
+    cursor:pointer;
+  }
+  .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 8px 0 #D65A1F, 0 12px 24px rgba(255,107,53,0.4); }
+  .btn-primary:active{ transform: translateY(3px); box-shadow: 0 2px 0 #D65A1F, 0 4px 8px rgba(255,107,53,0.3); }
+
+  .btn-secondary{
+    background: linear-gradient(135deg, #4ECDC4, #3DB8AF);
+    color:#fff;
+    border-radius: 50px;
+    font-weight:700;
+    box-shadow: 0 6px 0 #2A9A92, 0 8px 20px rgba(78,205,196,0.3);
+    transition: all .15s;
+    border: none;
+    cursor:pointer;
+  }
+  .btn-secondary:hover{ transform: translateY(-2px); box-shadow: 0 8px 0 #2A9A92, 0 12px 24px rgba(78,205,196,0.4); }
+  .btn-secondary:active{ transform: translateY(3px); box-shadow: 0 2px 0 #2A9A92, 0 4px 8px rgba(78,205,196,0.3); }
+
+  /* 選項按鈕 */
+  .choice-btn{
+    background: #fff;
+    border: 4px solid #E5E7EB;
+    border-radius: 20px;
+    transition: all .2s;
+    cursor:pointer;
+    text-align:left;
+    width:100%;
+  }
+  .choice-btn:hover{ border-color: var(--brand2); transform: translateY(-3px); box-shadow:0 8px 20px rgba(78,205,196,0.2); }
+  .choice-btn.correct{
+    border-color:#4ADE80; background:#ECFDF5;
+    animation: pop 0.4s;
+  }
+  .choice-btn.wrong{
+    border-color:#F87171; background:#FEF2F2;
+    animation: shake 0.5s;
+  }
+
+  /* 對話泡泡 */
+  .bubble{
+    background:#fff;
+    border-radius: 24px;
+    padding: 18px 24px;
+    position:relative;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    border:3px solid;
+  }
+  .bubble::after{
+    content:'';
+    position:absolute;
+    bottom:-16px; left: 40px;
+    border:12px solid transparent;
+  }
+  .bubble.student{ border-color:#FFE66D; }
+  .bubble.student::after{ border-top-color:#FFE66D; }
+  .bubble.teacher{ border-color:#4ECDC4; }
+  .bubble.teacher::after{ border-top-color:#4ECDC4; left:auto; right:40px; }
+  .bubble.laugh{ border-color:#FF6B9D; }
+  .bubble.laugh::after{ border-top-color:#FF6B9D; }
+
+  /* 進度條 */
+  .progress-dot{
+    width:14px; height:14px; border-radius:50%;
+    background:#E5E7EB; transition:all .3s;
+    display:inline-block; margin: 0 4px;
+  }
+  .progress-dot.done{ background: var(--brand); transform: scale(1.2); }
+  .progress-dot.active{ background: var(--brand2); transform: scale(1.4); box-shadow:0 0 0 4px rgba(78,205,196,0.3); }
+
+  /* 楊桃 SVG 互動 */
+  .starfruit-hint{
+    background: linear-gradient(135deg, #FFF5E1, #FFE9C7);
+    border: 3px dashed var(--brand);
+    border-radius: 24px;
+  }
+
+  /* 概念圖節點 */
+  .concept-node{
+    background:#fff;
+    border-radius: 20px;
+    padding: 14px 20px;
+    font-weight:700;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    border: 3px solid;
+    text-align:center;
+  }
+  .concept-node.center{
+    background: linear-gradient(135deg, #FF8C42, #FF6B35);
+    color:#fff;
+    font-size: clamp(22px,4vw,34px);
+    border-color:#D65A1F;
+  }
+
+  /* 星星獎勵 */
+  .star-reward{
+    display:inline-block;
+    font-size: 48px;
+    filter: drop-shadow(0 4px 8px rgba(255,193,7,0.4));
+  }
+
+  /* 頂部導航 */
+  .top-bar{
+    position:sticky; top:0; z-index:50;
+    background: rgba(255,248,231,0.9);
+    backdrop-filter: blur(10px);
+    padding: 12px 16px;
+  }
+
+  /* 繪本頁紙質感 */
+  .paper-bg{
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(255,200,100,0.1) 0%, transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(78,205,196,0.1) 0%, transparent 40%);
+  }
+
+  /* 可拖動/可點擊楊桃角度 */
+  .angle-viewer{
+    perspective: 1000px;
+  }
+  .yangtao-3d{
+    transition: transform 0.8s cubic-bezier(.2,.8,.2,1);
+    transform-style: preserve-3d;
+  }
+
+  /* 笑聲動畫 */
+  @keyframes laugh-bounce {
+    0%,100%{ transform: translateY(0) rotate(0); }
+    25%{ transform: translateY(-8px) rotate(-5deg); }
+    75%{ transform: translateY(-4px) rotate(5deg); }
+  }
+  .laughing{ animation: laugh-bounce 0.4s ease-in-out infinite; }
+
+  /* 裝飾雲朵/星星 */
+  .deco{ position:absolute; pointer-events:none; }
+
+  /* 概念圖連接線 */
+  .concept-line{
+    position:relative;
+  }
+  .concept-line::before{
+    content:'';
+    position:absolute;
+    background: var(--brand);
+    z-index:-1;
+  }
+
+  /* 響應式 */
+  @media (max-width: 640px){
+    .scene{ padding: 12px 10px 100px; }
+    .card{ border-radius: 20px; }
+  }
+</style>
+</head>
+<body class="paper-bg">
+
+<!-- ==================== 場景 0：開始頁 ==================== -->
+<section id="scene-0" class="scene active">
+  <div class="max-w-4xl mx-auto pt-6 md:pt-12 text-center relative">
+    <!-- 裝飾 -->
+    <div class="deco floaty" style="top:20px; left:5%; font-size:40px;">⭐</div>
+    <div class="deco sparkle" style="top:60px; right:10%; font-size:32px; animation-delay:0.3s;">✨</div>
+    <div class="deco floaty" style="bottom:40px; left:8%; font-size:36px; animation-delay:0.8s;">🌟</div>
+    <div class="deco sparkle" style="bottom:80px; right:5%; font-size:28px; animation-delay:1.2s;">✨</div>
+
+    <div class="inline-block bg-white/70 px-4 py-1 rounded-full text-small text-orange-600 font-bold mb-4">📚 小學語文情景互動課堂</div>
+    <h1 class="text-huge font-black text-orange-600 mb-3" style="text-shadow: 3px 3px 0 #FFE66D;">畫 楊 桃</h1>
+    <p class="text-big font-bold text-teal-700 mb-2">作者：岑桑</p>
+    <p class="text-norm text-gray-600 mb-6">和同學們一起走進課堂，看看同一個楊桃，為甚麼有人畫成了五角星？</p>
+
+    <div class="card p-4 md:p-6 mb-8 inline-block max-w-md">
+      <img id="hero-img" src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/2bfb8f2_qwen_1792379992582201362_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379992582201362_1.png%22"
+           alt="楊桃" class="w-56 md:w-72 mx-auto rounded-2xl floaty" style="animation-duration:3s;">
+      <p class="text-small text-gray-500 mt-3">👆 點擊楊桃，和它打個招呼吧！</p>
+    </div>
+
+    <div class="space-y-3">
+      <button onclick="startGame()" class="btn-primary text-big px-10 py-4 md:px-14 md:py-5">
+        🎮 開始遊戲
+      </button>
+      <div class="text-small text-gray-500 mt-2">建議開啟聲音，體驗更佳 🔊</div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 場景 1：課堂開始 ==================== -->
+<section id="scene-1" class="scene">
+  <div class="top-bar">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="text-small font-bold text-orange-600">第一幕</div>
+      <div>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot active"></span>
+        <span class="progress-dot"></span>
+        <span class="progress-dot"></span>
+        <span class="progress-dot"></span>
+        <span class="progress-dot"></span>
+      </div>
+      <div class="text-small text-gray-500" id="star-count">⭐ 0</div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto pt-4">
+    <div class="text-center mb-4">
+      <h2 class="text-big font-black text-orange-600">🏫 上課啦！畫楊桃</h2>
+    </div>
+
+    <div class="card p-5 md:p-8 mb-5 slide-up">
+      <div class="grid md:grid-cols-2 gap-5 items-center">
+        <div>
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/63a1600_qwen_1792379993503752080_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379993503752080_1.png%22"
+               class="w-full rounded-2xl shadow-md" alt="課堂">
+        </div>
+        <div class="space-y-4">
+          <div class="bubble teacher">
+            <div class="text-small text-teal-600 font-bold mb-1">👨‍🏫 老師</div>
+            <p class="text-norm">「同學們，今天我們來畫楊桃。講桌上有兩個楊桃，大家認真觀察，把它畫下來吧！」</p>
+          </div>
+          <p class="text-norm bg-orange-50 p-4 rounded-2xl">
+            「我」的座位在 <b class="text-orange-600">前排靠邊</b> 的地方。講桌上的楊桃，一端正對着我……
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 互動1：看看我看到的是甚麼 -->
+    <div class="card p-5 md:p-8 mb-5 slide-up" style="animation-delay:.2s">
+      <h3 class="text-big font-bold text-center mb-4 text-teal-700">🔍 互動小任務：「我」看到了甚麼？</h3>
+      <p class="text-norm text-center mb-5 text-gray-600">點擊下圖，從「我」的座位角度看楊桃！</p>
+
+      <div class="flex flex-col md:flex-row items-center justify-center gap-6">
+        <div class="text-center">
+          <p class="text-small font-bold text-gray-600 mb-2">👀 平常看到的楊桃（側面）</p>
+          <div class="angle-viewer">
+            <img id="yangtao-side" src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/2bfb8f2_qwen_1792379992582201362_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379992582201362_1.png%22"
+                 class="w-40 h-40 md:w-52 md:h-52 object-contain cursor-pointer rounded-2xl bg-yellow-50 p-2 border-4 border-yellow-200 hover:border-orange-400 transition"
+                 onclick="showFrontView()" alt="側面楊桃">
+          </div>
+        </div>
+
+        <div class="text-5xl">➡️</div>
+
+        <div class="text-center">
+          <p class="text-small font-bold text-gray-600 mb-2">⭐ 「我」的角度（正面）</p>
+          <div id="front-view-container" class="w-40 h-40 md:w-52 md:h-52 rounded-2xl bg-yellow-50 p-2 border-4 border-dashed border-gray-300 flex items-center justify-center cursor-pointer" onclick="showFrontView()">
+            <span id="front-placeholder" class="text-small text-gray-400">點擊揭示<br>👆</span>
+            <img id="yangtao-front" src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/5eb641b_qwen_1792379993290537550_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379993290537550_1.png%22"
+                 class="w-full h-full object-contain rounded-xl hidden" alt="正面楊桃像五角星">
+          </div>
+        </div>
+      </div>
+
+      <div id="front-reveal-text" class="hidden mt-5 p-4 bg-yellow-100 rounded-2xl text-center slide-up">
+        <p class="text-big font-bold text-orange-600 mb-2">哇！原來從這個角度看…</p>
+        <p class="text-norm">楊桃根本不像平時看到的樣子，而是像<b class="text-red-500">五個角的甚麼東西</b>——就像一顆五角星！⭐</p>
+      </div>
+
+      <div id="draw-btn-wrap" class="hidden mt-6 text-center slide-up">
+        <button onclick="finishScene1()" class="btn-primary text-big px-8 py-4">✏️ 我認認真真地畫，繼續</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 場景 2：同學嘲笑 ==================== -->
+<section id="scene-2" class="scene">
+  <div class="top-bar">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="text-small font-bold text-orange-600">第二幕</div>
+      <div>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot active"></span>
+        <span class="progress-dot"></span>
+        <span class="progress-dot"></span>
+        <span class="progress-dot"></span>
+      </div>
+      <div class="text-small text-gray-500" id="star-count-2">⭐ 0</div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto pt-4">
+    <div class="text-center mb-4">
+      <h2 class="text-big font-black text-pink-600">😆 同學們笑了！</h2>
+    </div>
+
+    <div class="card p-5 md:p-8 mb-5 slide-up bg-gradient-to-br from-pink-50 to-yellow-50">
+      <p class="text-norm mb-4 text-center">「我」把畫交出去，同學們看到了……</p>
+
+      <div class="flex justify-center mb-4">
+        <div class="relative inline-block">
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/5eb641b_qwen_1792379993290537550_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379993290537550_1.png%22"
+               class="w-40 h-40 object-contain bg-white rounded-2xl border-4 border-pink-200 p-2">
+          <div class="absolute -top-3 -right-3 bg-pink-500 text-white text-small px-3 py-1 rounded-full font-bold">我的畫</div>
+        </div>
+      </div>
+
+      <!-- 對話 -->
+      <div class="space-y-3" id="laugh-dialogues">
+        <div class="bubble laugh hidden" id="ld1">
+          <div class="text-small text-pink-600 font-bold mb-1">😆 同學 A</div>
+          <p class="text-big font-bold">「楊桃是這個樣子的嗎？」</p>
+        </div>
+        <div class="bubble laugh hidden" id="ld2">
+          <div class="text-small text-pink-600 font-bold mb-1">🤣 同學 B</div>
+          <p class="text-big font-bold">「倒不如說是五角星吧！」</p>
+        </div>
+        <div class="bubble laugh hidden text-center py-6" id="ld3">
+          <p class="text-huge font-black text-pink-500">哈哈哈！嘻嘻嘻！🤣</p>
+        </div>
+      </div>
+
+      <div id="next2-wrap" class="hidden text-center mt-6">
+        <button onclick="goScene(3)" class="btn-secondary text-big px-8 py-4">👉 看看老師怎麼做</button>
+      </div>
+
+      <div id="play-laugh-btn" class="text-center mt-4">
+        <button onclick="playDialogues()" class="btn-secondary text-norm px-6 py-3">▶️ 點擊播放同學的反應</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 場景 3：老師教導 ==================== -->
+<section id="scene-3" class="scene">
+  <div class="top-bar">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="text-small font-bold text-orange-600">第三幕</div>
+      <div>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot active"></span>
+        <span class="progress-dot"></span>
+        <span class="progress-dot"></span>
+      </div>
+      <div class="text-small text-gray-500" id="star-count-3">⭐ 0</div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto pt-4">
+    <div class="text-center mb-4">
+      <h2 class="text-big font-black text-teal-700">👨‍🏫 老師的教導</h2>
+    </div>
+
+    <div class="card p-5 md:p-8 mb-5 slide-up">
+      <div class="grid md:grid-cols-2 gap-5 items-start">
+        <div>
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/323ab3f_qwen_1792379993754279348_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379993754279348_1.png%22"
+               class="w-full rounded-2xl shadow-md" alt="老師">
+        </div>
+        <div class="space-y-3">
+          <p class="text-norm">老師看了看這幅畫，走到「我」的座位坐下，<b class="text-teal-600">審視</b>了一下講桌上的楊桃……</p>
+          <p class="text-norm">然後回到講台，舉起畫問大家：</p>
+          <div class="bubble teacher">
+            <div class="text-small text-teal-600 font-bold mb-1">👨‍🏫 老師</div>
+            <p class="text-norm">「這幅畫畫得像不像？」</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 互動問答 1 -->
+    <div class="card p-5 md:p-8 mb-5 bg-yellow-50 slide-up" style="animation-delay:.2s">
+      <h3 class="text-big font-bold text-center mb-3">🗣️ 同學們回答</h3>
+      <p class="text-norm text-center mb-4 text-gray-600">請你想一想，同學們會怎樣回答老師？</p>
+      <div class="grid md:grid-cols-2 gap-3" id="quiz1">
+        <button class="choice-btn text-norm p-4" onclick="answerQuiz1(this,false)">
+          <b>A.</b> 「很像！畫得很好！」
+        </button>
+        <button class="choice-btn text-norm p-4" onclick="answerQuiz1(this,true)">
+          <b>B.</b> 「不像！像五角星！」
+        </button>
+      </div>
+      <div id="quiz1-feedback" class="hidden mt-4 p-4 rounded-2xl text-center text-norm"></div>
+    </div>
+
+    <!-- 老師讓同學坐到座位上 -->
+    <div id="scene3-part2" class="hidden card p-5 md:p-8 mb-5 slide-up">
+      <p class="text-norm mb-4">老師的神情變得<b class="text-red-500">嚴肅</b>了。他讓同學們<b class="text-teal-600">輪流坐到「我」的座位上</b>看一看……</p>
+
+      <div class="starfruit-hint p-5 md:p-8 text-center mb-4">
+        <p class="text-big font-bold text-orange-700 mb-3">🪑 輪流坐座位看一看</p>
+        <p class="text-norm text-gray-700 mb-4">點擊讓每一位同學坐到「我」的位置，看看楊桃！</p>
+
+        <div class="flex justify-center items-center gap-4 flex-wrap mb-4">
+          <button id="seat-btn-1" onclick="sitDown(1)" class="btn-secondary text-norm px-5 py-3">同學 1 坐上去 👦</button>
+          <button id="seat-btn-2" onclick="sitDown(2)" class="btn-secondary text-norm px-5 py-3 opacity-40" disabled>同學 2 坐上去 👧</button>
+          <button id="seat-btn-3" onclick="sitDown(3)" class="btn-secondary text-norm px-5 py-3 opacity-40" disabled>同學 3 坐上去 👦</button>
+        </div>
+
+        <div id="seat-view" class="flex justify-center items-center gap-4 min-h-[180px]">
+          <div class="text-center">
+            <img id="seat-img" src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/2bfb8f2_qwen_1792379992582201362_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379992582201362_1.png%22"
+                 class="w-32 h-32 md:w-40 md:h-40 object-contain bg-white rounded-2xl border-4 border-orange-300 p-2 transition-transform duration-700">
+            <p id="seat-text" class="text-small text-gray-600 mt-2">（還沒坐過去）</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 老師總結 -->
+      <div id="teacher-summary" class="hidden slide-up">
+        <div class="bubble teacher mb-3">
+          <div class="text-small text-teal-600 font-bold mb-1">👨‍🏫 老師和顏悅色地說</div>
+          <p class="text-norm">「提起楊桃，大家都很熟悉。但是，<b class="text-orange-600">看的角度不同，楊桃的樣子也就不一樣</b>，有時候看起來真像個五角星。」</p>
+        </div>
+        <div class="bubble teacher">
+          <div class="text-small text-teal-600 font-bold mb-1">👨‍🏫 老師</div>
+          <p class="text-norm">「因此，當我們看見別人把楊桃畫成五角星的時候，<b class="text-pink-600">不要忙着發笑</b>，而要想想人家是從甚麼角度看的，才能知道真實的情況。」</p>
+        </div>
+
+        <div class="text-center mt-6">
+          <button onclick="goScene(4)" class="btn-primary text-big px-8 py-4">💡 我明白了，去做小測驗！</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 場景 4：小測驗 ==================== -->
+<section id="scene-4" class="scene">
+  <div class="top-bar">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="text-small font-bold text-orange-600">小測驗</div>
+      <div>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot active"></span>
+        <span class="progress-dot"></span>
+      </div>
+      <div class="text-small text-gray-500" id="quiz-stars">⭐ 0</div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto pt-4">
+    <div class="text-center mb-4">
+      <h2 class="text-big font-black text-purple-600">🧠 課文小測驗</h2>
+      <p class="text-norm text-gray-600">答對全部問題，贏得小星星！</p>
+    </div>
+
+    <div id="quiz-container" class="space-y-4">
+      <!-- Q1 -->
+      <div class="card p-5 md:p-6 slide-up" id="q1-card">
+        <p class="text-big font-bold mb-3">❓ 1. 「我」的座位在課室的甚麼位置？</p>
+        <div class="grid md:grid-cols-2 gap-3">
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q1')"><b>A.</b> 後排中間</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,true,'q1')"><b>B.</b> 前排靠邊</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q1')"><b>C.</b> 講台旁邊</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q1')"><b>D.</b> 窗邊最後一排</button>
+        </div>
+        <div class="quiz-fb hidden mt-3 p-3 rounded-xl text-norm"></div>
+      </div>
+
+      <!-- Q2 -->
+      <div class="card p-5 md:p-6 slide-up" id="q2-card" style="animation-delay:.1s">
+        <p class="text-big font-bold mb-3">❓ 2. 從「我」的座位看楊桃，楊桃像甚麼？</p>
+        <div class="grid md:grid-cols-2 gap-3">
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q2')"><b>A.</b> 像蘋果</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q2')"><b>B.</b> 像月亮</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,true,'q2')"><b>C.</b> 像五角星</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q2')"><b>D.</b> 像雞蛋</button>
+        </div>
+        <div class="quiz-fb hidden mt-3 p-3 rounded-xl text-norm"></div>
+      </div>
+
+      <!-- Q3 -->
+      <div class="card p-5 md:p-6 slide-up" id="q3-card" style="animation-delay:.2s">
+        <p class="text-big font-bold mb-3">❓ 3. 同學們看到「我」的畫時，為甚麼會笑？</p>
+        <div class="grid gap-3">
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q3')"><b>A.</b> 因為「我」的畫很漂亮</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,true,'q3')"><b>B.</b> 因為他們覺得楊桃不應該是五角星的樣子</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q3')"><b>C.</b> 因為老師讓大家笑</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q3')"><b>D.</b> 因為「我」畫錯了顏色</button>
+        </div>
+        <div class="quiz-fb hidden mt-3 p-3 rounded-xl text-norm"></div>
+      </div>
+
+      <!-- Q4 -->
+      <div class="card p-5 md:p-6 slide-up" id="q4-card" style="animation-delay:.3s">
+        <p class="text-big font-bold mb-3">❓ 4. 老師為甚麼讓同學們輪流坐到「我」的座位上？</p>
+        <div class="grid gap-3">
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q4')"><b>A.</b> 懲罰嘲笑別人的同學</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q4')"><b>B.</b> 讓他們換個好位置看黑板</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,true,'q4')"><b>C.</b> 讓他們親身體會從不同角度看楊桃的樣子</button>
+          <button class="choice-btn text-norm p-4" onclick="answerQ(this,false,'q4')"><b>D.</b> 讓他們幫「我」重新畫</button>
+        </div>
+        <div class="quiz-fb hidden mt-3 p-3 rounded-xl text-norm"></div>
+      </div>
+
+      <!-- Q5 -->
+      <div class="card p-5 md:p-6 slide-up" id="q5-card" style="animation-delay:.4s">
+        <p class="text-big font-bold mb-3">❓ 5. 這篇課文告訴我們最重要的道理是甚麼？（可選多項）</p>
+        <div class="grid gap-3" id="q5-options">
+          <button class="choice-btn text-norm p-4" data-correct="true" onclick="toggleMulti(this,'q5')"><b>A.</b> 看問題要從不同的角度去看</button>
+          <button class="choice-btn text-norm p-4" data-correct="true" onclick="toggleMulti(this,'q5')"><b>B.</b> 不要忙着嘲笑別人，要先了解情況</button>
+          <button class="choice-btn text-norm p-4" data-correct="false" onclick="toggleMulti(this,'q5')"><b>C.</b> 楊桃畫成五角星是不對的</button>
+          <button class="choice-btn text-norm p-4" data-correct="true" onclick="toggleMulti(this,'q5')"><b>D.</b> 要實事求是，尊重事實</button>
+        </div>
+        <button id="q5-submit" onclick="submitQ5()" class="btn-primary text-norm px-6 py-3 mt-3">✓ 提交答案</button>
+        <div class="quiz-fb hidden mt-3 p-3 rounded-xl text-norm"></div>
+      </div>
+    </div>
+
+    <div id="quiz-done" class="hidden card p-6 md:p-8 text-center mt-5 bg-gradient-to-br from-yellow-50 to-orange-50 slide-up">
+      <p class="text-huge font-black text-orange-600 mb-3">🎉 測驗完成！</p>
+      <div id="quiz-result" class="text-big font-bold mb-4"></div>
+      <div id="quiz-stars-display" class="text-5xl mb-4">⭐⭐⭐⭐⭐</div>
+      <button onclick="goScene(5)" class="btn-primary text-big px-8 py-4">🗺️ 查看全文概念圖</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 場景 5：概念圖 & 結束 ==================== -->
+<section id="scene-5" class="scene">
+  <div class="top-bar">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="text-small font-bold text-orange-600">概念圖</div>
+      <div>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot done"></span>
+        <span class="progress-dot active"></span>
+      </div>
+      <div class="text-small text-gray-500" id="final-stars">⭐ 0</div>
+    </div>
+  </div>
+
+  <div class="max-w-5xl mx-auto pt-4">
+    <div class="text-center mb-5">
+      <h2 class="text-huge font-black text-orange-600 mb-2">🗺️ 《畫楊桃》概念圖</h2>
+      <p class="text-norm text-gray-600">一圖看懂整個故事和道理</p>
+    </div>
+
+    <!-- 概念圖 -->
+    <div class="card p-4 md:p-8 bg-gradient-to-br from-blue-50 via-yellow-50 to-pink-50 overflow-x-auto">
+      <div class="min-w-[320px]">
+        <!-- 中心主題 -->
+        <div class="flex justify-center mb-6 md:mb-10">
+          <div class="concept-node center px-8 py-5 md:px-12 md:py-6">
+            🎨《畫楊桃》<br><span class="text-base md:text-lg font-normal">岑桑</span>
+          </div>
+        </div>
+
+        <!-- 四大分支 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+
+          <!-- 分支1：故事起因 -->
+          <div class="space-y-2">
+            <div class="concept-node" style="border-color:#FF8C42; background:#FFF3E6;">
+              📖 <b>故事起因</b>
+            </div>
+            <div class="ml-4 md:ml-6 space-y-2 border-l-4 border-orange-200 pl-4">
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                👨‍🏫 老師在講桌<b>擺了兩個楊桃</b>，讓大家畫
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                🪑 「我」坐在<b>前排靠邊</b>，楊桃正對着我
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                👀 從我的角度看，楊桃像<b class="text-orange-600">五角星</b>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                ✏️ 我<b class="text-orange-600">認認真真地看，老老實實地畫</b>
+              </div>
+            </div>
+          </div>
+
+          <!-- 分支2：故事發展 -->
+          <div class="space-y-2">
+            <div class="concept-node" style="border-color:#FF6B9D; background:#FFE9F1;">
+              😆 <b>故事發展（同學嘲笑）</b>
+            </div>
+            <div class="ml-4 md:ml-6 space-y-2 border-l-4 border-pink-200 pl-4">
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                🤣 同學們看到畫後<b class="text-pink-600">哈哈大笑</b>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                💬 「楊桃是這個樣子的嗎？」
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                💬 「倒不如說是五角星吧！」
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                😠 同學們<b>不理解</b>為甚麼會畫成五角星
+              </div>
+            </div>
+          </div>
+
+          <!-- 分支3：故事高潮 -->
+          <div class="space-y-2">
+            <div class="concept-node" style="border-color:#4ECDC4; background:#E0F7F4;">
+              👨‍🏫 <b>故事高潮（老師教導）</b>
+            </div>
+            <div class="ml-4 md:ml-6 space-y-2 border-l-4 border-teal-200 pl-4">
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                👀 老師坐到我的座位<b>親自審視</b>楊桃
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                🪑 讓同學們<b class="text-teal-600">輪流坐上來</b>觀看
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                😲 同學們發現：原來<b>真的像五角星</b>！
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                💬 老師<b class="text-teal-600">和顏悅色</b>地講出道理
+              </div>
+            </div>
+          </div>
+
+          <!-- 分支4：道理啟示 -->
+          <div class="space-y-2">
+            <div class="concept-node" style="border-color:#A78BFA; background:#EDE9FE;">
+              💡 <b>道理啟示</b>
+            </div>
+            <div class="ml-4 md:ml-6 space-y-2 border-l-4 border-purple-200 pl-4">
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                🔄 <b class="text-purple-600">角度不同，所見不同</b><br><span class="text-base">看的角度不同，楊桃的樣子就不一樣</span>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                🤫 <b class="text-purple-600">不要急於嘲笑別人</b><br><span class="text-base">先想想人家是從甚麼角度看的</span>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                ✓ <b class="text-purple-600">實事求是</b><br><span class="text-base">認真觀察，老老實實地面對事實</span>
+              </div>
+              <div class="bg-white rounded-xl p-3 text-norm shadow-sm">
+                🌟 這是<b class="text-purple-600">一生受用</b>的道理
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部總結 -->
+        <div class="mt-6 md:mt-8 text-center">
+          <div class="inline-block bg-gradient-to-r from-orange-400 to-pink-400 text-white rounded-2xl px-6 py-4 md:px-10 md:py-5 shadow-lg">
+            <p class="text-big font-black mb-1">🌟 核心道理</p>
+            <p class="text-norm">同一個事物，從不同角度看會有不同的樣子。<br>我們要學會換位思考，實事求是，尊重他人的觀察。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 完成慶祝 -->
+    <div class="card p-6 md:p-8 mt-6 text-center bg-gradient-to-br from-yellow-100 to-orange-100 slide-up">
+      <p class="text-huge font-black text-orange-600 mb-3">🏆 恭喜完成！</p>
+      <p class="text-big mb-2">你已經學會《畫楊桃》的故事和道理！</p>
+      <div id="final-stars-display" class="text-6xl mb-4">⭐⭐⭐⭐⭐</div>
+      <p class="text-norm text-gray-700 mb-5">
+        小提示：在生活中，當我們和別人意見不同的時候，<br class="hidden md:block">
+        試試站在對方的角度看一看，也許會有新發現哦！🌈
+      </p>
+      <div class="flex justify-center gap-3 flex-wrap">
+        <button onclick="restartGame()" class="btn-secondary text-big px-6 py-3">🔄 重新玩一次</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+// ============ 音效系統（使用 Web Audio API 生成，無需外部文件） ============
+let audioCtx = null;
+function initAudio(){
+  if(!audioCtx){
+    try{
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }catch(e){ console.warn('Audio not supported'); }
+  }
+}
+function playTone(freq, duration, type='sine', vol=0.15, startOffset=0){
+  if(!audioCtx) return;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(vol, audioCtx.currentTime + startOffset);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(audioCtx.currentTime + startOffset);
+  osc.stop(audioCtx.currentTime + startOffset + duration);
+}
+function sfxClick(){
+  initAudio();
+  playTone(800, 0.08, 'square', 0.08);
+}
+function sfxCorrect(){
+  initAudio();
+  playTone(523, 0.12, 'sine', 0.15, 0);
+  playTone(659, 0.12, 'sine', 0.15, 0.1);
+  playTone(784, 0.2, 'sine', 0.15, 0.2);
+}
+function sfxWrong(){
+  initAudio();
+  playTone(200, 0.15, 'sawtooth', 0.1, 0);
+  playTone(150, 0.25, 'sawtooth', 0.1, 0.1);
+}
+function sfxReveal(){
+  initAudio();
+  playTone(400, 0.1, 'sine', 0.12, 0);
+  playTone(500, 0.1, 'sine', 0.12, 0.1);
+  playTone(600, 0.1, 'sine', 0.12, 0.2);
+  playTone(800, 0.2, 'sine', 0.12, 0.3);
+}
+function sfxLaugh(){
+  initAudio();
+  for(let i=0;i<6;i++){
+    playTone(500+i*30, 0.08, 'triangle', 0.08, i*0.12);
+  }
+}
+function sfxApplause(){
+  initAudio();
+  for(let i=0;i<12;i++){
+    playTone(600+Math.random()*400, 0.05, 'triangle', 0.05, i*0.08);
+  }
+  playTone(784, 0.3, 'sine', 0.15, 0.5);
+  playTone(988, 0.3, 'sine', 0.15, 0.7);
+  playTone(1175, 0.4, 'sine', 0.15, 0.9);
+}
+function sfxPageTurn(){
+  initAudio();
+  playTone(300, 0.08, 'sine', 0.1, 0);
+  playTone(500, 0.12, 'sine', 0.1, 0.05);
+}
+
+// 首次點擊喚醒音頻
+document.addEventListener('click', () => { initAudio(); }, { once: true });
+
+// ============ 遊戲狀態 ============
+let stars = 0;
+let quizScore = 0;
+const totalQ = 5;
+let multiAnswers = {};
+
+function addStar(){
+  stars++;
+  document.querySelectorAll('[id^="star-count"], #quiz-stars, #final-stars').forEach(el => {
+    el.textContent = '⭐ ' + stars;
+  });
+}
+
+function goScene(n){
+  sfxPageTurn();
+  document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById('scene-'+n);
+  if(target){
+    target.classList.add('active');
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function startGame(){
+  sfxClick();
+  goScene(1);
+}
+
+function showFrontView(){
+  sfxReveal();
+  const front = document.getElementById('yangtao-front');
+  const ph = document.getElementById('front-placeholder');
+  const container = document.getElementById('front-view-container');
+  front.classList.remove('hidden');
+  front.classList.add('bounce-in');
+  ph.classList.add('hidden');
+  container.classList.remove('border-dashed','border-gray-300');
+  container.classList.add('border-orange-400','bg-orange-50');
+  document.getElementById('front-reveal-text').classList.remove('hidden');
+  document.getElementById('draw-btn-wrap').classList.remove('hidden');
+}
+
+function finishScene1(){
+  sfxCorrect();
+  addStar();
+  goScene(2);
+}
+
+function playDialogues(){
+  sfxClick();
+  document.getElementById('play-laugh-btn').classList.add('hidden');
+  sfxLaugh();
+  setTimeout(()=>{
+    document.getElementById('ld1').classList.remove('hidden');
+    document.getElementById('ld1').classList.add('bounce-in');
+    sfxClick();
+  }, 300);
+  setTimeout(()=>{
+    document.getElementById('ld2').classList.remove('hidden');
+    document.getElementById('ld2').classList.add('bounce-in');
+    sfxClick();
+  }, 1600);
+  setTimeout(()=>{
+    document.getElementById('ld3').classList.remove('hidden');
+    document.getElementById('ld3').classList.add('bounce-in');
+    document.getElementById('ld3').classList.add('laughing');
+    sfxLaugh();
+  }, 2900);
+  setTimeout(()=>{
+    document.getElementById('next2-wrap').classList.remove('hidden');
+    addStar();
+  }, 4200);
+}
+
+function answerQuiz1(btn, correct){
+  document.querySelectorAll('#quiz1 .choice-btn').forEach(b=>b.disabled=true);
+  if(correct){
+    btn.classList.add('correct');
+    sfxCorrect();
+    document.getElementById('quiz1-feedback').classList.remove('hidden');
+    document.getElementById('quiz1-feedback').innerHTML = '✅ <b>答對了！</b>同學們齊聲說「不像！像五角星！」但他們有沒有想過，為甚麼會像五角星呢？';
+    document.getElementById('quiz1-feedback').classList.add('bg-green-100','text-green-800');
+    addStar();
+    setTimeout(()=>{
+      document.getElementById('scene3-part2').classList.remove('hidden');
+      window.scrollTo({top: document.getElementById('scene3-part2').offsetTop - 80, behavior:'smooth'});
+    }, 1500);
+  }else{
+    btn.classList.add('wrong');
+    sfxWrong();
+    document.getElementById('quiz1-feedback').classList.remove('hidden');
+    document.getElementById('quiz1-feedback').innerHTML = '❌ 再想一想，同學們當時是怎麼想的？';
+    document.getElementById('quiz1-feedback').classList.add('bg-red-100','text-red-800');
+    setTimeout(()=>{
+      btn.classList.remove('wrong');
+      btn.disabled=false;
+      document.querySelectorAll('#quiz1 .choice-btn').forEach(b=>b.disabled=false);
+      document.getElementById('quiz1-feedback').classList.add('hidden');
+    }, 1500);
+  }
+}
+
+let sitCount = 0;
+function sitDown(n){
+  sfxClick();
+  const btn = document.getElementById('seat-btn-'+n);
+  btn.disabled = true;
+  btn.classList.add('opacity-40');
+
+  const img = document.getElementById('seat-img');
+  const txt = document.getElementById('seat-text');
+
+  // 換成正面楊桃
+  img.style.transform = 'rotateY(180deg)';
+  setTimeout(()=>{
+    img.src = 'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/5eb641b_qwen_1792379993290537550_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379993290537550_1.png%22';
+    img.style.transform = 'rotateY(0deg)';
+    sfxReveal();
+  }, 300);
+
+  txt.innerHTML = `😲 同學 ${n}：「不……像。像……五……角星。」`;
+  txt.classList.add('text-orange-600','font-bold');
+
+  sitCount++;
+  if(sitCount < 3){
+    const nextBtn = document.getElementById('seat-btn-'+(n+1));
+    nextBtn.disabled = false;
+    nextBtn.classList.remove('opacity-40');
+    nextBtn.classList.add('wiggle');
+  }else{
+    // 全部坐完，顯示老師總結
+    setTimeout(()=>{
+      document.getElementById('teacher-summary').classList.remove('hidden');
+      addStar();
+      sfxApplause();
+      window.scrollTo({top: document.getElementById('teacher-summary').offsetTop - 80, behavior:'smooth'});
+    }, 1200);
+  }
+}
+
+// 單選題
+function answerQ(btn, correct, qid){
+  const card = document.getElementById(qid+'-card');
+  const fb = card.querySelector('.quiz-fb');
+  const buttons = card.querySelectorAll('.choice-btn');
+  buttons.forEach(b=>b.disabled=true);
+
+  if(correct){
+    btn.classList.add('correct');
+    sfxCorrect();
+    fb.classList.remove('hidden');
+    fb.classList.add('bg-green-100','text-green-800');
+    quizScore++;
+    addStar();
+    const explain = {
+      'q1':'✅ 對！「我」的座位在前排靠邊的位置。',
+      'q2':'✅ 對！從「我」的角度看，楊桃像一顆五角星！',
+      'q3':'✅ 對！同學們從自己的座位看楊桃，覺得不應該是五角星樣子，所以就笑了。',
+      'q4':'✅ 對！老師想讓同學們<b>親身體驗</b>，從而明白角度不同、所見不同的道理。'
+    };
+    fb.innerHTML = explain[qid];
+  }else{
+    btn.classList.add('wrong');
+    sfxWrong();
+    fb.classList.remove('hidden');
+    fb.classList.add('bg-red-100','text-red-800');
+    fb.innerHTML = '❌ 答錯了，再想想課文內容吧！<br><small class="text-small">（提示：重讀老師最後一段話）</small>';
+    setTimeout(()=>{
+      btn.classList.remove('wrong');
+      buttons.forEach(b=>b.disabled=false);
+      fb.classList.add('hidden');
+      fb.classList.remove('bg-red-100','text-red-800');
+    }, 2000);
+  }
+}
+
+// 多選題 Q5
+function toggleMulti(btn, qid){
+  sfxClick();
+  btn.classList.toggle('correct');
+  if(!multiAnswers[qid]) multiAnswers[qid] = new Set();
+  const idx = Array.from(btn.parentNode.children).indexOf(btn);
+  if(btn.classList.contains('correct')){
+    multiAnswers[qid].add(idx);
+  }else{
+    multiAnswers[qid].delete(idx);
+  }
+}
+function submitQ5(){
+  sfxClick();
+  const card = document.getElementById('q5-card');
+  const fb = card.querySelector('.quiz-fb');
+  const buttons = card.querySelectorAll('#q5-options .choice-btn');
+  buttons.forEach(b=>b.disabled=true);
+  document.getElementById('q5-submit').disabled = true;
+
+  // 正確答案：A(0), B(1), D(3)
+  const correctSet = new Set([0,1,3]);
+  const selected = multiAnswers['q5'] || new Set();
+  let allCorrect = true;
+  correctSet.forEach(i => { if(!selected.has(i)) allCorrect = false; });
+  selected.forEach(i => { if(!correctSet.has(i)) allCorrect = false; });
+
+  buttons.forEach((b,i)=>{
+    if(correctSet.has(i)) b.classList.add('correct');
+    else if(selected.has(i)) b.classList.add('wrong');
+  });
+
+  fb.classList.remove('hidden');
+  if(allCorrect){
+    sfxApplause();
+    fb.classList.add('bg-green-100','text-green-800');
+    fb.innerHTML = '✅ <b>全部答對！</b>這篇課文教我們：換位思考、不嘲笑別人、實事求是，這些都是一生受用的道理！';
+    quizScore++;
+    addStar();
+  }else{
+    sfxWrong();
+    fb.classList.add('bg-yellow-100','text-yellow-800');
+    fb.innerHTML = '⚠️ 再看看，正確的道理有：A 換位思考、B 不要急着嘲笑別人、D 實事求是。楊桃從某個角度看確實像五角星，所以 C 是錯的。';
+  }
+
+  setTimeout(()=>{
+    document.getElementById('quiz-done').classList.remove('hidden');
+    const result = document.getElementById('quiz-result');
+    const starsDisplay = document.getElementById('quiz-stars-display');
+    const finalDisplay = document.getElementById('final-stars-display');
+    let starStr = '';
+    for(let i=0;i<quizScore;i++) starStr += '⭐';
+    for(let i=quizScore;i<totalQ;i++) starStr += '☆';
+    starsDisplay.innerHTML = starStr;
+    finalDisplay.innerHTML = starStr;
+    let msg = '';
+    if(quizScore === totalQ){
+      msg = `🎊 太厲害了！${quizScore}/${totalQ} 題全對！`;
+      sfxApplause();
+    }else if(quizScore >= 3){
+      msg = `👍 不錯！答對了 ${quizScore}/${totalQ} 題！`;
+      sfxApplause();
+    }else{
+      msg = `💪 答對了 ${quizScore}/${totalQ} 題，可以再讀一讀課文哦！`;
+    }
+    result.textContent = msg;
+    window.scrollTo({top: document.getElementById('quiz-done').offsetTop - 80, behavior:'smooth'});
+  }, 2000);
+}
+
+function restartGame(){
+  sfxClick();
+  stars = 0;
+  quizScore = 0;
+  sitCount = 0;
+  multiAnswers = {};
+  // 重置所有狀態
+  document.querySelectorAll('[id^="star-count"], #quiz-stars, #final-stars').forEach(el => {
+    el.textContent = '⭐ 0';
+  });
+  document.getElementById('quiz-stars-display').textContent = '';
+  document.getElementById('final-stars-display').textContent = '';
+  document.getElementById('yangtao-front').classList.add('hidden');
+  document.getElementById('front-placeholder').classList.remove('hidden');
+  document.getElementById('front-view-container').classList.add('border-dashed','border-gray-300');
+  document.getElementById('front-view-container').classList.remove('border-orange-400','bg-orange-50');
+  document.getElementById('front-reveal-text').classList.add('hidden');
+  document.getElementById('draw-btn-wrap').classList.add('hidden');
+  ['ld1','ld2','ld3'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById('play-laugh-btn').classList.remove('hidden');
+  document.getElementById('next2-wrap').classList.add('hidden');
+  document.getElementById('scene3-part2').classList.add('hidden');
+  document.getElementById('teacher-summary').classList.add('hidden');
+  document.getElementById('quiz-done').classList.add('hidden');
+  for(let i=1;i<=3;i++){
+    const b = document.getElementById('seat-btn-'+i);
+    b.disabled = (i!==1);
+    b.classList.toggle('opacity-40', i!==1);
+    b.classList.remove('wiggle');
+  }
+  document.getElementById('seat-img').src = 'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/2bfb8f2_qwen_1792379992582201362_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792379992582201362_1.png%22';
+  document.getElementById('seat-text').textContent = '（還沒坐過去）';
+  document.getElementById('seat-text').classList.remove('text-orange-600','font-bold');
+
+  // 重置測驗
+  ['q1','q2','q3','q4','q5'].forEach(qid=>{
+    const card = document.getElementById(qid+'-card');
+    card.querySelectorAll('.choice-btn').forEach(b=>{
+      b.disabled=false;
+      b.classList.remove('correct','wrong');
+    });
+    const fb = card.querySelector('.quiz-fb');
+    if(fb){
+      fb.classList.add('hidden');
+      fb.classList.remove('bg-green-100','text-green-800','bg-red-100','text-red-800','bg-yellow-100','text-yellow-800');
+    }
+  });
+  // 重置 quiz1 （場景3的內嵌問答）
+  document.querySelectorAll('#quiz1 .choice-btn').forEach(b=>{
+    b.disabled=false;
+    b.classList.remove('correct','wrong');
+  });
+  const q1fb = document.getElementById('quiz1-feedback');
+  if(q1fb){
+    q1fb.classList.add('hidden');
+    q1fb.classList.remove('bg-green-100','text-green-800','bg-red-100','text-red-800');
+    q1fb.innerHTML = '';
+  }
+  document.getElementById('q5-submit').disabled = false;
+  document.getElementById('quiz-result').textContent = '';
+
+  goScene(0);
+}
+</script>
+</body>
+</html>

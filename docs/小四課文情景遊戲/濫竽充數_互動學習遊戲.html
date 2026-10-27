@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
+<title>濫竽充數 · 情景互動學習遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --paper:#f7ecd4;--paper-dark:#e8d5a8;--ink:#3a2416;
+    --red:#c0392b;--red-deep:#8b2318;--gold:#d4a017;
+    --jade:#2e7d5b;--blue:#3a5f8c;--purple:#7a4fbf;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;font-family:'PingFang HK','PingFang TC','Microsoft JhengHei','STHeiti','Songti SC','STSong',serif;color:var(--ink);background:var(--paper);}
+  body{
+    background:
+      radial-gradient(circle at 10% 10%, rgba(212,160,23,0.12), transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(192,57,43,0.08), transparent 45%),
+      repeating-linear-gradient(45deg, rgba(139,35,24,0.02) 0 2px, transparent 2px 8px),
+      linear-gradient(180deg,#faf0d7 0%,#f2e0b8 100%);
+    min-height:100vh;overflow-x:hidden;
+  }
+
+  /* ====== 卷軸邊框 ====== */
+  .scroll-edge{
+    background:linear-gradient(180deg,#8b2318,#c0392b 50%,#8b2318);
+    height:30px;border-radius:15px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.2), inset 0 2px 4px rgba(255,255,255,0.3);
+    position:relative;
+  }
+  .scroll-edge::before,.scroll-edge::after{
+    content:"";position:absolute;top:50%;width:20px;height:20px;background:var(--gold);border-radius:50%;transform:translateY(-50%);
+    box-shadow:inset 0 -2px 4px rgba(0,0,0,0.3),0 1px 2px rgba(0,0,0,0.3);
+  }
+  .scroll-edge::before{left:14px;}
+  .scroll-edge::after{right:14px;}
+
+  .paper-card{
+    background:linear-gradient(180deg,#fff9e8 0%,#fdf1cf 100%);
+    border:3px solid var(--red-deep);
+    border-radius:14px;
+    box-shadow:0 10px 30px rgba(58,36,22,0.18), inset 0 0 40px rgba(212,160,23,0.1);
+    position:relative;overflow:hidden;
+  }
+  .paper-card::before{
+    content:"";position:absolute;inset:7px;border:1px dashed rgba(139,35,24,0.3);border-radius:10px;pointer-events:none;z-index:0;
+  }
+  .paper-card>*{position:relative;z-index:1;}
+
+  .title-cn{
+    font-family:'Songti SC','STSong','SimSun',serif;
+    font-weight:900;color:var(--red-deep);
+    text-shadow:2px 2px 0 rgba(212,160,23,0.4);letter-spacing:0.08em;
+  }
+  .seal{
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--red);color:#fff9e8;
+    font-family:'Songti SC',serif;font-weight:900;
+    border-radius:6px;padding:4px 10px;
+    box-shadow:0 2px 6px rgba(0,0,0,0.25);transform:rotate(-4deg);font-size:15px;
+  }
+
+  /* ====== 按鈕 ====== */
+  .btn-primary{
+    background:linear-gradient(180deg,#d4483a,#a02820);color:#fff9e8;border:none;
+    padding:14px 30px;border-radius:999px;font-size:19px;font-weight:700;
+    font-family:inherit;cursor:pointer;
+    box-shadow:0 5px 0 #6e1a12,0 8px 16px rgba(0,0,0,0.22);
+    transition:all .15s;letter-spacing:0.05em;position:relative;overflow:hidden;
+  }
+  .btn-primary::after{
+    content:"";position:absolute;top:-50%;left:-60%;width:40%;height:200%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.35),transparent);
+    transform:skewX(-20deg);transition:left .6s;
+  }
+  .btn-primary:hover::after{left:120%;}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 7px 0 #6e1a12,0 10px 20px rgba(0,0,0,0.28);}
+  .btn-primary:active{transform:translateY(3px);box-shadow:0 2px 0 #6e1a12,0 3px 8px rgba(0,0,0,0.2);}
+  .btn-gold{background:linear-gradient(180deg,#f0c040,#c89018);color:#3a2416;box-shadow:0 5px 0 #8a6010,0 8px 16px rgba(0,0,0,0.2);}
+  .btn-gold:hover{box-shadow:0 7px 0 #8a6010,0 10px 20px rgba(0,0,0,0.25);}
+  .btn-jade{background:linear-gradient(180deg,#3fa075,#226a4a);color:#fff9e8;box-shadow:0 5px 0 #144a32,0 8px 16px rgba(0,0,0,0.2);}
+  .btn-jade:hover{box-shadow:0 7px 0 #144a32,0 10px 20px rgba(0,0,0,0.25);}
+
+  /* ====== 場景切換 ====== */
+  .scene{display:none;}
+  .scene.active{display:block;animation:sceneIn .7s cubic-bezier(.2,.8,.2,1);}
+  @keyframes sceneIn{
+    0%{opacity:0;transform:translateY(30px) scale(0.97);filter:blur(4px);}
+    100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0);}
+  }
+
+  /* ====== 各種動畫 ====== */
+  @keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+  @keyframes shake{0%,100%{transform:translateX(0) rotate(0);}20%{transform:translateX(-10px) rotate(-2deg);}40%{transform:translateX(8px) rotate(2deg);}60%{transform:translateX(-6px) rotate(-1deg);}80%{transform:translateX(4px) rotate(1deg);}}
+  @keyframes pulse-glow{0%,100%{box-shadow:0 5px 0 #6e1a12,0 0 0 0 rgba(212,160,23,0.6);}50%{box-shadow:0 5px 0 #6e1a12,0 0 0 20px rgba(212,160,23,0);}}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-2deg);}50%{transform:translateY(-14px) rotate(2deg);}}
+  @keyframes swing{0%,100%{transform:rotate(-6deg);}50%{transform:rotate(6deg);}}
+  @keyframes drift{0%{transform:translateX(-20px);}100%{transform:translateX(calc(100vw + 40px));}}
+  @keyframes fall{0%{transform:translateY(-20px) rotate(0);opacity:1;}100%{transform:translateY(100vh) rotate(720deg);opacity:0;}}
+  @keyframes pop{0%{transform:scale(0);opacity:0;}60%{transform:scale(1.2);opacity:1;}100%{transform:scale(1);opacity:1;}}
+  @keyframes ripple{0%{transform:scale(0);opacity:0.6;}100%{transform:scale(4);opacity:0;}}
+  @keyframes sparkle{0%,100%{opacity:0.3;transform:scale(0.8);}50%{opacity:1;transform:scale(1.2);}}
+  @keyframes wobble{0%,100%{transform:rotate(0);}25%{transform:rotate(-5deg);}75%{transform:rotate(5deg);}}
+  @keyframes breath-pulse{0%,100%{transform:scale(1);box-shadow:0 6px 0 #6e1a12,0 10px 20px rgba(0,0,0,0.2);}50%{transform:scale(1.05);box-shadow:0 6px 0 #6e1a12,0 10px 30px rgba(192,57,43,0.5);}}
+  @keyframes slide-in-left{from{opacity:0;transform:translateX(-40px);}to{opacity:1;transform:translateX(0);}}
+  @keyframes slide-in-right{from{opacity:0;transform:translateX(40px);}to{opacity:1;transform:translateX(0);}}
+
+  .bounce{animation:bounce 1.2s ease-in-out infinite;}
+  .shake{animation:shake .6s ease-in-out;}
+  .pulse-glow{animation:pulse-glow 2s ease-out infinite;}
+  .float{animation:float 3s ease-in-out infinite;}
+  .swing{animation:swing 2.5s ease-in-out infinite;transform-origin:top center;}
+  .pop{animation:pop .5s cubic-bezier(.3,1.6,.6,1) both;}
+  .wobble{animation:wobble .5s ease;}
+  .breath-pulse{animation:breath-pulse 1.5s ease-in-out infinite;}
+  .sparkle{animation:sparkle 1.5s ease-in-out infinite;}
+
+  /* ====== 選項卡 ====== */
+  .option-card{
+    background:#fff9e8;border:3px solid var(--paper-dark);
+    border-radius:14px;padding:18px 20px;cursor:pointer;transition:all .2s;
+    display:flex;align-items:center;gap:14px;font-size:18px;line-height:1.5;
+    position:relative;overflow:hidden;
+  }
+  .option-card::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--gold);
+    transform:scaleY(0);transition:transform .2s;
+  }
+  .option-card:hover{border-color:var(--gold);background:#fff5d0;transform:translateX(6px);}
+  .option-card:hover::before{transform:scaleY(1);}
+  .option-card .opt-badge{
+    width:42px;height:42px;flex-shrink:0;
+    background:var(--red);color:#fff9e8;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:900;font-size:20px;font-family:'Songti SC',serif;
+    transition:transform .2s;
+  }
+  .option-card:hover .opt-badge{transform:rotate(-10deg) scale(1.1);}
+  .option-card.correct{border-color:var(--jade);background:#e6f5ec;animation:pop .4s;}
+  .option-card.correct .opt-badge{background:var(--jade);}
+  .option-card.wrong{border-color:var(--red);background:#fbe6e3;animation:shake .5s;}
+  .option-card.wrong .opt-badge{background:var(--red);}
+  .option-card.disabled{pointer-events:none;opacity:0.7;}
+
+  .feedback-box{
+    margin-top:16px;padding:16px 22px;border-radius:12px;
+    font-size:17px;line-height:1.6;display:none;
+  }
+  .feedback-box.show{display:block;animation:pop .4s;}
+  .feedback-box.good{background:#e6f5ec;border:2px solid var(--jade);color:#1a5a3a;}
+  .feedback-box.bad{background:#fbe6e3;border:2px solid var(--red);color:#7a1a10;}
+
+  /* ====== 進度點 ====== */
+  .progress-dots{display:flex;justify-content:center;gap:8px;margin:14px 0 18px;flex-wrap:wrap;}
+  .progress-dots .dot{
+    width:14px;height:14px;border-radius:50%;
+    background:rgba(139,35,24,0.2);border:2px solid var(--red-deep);
+    transition:all .3s;cursor:pointer;position:relative;
+  }
+  .progress-dots .dot.done{background:var(--gold);transform:scale(1.1);}
+  .progress-dots .dot.now{background:var(--red);transform:scale(1.5);box-shadow:0 0 0 5px rgba(192,57,43,0.2);}
+
+  /* ====== 故事文字 ====== */
+  .story-text{
+    font-size:20px;line-height:2;text-align:justify;
+    font-family:'Songti SC','STSong','PingFang TC',serif;color:var(--ink);
+  }
+  .story-text .highlight{
+    background:linear-gradient(transparent 55%, rgba(212,160,23,0.55) 55%);
+    font-weight:700;color:var(--red-deep);padding:0 3px;
+  }
+  .story-text .word{opacity:0;display:inline;}
+  .story-text .word.show{animation:pop .3s both;}
+
+  /* ====== 概念圖（簡化版）====== */
+  .mm-center{
+    background:linear-gradient(135deg,#d4483a,#8b2318);color:#fff9e8;
+    border:4px solid #6e1a12;border-radius:50%;
+    width:150px;height:150px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;margin:0 auto;
+    font-family:'Songti SC',serif;font-weight:900;font-size:28px;
+    box-shadow:0 8px 24px rgba(139,35,24,0.45), inset 0 -6px 12px rgba(0,0,0,0.2);
+    position:relative;z-index:2;
+  }
+  .mm-center .sub{font-size:13px;font-weight:400;opacity:0.9;margin-top:4px;}
+  .mm-branch{
+    background:#fff9e8;border:3px solid var(--gold);
+    border-radius:16px;padding:14px 18px;text-align:center;
+    box-shadow:0 4px 12px rgba(58,36,22,0.12);
+    transition:transform .25s,box-shadow .25s;cursor:default;position:relative;
+  }
+  .mm-branch:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 8px 20px rgba(58,36,22,0.2);}
+  .mm-branch .mm-title{
+    font-family:'Songti SC',serif;font-weight:900;font-size:20px;color:var(--red-deep);
+    display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;
+  }
+  .mm-branch .mm-key{
+    font-size:16px;color:#5a3a1a;line-height:1.7;
+  }
+  .mm-branch .mm-key b{color:var(--red);}
+  .mm-moral{
+    background:linear-gradient(135deg,#fff5d0,#ffe9a8);
+    border:3px dashed var(--red-deep);border-radius:16px;padding:18px 22px;
+    text-align:center;font-size:17px;line-height:1.8;
+    box-shadow:0 4px 12px rgba(58,36,22,0.12);
+  }
+  .mm-moral .moral-title{font-family:'Songti SC',serif;font-weight:900;font-size:22px;color:var(--red-deep);margin-bottom:6px;}
+
+  /* SVG 連接線 */
+  .mm-lines{position:absolute;inset:0;pointer-events:none;z-index:1;}
+
+  /* ====== 音符動畫 ====== */
+  .note{
+    position:absolute;font-size:30px;opacity:0;
+    animation:notefly 2s ease-out forwards;pointer-events:none;
+  }
+  @keyframes notefly{
+    0%{opacity:0;transform:translateY(0) rotate(0) scale(0.5);}
+    20%{opacity:1;transform:translateY(-20px) scale(1.1);}
+    100%{opacity:0;transform:translateY(-120px) rotate(25deg) scale(0.8);}
+  }
+
+  /* ====== 音效按鈕 ====== */
+  .sound-toggle{
+    position:fixed;top:14px;right:14px;z-index:50;
+    width:48px;height:48px;border-radius:50%;
+    background:#fff9e8;border:3px solid var(--red-deep);
+    display:flex;align-items:center;justify-content:center;
+    cursor:pointer;font-size:22px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.25);
+    transition:transform .2s;
+  }
+  .sound-toggle:hover{transform:scale(1.1) rotate(10deg);}
+
+  /* ====== 吹竽按鈕 ====== */
+  .breath-btn{
+    width:130px;height:130px;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#ff9a8b,#c0392b);
+    color:#fff;font-size:22px;font-weight:900;
+    border:5px solid #6e1a12;cursor:pointer;
+    box-shadow:0 6px 0 #6e1a12,0 10px 24px rgba(0,0,0,0.25);
+    font-family:inherit;user-select:none;
+    transition:all .1s;
+  }
+  .breath-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #6e1a12,0 4px 10px rgba(0,0,0,0.2);}
+  .breath-btn.blowing{animation:breath-pulse 0.6s ease-in-out infinite;}
+
+  /* 氣流效果 */
+  .air-stream{
+    position:absolute;width:60px;height:60px;border-radius:50%;
+    border:3px solid rgba(255,255,255,0.7);pointer-events:none;
+    animation:ripple 0.8s ease-out forwards;
+  }
+
+  /* ====== 雲朵飄動 ====== */
+  .cloud{
+    position:absolute;background:rgba(255,249,232,0.8);
+    border-radius:50%;filter:blur(3px);pointer-events:none;
+  }
+  .cloud.float-slow{animation:drift var(--dur,25s) linear infinite;}
+
+  /* ====== 燈籠 ====== */
+  .lantern{
+    position:absolute;font-size:44px;z-index:2;
+    animation:swing 3s ease-in-out infinite;
+    filter:drop-shadow(0 4px 8px rgba(192,57,43,0.4));
+  }
+
+  /* ====== 步驟數字 ====== */
+  .step-num{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:48px;height:48px;border-radius:50%;
+    background:linear-gradient(135deg,#d4483a,#8b2318);color:#fff9e8;
+    font-family:'Songti SC',serif;font-weight:900;font-size:24px;
+    box-shadow:0 4px 10px rgba(192,57,43,0.4);flex-shrink:0;
+  }
+
+  /* ====== 角色卡 ====== */
+  .char-card{
+    background:#fff9e8;border:2px solid var(--paper-dark);
+    border-radius:16px;padding:16px 12px;text-align:center;
+    transition:all .25s;cursor:pointer;
+  }
+  .char-card:hover{transform:translateY(-6px) rotate(-2deg);border-color:var(--gold);box-shadow:0 8px 20px rgba(212,160,23,0.3);}
+  .char-emoji{font-size:56px;line-height:1;display:inline-block;}
+  .char-card:hover .char-emoji{animation:wobble .6s;}
+  .char-name{font-weight:900;color:var(--red-deep);font-size:19px;margin-top:8px;font-family:'Songti SC',serif;}
+  .char-desc{font-size:14px;color:#6a4a2a;margin-top:4px;line-height:1.5;}
+
+  /* ====== 粒子/五彩紙屑 ====== */
+  .confetti{
+    position:fixed;top:-10px;width:10px;height:14px;z-index:100;
+    pointer-events:none;animation:fall 2.5s linear forwards;
+  }
+
+  /* ====== 裝模作樣小遊戲 ====== */
+  .pose-area{
+    position:relative;width:100%;max-width:360px;margin:0 auto;
+    height:260px;background:linear-gradient(180deg,#fff9e8,#fdf1cf);
+    border:3px dashed var(--gold);border-radius:16px;overflow:hidden;
+  }
+  .pose-char{
+    position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+    font-size:100px;transition:transform .15s;cursor:pointer;user-select:none;
+  }
+  .pose-char.doing{animation:wobble 0.4s ease-in-out;}
+  .pose-hint{
+    position:absolute;top:10px;left:50%;transform:translateX(-50%);
+    background:rgba(139,35,24,0.9);color:#fff9e8;padding:6px 16px;
+    border-radius:20px;font-size:15px;font-weight:700;white-space:nowrap;
+  }
+
+  /* ====== 找出南郭互動 ====== */
+  .find-area{
+    position:relative;width:100%;max-width:500px;margin:0 auto;
+    background:linear-gradient(180deg,#f5e6c8,#e8d5a8);
+    border:3px solid var(--red-deep);border-radius:16px;
+    padding:20px;min-height:180px;
+  }
+  .musician{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:64px;height:64px;font-size:40px;border-radius:12px;
+    margin:6px;cursor:pointer;transition:all .2s;
+    background:rgba(255,255,255,0.5);border:2px solid transparent;
+    position:relative;
+  }
+  .musician:hover{transform:scale(1.15);border-color:var(--gold);background:#fff5d0;}
+  .musician.found{background:#e6f5ec;border-color:var(--jade);animation:pop .4s;}
+  .musician.wrong-find{animation:shake .4s;background:#fbe6e3;}
+
+  /* ====== 成就徽章 ====== */
+  .badge{
+    display:inline-flex;align-items:center;gap:6px;
+    background:linear-gradient(135deg,#f0c040,#c89018);color:#3a2416;
+    padding:6px 14px;border-radius:20px;font-weight:900;font-size:15px;
+    box-shadow:0 3px 8px rgba(200,144,24,0.4);
+    animation:pop .4s;
+  }
+
+  /* ====== 裝飾飄落物（楓葉/竹葉）====== */
+  .leaf{position:fixed;top:-30px;z-index:0;pointer-events:none;font-size:22px;opacity:0.7;animation:fall linear forwards;}
+
+  /* ====== 南郭先生場景圖點擊互動 ====== */
+  #nanguoSceneWrap{cursor:pointer;}
+  #nanguoSceneImg{transition:transform 0.3s cubic-bezier(.3,1.6,.6,1);}
+  #nanguoSceneImg.shake-nanguo{animation:nanguoShake 0.7s cubic-bezier(.36,.07,.19,.97);}
+  @keyframes nanguoShake{
+    0%,100%{transform:translate(0,0) rotate(0);}
+    15%{transform:translate(-8px,-2px) rotate(-3deg);}
+    30%{transform:translate(7px,2px) rotate(3deg);}
+    45%{transform:translate(-5px,-1px) rotate(-2deg);}
+    60%{transform:translate(4px,1px) rotate(2deg);}
+    75%{transform:translate(-2px,0) rotate(-1deg);}
+  }
+
+  /* 腮幫鼓起特效 */
+  .nanguo-cheek{
+    position:absolute;width:50px;height:46px;border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,rgba(255,150,150,0.9),rgba(220,80,80,0.6));
+    opacity:0;pointer-events:none;z-index:3;
+    transition:opacity 0.15s,transform 0.15s;
+  }
+  /* 根據原圖，南郭先生大約在畫面中間偏右位置（約 60% 橫向、55% 縱向） */
+  #cheekL{top:47%;left:52%;transform:scale(0);}
+  #cheekR{top:49%;left:62%;transform:scale(0);}
+  .nanguo-cheek.puff{animation:cheekPuff 0.9s ease-out forwards;}
+  @keyframes cheekPuff{
+    0%{opacity:0;transform:scale(0);}
+    20%{opacity:1;transform:scale(1.3);}
+    70%{opacity:1;transform:scale(1.15);}
+    100%{opacity:0;transform:scale(0.6);}
+  }
+
+  /* 點擊熱點提示 */
+  .nanguo-hotspot{
+    position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);
+    width:140px;height:140px;border-radius:50%;
+    background:transparent;border:none;cursor:pointer;
+    z-index:5;
+  }
+  .hotspot-ring{
+    position:absolute;inset:0;border-radius:50%;
+    border:4px solid rgba(212,160,23,0.7);
+    animation:hotspotPulse 1.8s ease-out infinite;
+  }
+  .hotspot-ring::before{
+    content:"";position:absolute;inset:-12px;border-radius:50%;
+    border:3px solid rgba(192,57,43,0.5);
+    animation:hotspotPulse 1.8s ease-out 0.4s infinite;
+  }
+  @keyframes hotspotPulse{
+    0%{transform:scale(0.6);opacity:1;}
+    100%{transform:scale(1.6);opacity:0;}
+  }
+  .hotspot-label{
+    position:absolute;top:-36px;left:50%;transform:translateX(-50%);
+    background:#fff9e8;border:2px solid var(--red-deep);color:var(--red-deep);
+    padding:3px 12px;border-radius:20px;font-size:14px;font-weight:900;
+    white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);
+    animation:hotspotBounce 1s ease-in-out infinite;
+  }
+  @keyframes hotspotBounce{
+    0%,100%{transform:translateX(-50%) translateY(0);}
+    50%{transform:translateX(-50%) translateY(-6px);}
+  }
+  .nanguo-hotspot.found{display:none;}
+
+  /* 南郭圖中飄出的音符 */
+  .nanguo-note{
+    position:absolute;font-size:32px;pointer-events:none;
+    animation:nanguoNoteFly 1.4s ease-out forwards;z-index:4;
+  }
+  @keyframes nanguoNoteFly{
+    0%{opacity:0;transform:translate(0,0) rotate(0) scale(0.4);}
+    25%{opacity:1;transform:translate(var(--dx1,20px),-40px) rotate(-15deg) scale(1.1);}
+    100%{opacity:0;transform:translate(var(--dx2,60px),-160px) rotate(25deg) scale(0.7);}
+  }
+
+  /* 冒汗表情 */
+  .sweat-drop{
+    position:absolute;font-size:28px;pointer-events:none;z-index:4;
+    animation:sweatFall 1s ease-in forwards;
+  }
+  @keyframes sweatFall{
+    0%{opacity:0;transform:translateY(-10px) scale(0.5);}
+    20%{opacity:1;transform:translateY(0) scale(1);}
+    100%{opacity:0;transform:translateY(40px) scale(0.8);}
+  }
+
+  /* 思考泡泡 */
+  .think-bubble{
+    position:absolute;pointer-events:none;z-index:4;
+    animation:bubblePop 0.5s cubic-bezier(.3,1.6,.6,1) both;
+  }
+  @keyframes bubblePop{
+    0%{opacity:0;transform:scale(0);}
+    100%{opacity:1;transform:scale(1);}
+  }
+
+  /* ====== 響應式 ====== */
+  @media (max-width:640px){
+    .story-text{font-size:17px;line-height:1.9;}
+    .option-card{font-size:16px;padding:14px 16px;}
+    .option-card .opt-badge{width:36px;height:36px;font-size:17px;}
+    .mm-center{width:120px;height:120px;font-size:22px;}
+    .breath-btn{width:110px;height:110px;font-size:19px;}
+    .btn-primary{font-size:17px;padding:12px 22px;}
+    .title-cn{letter-spacing:0.05em;}
+    .lantern{font-size:32px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- 音效開關 -->
+<button class="sound-toggle" id="soundBtn" title="音效開關">🔊</button>
+
+<!-- 主容器 -->
+<div class="max-w-5xl mx-auto px-4 py-6 md:py-10">
+
+  <!-- 頂部卷軸 -->
+  <div class="scroll-edge mb-3"></div>
+
+  <!-- 進度 -->
+  <div class="progress-dots" id="progressDots"></div>
+
+  <!-- ============ 場景 0：封面 ============ -->
+  <section class="scene active" id="scene-0">
+    <div class="paper-card p-6 md:p-10 text-center relative overflow-hidden">
+      <!-- 飄動雲朵 -->
+      <div class="cloud float-slow" style="width:140px;height:46px;top:30px;--dur:30s;"></div>
+      <div class="cloud float-slow" style="width:100px;height:36px;top:80px;--dur:38s;animation-delay:-8s;"></div>
+      <!-- 燈籠 -->
+      <div class="lantern" style="top:10px;left:20px;">🏮</div>
+      <div class="lantern" style="top:10px;right:20px;animation-delay:-1s;">🏮</div>
+
+      <div class="seal mb-4 mt-4">📜 先秦·韓非子</div>
+      <h1 class="title-cn text-5xl md:text-7xl lg:text-8xl mb-3 mt-2 bounce">濫竽充數</h1>
+      <p class="text-lg md:text-xl text-[#6a4a2a] mb-6" style="font-family:'Songti SC',serif;">—— 情景互動學習遊戲 ——</p>
+
+      <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-xl mb-6 mx-auto max-w-3xl relative">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/431aa75_qwen_1792376729478839652_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376729478839652_1.png%22" alt="濫竽充數封面" class="w-full block">
+      </div>
+
+      <div class="grid grid-cols-3 gap-3 md:gap-4 mb-6 max-w-2xl mx-auto">
+        <div class="char-card" onclick="goScene(1)">
+          <div class="char-emoji">🎼</div>
+          <div class="char-name">認樂器</div>
+          <div class="char-desc">吹一吹試試</div>
+        </div>
+        <div class="char-card" onclick="goScene(2)">
+          <div class="char-emoji">📖</div>
+          <div class="char-name">讀故事</div>
+          <div class="char-desc">互動選答</div>
+        </div>
+        <div class="char-card" onclick="goScene(7)">
+          <div class="char-emoji">🧠</div>
+          <div class="char-name">概念圖</div>
+          <div class="char-desc">一圖讀懂</div>
+        </div>
+      </div>
+
+      <button class="btn-primary pulse-glow" onclick="goScene(1)">開始學習 ▶</button>
+      <p class="text-sm text-[#8a6a4a] mt-4">💡 建議開啟音效，體驗更佳</p>
+    </div>
+  </section>
+
+  <!-- ============ 場景 1：認識樂器「竽」 ============ -->
+  <section class="scene" id="scene-1">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">壹</div>
+        <h2 class="title-cn text-3xl md:text-4xl">認識樂器 —— 竽</h2>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-6 items-center">
+        <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg bg-[#fdf1cf] relative">
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/0debfea_qwen_1792376728721590671_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376728721590671_1.png%22" alt="樂器竽" class="w-full block">
+          <div id="airContainer" class="absolute inset-0 pointer-events-none"></div>
+        </div>
+        <div>
+          <p class="story-text mb-4" id="text1">
+            <span class="highlight">竽（yú）</span>是中國古代的一種吹奏樂器，樣子像<span class="highlight">排簫</span>，由多根竹管組成，吹奏起來聲音非常動聽。
+          </p>
+          <div class="bg-[#fff5d0] border-2 border-dashed border-[#d4a017] rounded-xl p-4 mb-4">
+            <p class="text-base md:text-lg leading-relaxed">
+              🎋 <b>小知識：</b>竽在戰國時期非常流行，大約有 <b>22 至 36 根</b>長短不一的竹管，是宮廷樂隊的重要樂器。
+            </p>
+          </div>
+          <p class="text-base md:text-lg mb-4">👉 <b>按住下面的按鈕</b>，試試吹響竽的聲音吧！</p>
+          <div class="flex justify-center items-center gap-5">
+            <button class="breath-btn" id="blowBtn"
+              onmousedown="startBlow()" onmouseup="stopBlow()" onmouseleave="stopBlow()"
+              ontouchstart="startBlow()" ontouchend="stopBlow()">
+              🎵<br><span style="font-size:16px">按住吹</span>
+            </button>
+            <div id="blowVisual" class="text-5xl md:text-6xl transition-opacity duration-200 opacity-30">🎶</div>
+          </div>
+          <p class="text-center text-sm text-[#8a6a4a] mt-3" id="blowHint">按住紅色按鈕持續吹奏</p>
+        </div>
+      </div>
+
+      <div class="flex justify-between mt-8">
+        <button class="btn-primary btn-gold" onclick="goScene(0)">← 返回</button>
+        <button class="btn-primary" onclick="goScene(2)">進入故事 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 場景 2：齊宣王愛合奏 ============ -->
+  <section class="scene" id="scene-2">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">貳</div>
+        <h2 class="title-cn text-3xl md:text-4xl">第一幕：大王愛聽大合奏</h2>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg mb-5 relative">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/f1b809f_qwen_1792376639646717687_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376639646717687_1.png%22" alt="齊宣王聽合奏" class="w-full block">
+        <div id="noteContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+        <button class="absolute bottom-3 right-3 bg-[#fff9e8] border-2 border-[#8b2318] rounded-full w-14 h-14 text-2xl shadow-md hover:scale-110 transition-transform pulse-glow" onclick="playEnsemble()" id="ensembleBtn" title="播放合奏">🎶</button>
+        <div class="absolute bottom-3 left-3 bg-[#fff9e8]/95 border-2 border-[#8b2318] rounded-lg px-3 py-1 text-sm font-bold text-[#8b2318] shadow" id="ensembleStatus">點擊右下角播放合奏 🎵</div>
+      </div>
+
+      <p class="story-text mb-4">
+        　　中國古代有種樂器叫做<span class="highlight">竽</span>，吹奏起來很動聽。<span class="highlight">齊宣王</span>最愛聽樂師吹竽，他喜歡聽<b style="color:var(--red)">聲勢浩大的大合奏</b>，每次都指定由<span class="highlight">三百人</span>的大樂隊一起吹竽。
+      </p>
+
+      <div class="bg-[#eaf6ef] border-2 border-[#2e7d5b] rounded-xl p-5 mb-5">
+        <p class="text-lg md:text-xl font-bold text-[#1a5a3a] mb-2">🤔 想一想：</p>
+        <p class="text-base md:text-lg">三百人一起吹竽，齊宣王能聽得出誰吹得好、誰不會吹嗎？</p>
+      </div>
+
+      <div class="flex justify-between">
+        <button class="btn-primary btn-gold" onclick="goScene(1)">← 上一步</button>
+        <button class="btn-primary" onclick="goScene(3)">繼續故事 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 場景 3：南郭先生混入 ============ -->
+  <section class="scene" id="scene-3">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">參</div>
+        <h2 class="title-cn text-3xl md:text-4xl">第二幕：南郭先生混進來</h2>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg mb-5">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/abd9753_qwen_1792376639810726885_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376639810726885_1.png%22" alt="南郭先生裝模作樣" class="w-full block">
+      </div>
+
+      <p class="story-text mb-4">
+        　　有個<span class="highlight">南郭先生</span>，根本不會吹竽，卻乘機混進了樂隊。每次演奏，他就拿着竽，<span class="highlight">裝模作樣</span>地搖頭晃腦，鼓着腮幫子，好像很投入——其實<b style="color:var(--red)">根本沒有吹出聲音</b>！
+      </p>
+
+      <p class="story-text mb-4">
+        　　有個<span class="highlight">南郭先生</span>，根本不會吹竽，卻乘機混進了樂隊。每次演奏，他就拿着竽，<span class="highlight">裝模作樣</span>地搖頭晃腦，鼓着腮幫子，好像很投入——其實<b style="color:var(--red)">根本沒有吹出聲音</b>！
+      </p>
+
+      <!-- 互動：點擊圖片中的南郭先生 -->
+      <div class="bg-[#fff5d0] border-2 border-dashed border-[#d4a017] rounded-xl p-5 mb-5">
+        <p class="text-lg md:text-xl font-bold text-[#8b2318] mb-3 text-center">🎭 互動：快點一點圖中的南郭先生，看看他怎麼裝模作樣！</p>
+        <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg relative mx-auto" id="nanguoSceneWrap" style="max-width:700px;">
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/abd9753_qwen_1792376639810726885_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376639810726885_1.png%22" alt="南郭先生裝模作樣" class="w-full block select-none" id="nanguoSceneImg" draggable="false">
+          <!-- 腮幫特效（鼓氣） -->
+          <div class="nanguo-cheek" id="cheekL"></div>
+          <div class="nanguo-cheek" id="cheekR"></div>
+          <!-- 音符飛出容器 -->
+          <div id="nanguoNoteContainer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+          <!-- 可點擊熱點（南郭先生大約位置：畫面中部偏右） -->
+          <button class="nanguo-hotspot pulse-hotspot" id="nanguoHotspot" onclick="clickNanguo()" aria-label="點擊南郭先生">
+            <span class="hotspot-ring"></span>
+            <span class="hotspot-label">點我 👇</span>
+          </button>
+          <!-- 計數 -->
+          <div class="absolute bottom-2 right-3 bg-[#fff9e8]/95 border-2 border-[#8b2318] rounded-full px-3 py-1 text-sm font-bold text-[#8b2318] shadow" id="nanguoCount">點擊：0 次</div>
+          <div class="absolute top-2 left-1/2 -translate-x-1/2 bg-[#8b2318]/90 text-[#fff9e8] rounded-full px-4 py-1 text-sm font-bold whitespace-nowrap shadow" id="nanguoHint">點南郭先生讓他裝模作樣吹竽～</div>
+        </div>
+      </div>
+
+      <!-- 選擇題 -->
+      <div class="bg-[#fff9e8] border-2 border-[#c0392b] rounded-xl p-5 mb-5">
+        <p class="text-lg md:text-xl font-bold text-[#8b2318] mb-3 text-center">🎯 為什麼沒有人發現南郭先生不會吹？</p>
+        <div class="space-y-3" id="quiz1">
+          <div class="option-card" onclick="answerQuiz(this,'wrong',1)">
+            <div class="opt-badge">A</div><div>南郭先生吹得太好聽了，大家以為他是高手</div>
+          </div>
+          <div class="option-card" onclick="answerQuiz(this,'correct',1)">
+            <div class="opt-badge">B</div><div>三百人一起吹，人多聲音雜，聽不出誰沒吹</div>
+          </div>
+          <div class="option-card" onclick="answerQuiz(this,'wrong',1)">
+            <div class="opt-badge">C</div><div>其他樂師都不會吹，所以沒人發現</div>
+          </div>
+        </div>
+        <div class="feedback-box" id="fb1"></div>
+      </div>
+
+      <p class="story-text mb-4">
+        　　南郭先生就這樣在樂隊裏<span class="highlight">混飯吃</span>，還得到了和其他樂師一樣的賞賜呢！
+      </p>
+
+      <div class="flex justify-between">
+        <button class="btn-primary btn-gold" onclick="goScene(2)">← 上一步</button>
+        <button class="btn-primary" onclick="goScene(4)">繼續故事 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 場景 4：新王愛獨奏 + 找出互動 ============ -->
+  <section class="scene" id="scene-4">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">肆</div>
+        <h2 class="title-cn text-3xl md:text-4xl">第三幕：新國君喜歡獨奏</h2>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg mb-5">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/05578a0_qwen_1792376639786866700_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376639786866700_1.png%22" alt="新王聽獨奏" class="w-full block">
+      </div>
+
+      <p class="story-text mb-4">
+        　　後來齊宣王死了，他的兒子繼位。新國君也愛聽吹竽，可他和父親不同——他只喜歡聽<span class="highlight">獨奏</span>！於是他下令樂師們<b style="color:var(--red)">一個一個輪流</b>為他演奏。
+      </p>
+
+      <!-- 南郭猜想插圖 -->
+      <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg mb-5 relative">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/f3842a2_qwen_1792378738885533072_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376639786866700_1.png%22" alt="南郭先生心裏猜想" class="w-full block" id="thinkImg">
+        <div class="absolute top-3 right-3 bg-[#fff9e8]/95 border-2 border-[#8b2318] rounded-lg px-3 py-1 text-sm font-bold text-[#8b2318] shadow max-w-[55%] text-center">💭 南郭先生心裏慌張極了…</div>
+      </div>
+
+      <!-- 選擇題：南郭怎麼辦 -->
+      <div class="bg-[#fbe6e3] border-2 border-[#c0392b] rounded-xl p-5 mb-5">
+        <p class="text-lg md:text-xl font-bold text-[#8b2318] mb-3 text-center">😰 如果你是南郭先生，你會怎麼辦？</p>
+        <div class="space-y-3" id="quiz2">
+          <div class="option-card" onclick="answerQuiz(this,'wrong',2)">
+            <div class="opt-badge">A</div><div>勇敢坦白，承認自己不會吹竽</div>
+          </div>
+          <div class="option-card" onclick="answerQuiz(this,'wrong',2)">
+            <div class="opt-badge">B</div><div>趕快熬夜苦練，臨急抱佛腳</div>
+          </div>
+          <div class="option-card" onclick="answerQuiz(this,'correct',2)">
+            <div class="opt-badge">C</div><div>知道瞞不住了，趕快收拾包袱偷偷溜走</div>
+          </div>
+        </div>
+        <div class="feedback-box" id="fb2"></div>
+      </div>
+
+      <!-- 互動：找出不會吹的樂師（從原場景5移過來） -->
+      <div class="bg-[#eaf6ef] border-2 border-[#2e7d5b] rounded-xl p-5 mb-5">
+        <p class="text-lg md:text-xl font-bold text-[#1a5a3a] mb-3 text-center">🔍 互動：點一點，誰才是不會吹竽的南郭先生？</p>
+        <p class="text-center text-sm text-[#1a5a3a] mb-3">（提示：其他樂師都會吹，點到會響起好聽的聲音）</p>
+        <div class="find-area text-center" id="findArea">
+          <!-- 樂師們由 JS 生成 -->
+        </div>
+        <p class="text-center text-sm text-[#1a5a3a] mt-3" id="findHint">點擊每一位樂師聽聽看 🎵</p>
+      </div>
+
+      <div class="flex justify-between">
+        <button class="btn-primary btn-gold" onclick="goScene(3)">← 上一步</button>
+        <button class="btn-primary" onclick="goScene(5)">看看結局 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 場景 5：南郭逃走（結局）============ -->
+  <section class="scene" id="scene-5">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">伍</div>
+        <h2 class="title-cn text-3xl md:text-4xl">第四幕：南郭先生溜走了</h2>
+      </div>
+
+      <div class="rounded-xl overflow-hidden border-4 border-[#8b2318] shadow-lg mb-5">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/08c52ba_qwen_1792376639920943829_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376639920943829_1.png%22" alt="南郭先生溜走" class="w-full block">
+      </div>
+
+      <p class="story-text mb-4">
+        　　南郭先生知道再混下去，真相早晚會被<span class="highlight">揭穿</span>，只好趁夜深人靜，<span class="highlight">背着包袱悄悄地溜走了</span>。這個成語故事就這樣流傳了下來。
+      </p>
+
+      <div class="bg-[#fff5d0] border-2 border-dashed border-[#d4a017] rounded-xl p-5 mb-5">
+        <p class="text-lg md:text-xl font-bold text-[#8b2318] mb-2 text-center">💭 故事小結</p>
+        <p class="text-base md:text-lg leading-relaxed text-center">
+          南郭先生靠着人多混飯吃，但一旦要「<b>一個一個</b>」表現，<br>沒有真本領的人就會<b style="color:var(--red)">立刻現形</b>。<br>
+          <span class="text-sm text-[#8a6a4a]">點擊「學習成語含義」，看看這個成語教了我們什麼道理吧！</span>
+        </p>
+      </div>
+
+      <div class="flex justify-between">
+        <button class="btn-primary btn-gold" onclick="goScene(4)">← 上一步</button>
+        <button class="btn-primary btn-jade" onclick="goScene(6)">學習成語含義 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 場景 6：成語含義與運用 ============ -->
+  <section class="scene" id="scene-6">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">陸</div>
+        <h2 class="title-cn text-3xl md:text-4xl">成語解釋與運用</h2>
+      </div>
+
+      <div class="bg-gradient-to-br from-[#fff9e8] to-[#ffe9a8] border-4 border-double border-[#8b2318] rounded-xl p-6 mb-6 text-center relative overflow-hidden">
+        <div class="lantern" style="top:8px;left:12px;font-size:32px;">🏮</div>
+        <div class="lantern" style="top:8px;right:12px;font-size:32px;animation-delay:-1.5s;">🏮</div>
+        <div class="seal mb-3">成語</div>
+        <h3 class="title-cn text-5xl md:text-6xl mb-3 float">濫竽充數</h3>
+        <p class="text-lg md:text-xl text-[#6a4a2a] mb-2">讀音：làn yú chōng shù</p>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-5 mb-6">
+        <div class="bg-[#fbe6e3] border-2 border-[#c0392b] rounded-xl p-5">
+          <p class="text-xl font-bold text-[#8b2318] mb-3">📖 字義拆解</p>
+          <ul class="text-base md:text-lg leading-loose space-y-1">
+            <li>🔸 <b>濫</b>：失實的，不真實的</li>
+            <li>🔸 <b>竽</b>：古代竹製吹奏樂器</li>
+            <li>🔸 <b>充數</b>：湊數，湊足數目</li>
+          </ul>
+        </div>
+        <div class="bg-[#eaf6ef] border-2 border-[#2e7d5b] rounded-xl p-5">
+          <p class="text-xl font-bold text-[#1a5a3a] mb-3">🌟 成語寓意</p>
+          <p class="text-base md:text-lg leading-relaxed">
+            比喻<b>沒有真本領的人混在行家裡湊數</b>，或用不好的東西混在好東西裡充數。也可以作謙虛用。
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-[#fff5d0] border-2 border-[#d4a017] rounded-xl p-5 mb-6">
+        <p class="text-xl font-bold text-[#8b6010] mb-3">✏️ 例句運用（點擊例句試讀）</p>
+        <div class="space-y-3 text-base md:text-lg">
+          <div class="bg-white/70 rounded-lg p-3 border-l-4 border-[#c0392b] cursor-pointer hover:translate-x-1 transition" onclick="playSentence(1)">
+            1. 他不會唱歌，卻在合唱團裏<b class="text-[#c0392b]">濫竽充數</b>。 🔊
+          </div>
+          <div class="bg-white/70 rounded-lg p-3 border-l-4 border-[#c0392b] cursor-pointer hover:translate-x-1 transition" onclick="playSentence(2)">
+            2. 這些水果中夾雜壞的，商家不要<b class="text-[#c0392b]">濫竽充數</b>。 🔊
+          </div>
+          <div class="bg-white/70 rounded-lg p-3 border-l-4 border-[#2e7d5b] cursor-pointer hover:translate-x-1 transition" onclick="playSentence(3)">
+            3. （謙虛）這次比賽我只是<b class="text-[#2e7d5b]">濫竽充數</b>，還要向大家學習。 🔊
+          </div>
+        </div>
+      </div>
+
+      <!-- 小測驗 -->
+      <div class="bg-[#f3e9ff] border-2 border-[#7a4fbf] rounded-xl p-5 mb-6">
+        <p class="text-xl font-bold text-[#5a2f9f] mb-3 text-center">📝 小測驗：哪一句正確使用了「濫竽充數」？</p>
+        <div class="space-y-3" id="quiz4">
+          <div class="option-card" onclick="answerQuiz(this,'correct',4)">
+            <div class="opt-badge">A</div><div>小明不會彈琴，卻在樂隊裏濫竽充數。</div>
+          </div>
+          <div class="option-card" onclick="answerQuiz(this,'wrong',4)">
+            <div class="opt-badge">B</div><div>小華努力讀書，考試成績濫竽充數。</div>
+          </div>
+          <div class="option-card" onclick="answerQuiz(this,'wrong',4)">
+            <div class="opt-badge">C</div><div>老師誇獎小美畫畫濫竽充數。</div>
+          </div>
+        </div>
+        <div class="feedback-box" id="fb4"></div>
+      </div>
+
+      <div class="flex justify-between">
+        <button class="btn-primary btn-gold" onclick="goScene(5)">← 上一步</button>
+        <button class="btn-primary btn-jade" onclick="goScene(7)">查看全文概念圖 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 場景 7：全文概念圖（精簡版）============ -->
+  <section class="scene" id="scene-7">
+    <div class="paper-card p-6 md:p-10">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="step-num">柒</div>
+        <h2 class="title-cn text-3xl md:text-4xl">全文概念圖</h2>
+      </div>
+      <p class="text-center text-base md:text-lg text-[#6a4a2a] mb-6">一圖讀懂《濫竽充數》</p>
+
+      <!-- 精簡概念圖 -->
+      <div class="bg-gradient-to-br from-[#fff9e8] to-[#fdf1cf] rounded-xl border-4 border-double border-[#8b2318] p-6 md:p-8 relative">
+
+        <!-- 中心 -->
+        <div class="mm-center float pulse-glow" style="animation:float 3s ease-in-out infinite,pulse-glow 2.5s ease-out infinite;">
+          濫竽充數
+          <div class="sub">成語故事</div>
+        </div>
+
+        <!-- 四大分支（十字放射）-->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 mt-6 md:mt-8">
+          <div class="mm-branch pop" style="animation-delay:.1s">
+            <div class="mm-title">👥 人物</div>
+            <div class="mm-key"><b>齊宣王</b>：愛合奏　<b>南郭</b>：不會吹　<b>新王</b>：愛獨奏</div>
+          </div>
+          <div class="mm-branch pop" style="animation-delay:.2s">
+            <div class="mm-title">🎵 起因</div>
+            <div class="mm-key">齊宣王設<b>三百人樂隊</b>合奏，南郭想<b>混進去</b>騙賞賜</div>
+          </div>
+          <div class="mm-branch pop" style="animation-delay:.3s">
+            <div class="mm-title">📜 經過</div>
+            <div class="mm-key">南郭<b>裝模作樣</b>沒被發現 → 新王要求<b>輪流獨奏</b></div>
+          </div>
+          <div class="mm-branch pop" style="animation-delay:.4s">
+            <div class="mm-title">🏃 結果</div>
+            <div class="mm-key">南郭怕被揭穿，<b>偷偷溜走</b>，謊言敗露</div>
+          </div>
+        </div>
+
+        <!-- 核心道理 -->
+        <div class="mm-moral mt-6" style="animation:pop .5s .5s both;">
+          <div class="moral-title">💡 道理</div>
+          <div>沒有<b style="color:var(--red)">真才實學</b>，靠<b style="color:var(--red)">矇混過關</b>是不能長久的。<br>做人要<b style="color:var(--jade)">誠實努力</b>，練好<b style="color:var(--jade)">真本領</b>！</div>
+        </div>
+      </div>
+
+      <!-- 成就徽章區 -->
+      <div class="mt-6 text-center" id="badgeArea">
+        <!-- 徽章由 JS 根據進度添加 -->
+      </div>
+
+      <!-- 學習小結 -->
+      <div class="mt-6 bg-gradient-to-r from-[#c0392b] to-[#8b2318] text-[#fff9e8] rounded-xl p-5 md:p-6 text-center shadow-lg relative overflow-hidden">
+        <div class="lantern" style="top:6px;left:10px;font-size:28px;position:absolute;">🏮</div>
+        <div class="lantern" style="top:6px;right:10px;font-size:28px;position:absolute;animation-delay:-1s;">🏮</div>
+        <p class="text-xl md:text-2xl font-bold mb-2" style="font-family:'Songti SC',serif;">🎓 學習完成！</p>
+        <p class="text-base md:text-lg leading-relaxed opacity-95">
+          恭喜你學會了「濫竽充數」這個成語！<br>點擊下方按鈕可以重溫故事哦～
+        </p>
+      </div>
+
+      <div class="flex flex-col md:flex-row justify-between items-center gap-3 mt-8">
+        <button class="btn-primary btn-gold" onclick="goScene(6)">← 回到成語解釋</button>
+        <button class="btn-primary" onclick="resetGame()">🏠 重新學習</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 底部卷軸 -->
+  <div class="scroll-edge mt-6"></div>
+  <p class="text-center text-sm text-[#8a6a4a] mt-3 mb-2">《濫竽充數》情景互動學習遊戲 · 古風繪本風</p>
+</div>
+
+<script>
+// ============ 音效系統 ============
+let audioCtx=null,soundOn=true,blowOsc=null,blowGain=null,blowLfo=null;
+function initAudio(){if(!audioCtx){try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}}
+function playTone(freq,dur,type='sine',vol=0.15){
+  if(!soundOn)return;initAudio();if(!audioCtx)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(0,audioCtx.currentTime);
+  g.gain.linearRampToValueAtTime(vol,audioCtx.currentTime+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+  o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+}
+function playClick(){playTone(700,0.06,'square',0.07);}
+function playCorrect(){
+  playTone(523,0.1,'sine',0.14);
+  setTimeout(()=>playTone(659,0.1,'sine',0.14),90);
+  setTimeout(()=>playTone(784,0.1,'sine',0.14),180);
+  setTimeout(()=>playTone(1047,0.3,'sine',0.14),270);
+}
+function playWrong(){playTone(180,0.18,'sawtooth',0.1);setTimeout(()=>playTone(140,0.28,'sawtooth',0.1),130);}
+function playDing(){playTone(880,0.25,'sine',0.1);}
+function playFanfare(){
+  const notes=[523,659,784,1047,784,1047];
+  notes.forEach((f,i)=>setTimeout(()=>playTone(f,0.18,'triangle',0.12),i*110));
+}
+
+// 合奏
+let ensembleTimer=null;
+function playEnsemble(){
+  const btn=document.getElementById('ensembleBtn'),st=document.getElementById('ensembleStatus');
+  if(btn){btn.textContent='🎼';btn.classList.remove('pulse-glow');}
+  if(st){st.textContent='🎵 合奏中…';st.style.color='#2e7d5b';}
+  if(soundOn){
+    initAudio();
+    if(audioCtx){
+      [262,330,392,523,659,392,523].forEach((f,i)=>{
+        setTimeout(()=>{
+          const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+          o.type='triangle';o.frequency.value=f;
+          g.gain.setValueAtTime(0,audioCtx.currentTime);
+          g.gain.linearRampToValueAtTime(0.07,audioCtx.currentTime+0.05);
+          g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+1.3);
+          o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+1.3);
+        },i*100);
+      });
+    }
+  }
+  spawnNotes();
+  clearTimeout(ensembleTimer);
+  ensembleTimer=setTimeout(()=>{
+    if(st){st.textContent='點擊右下角播放合奏 🎵';st.style.color='#8b2318';}
+    if(btn){btn.textContent='🎶';btn.classList.add('pulse-glow');}
+  },2000);
+}
+
+function spawnNotes(count=12){
+  const c=document.getElementById('noteContainer');if(!c)return;
+  const syms=['♪','♫','♬','🎵','🎶'];
+  const cols=['#c0392b','#d4a017','#2e7d5b','#3a5f8c','#7a4fbf'];
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const n=document.createElement('div');n.className='note';
+      n.textContent=syms[Math.floor(Math.random()*syms.length)];
+      n.style.left=(10+Math.random()*80)+'%';n.style.bottom=(20+Math.random()*40)+'%';
+      n.style.color=cols[Math.floor(Math.random()*cols.length)];
+      n.style.fontSize=(22+Math.random()*20)+'px';
+      n.style.animationDuration=(1.5+Math.random()*1.2)+'s';
+      c.appendChild(n);setTimeout(()=>n.remove(),2800);
+    },i*120);
+  }
+}
+
+// 吹竽（按住）
+let airTimer=null;
+function startBlow(){
+  const btn=document.getElementById('blowBtn'),vis=document.getElementById('blowVisual'),hint=document.getElementById('blowHint');
+  if(btn)btn.classList.add('blowing');
+  if(vis){vis.style.opacity='1';vis.style.transform='scale(1.4) rotate(10deg)';}
+  if(hint)hint.textContent='🎵 噗嗚—— 好聽的竽聲～';
+  // 氣流
+  airTimer=setInterval(spawnAir,150);
+  spawnAir();
+  if(!soundOn)return;initAudio();if(!audioCtx||blowOsc)return;
+  blowOsc=audioCtx.createOscillator();blowGain=audioCtx.createGain();blowLfo=audioCtx.createOscillator();
+  const lfoGain=audioCtx.createGain();
+  blowLfo.frequency.value=5.5;lfoGain.gain.value=10;
+  blowLfo.connect(lfoGain);lfoGain.connect(blowOsc.frequency);
+  blowOsc.type='sine';blowOsc.frequency.value=440;
+  blowGain.gain.setValueAtTime(0,audioCtx.currentTime);
+  blowGain.gain.linearRampToValueAtTime(0.12,audioCtx.currentTime+0.1);
+  blowOsc.connect(blowGain);blowGain.connect(audioCtx.destination);
+  blowOsc.start();blowLfo.start();
+}
+function stopBlow(){
+  const btn=document.getElementById('blowBtn'),vis=document.getElementById('blowVisual'),hint=document.getElementById('blowHint');
+  if(btn)btn.classList.remove('blowing');
+  if(vis){vis.style.opacity='0.3';vis.style.transform='scale(1) rotate(0)';}
+  if(hint)hint.textContent='按住紅色按鈕持續吹奏';
+  clearInterval(airTimer);
+  if(blowOsc){
+    try{blowGain.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.1);
+    blowOsc.stop(audioCtx.currentTime+0.15);blowLfo.stop(audioCtx.currentTime+0.15);}catch(e){}
+    blowOsc=null;blowGain=null;blowLfo=null;
+  }
+}
+function spawnAir(){
+  const c=document.getElementById('airContainer');if(!c)return;
+  const a=document.createElement('div');a.className='air-stream';
+  a.style.left=(30+Math.random()*40)+'%';a.style.top=(20+Math.random()*40)+'%';
+  a.style.width=a.style.height=(30+Math.random()*30)+'px';
+  c.appendChild(a);setTimeout(()=>a.remove(),800);
+}
+
+// 讀句音效（簡單提示音）
+function playSentence(n){
+  playDing();
+  spawnConfetti(6);
+}
+
+// 音效開關
+document.getElementById('soundBtn').addEventListener('click',()=>{
+  soundOn=!soundOn;
+  document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇';
+  if(!soundOn)stopBlow();
+});
+
+// ============ 場景切換 ============
+const totalScenes=8;
+const quizAnswers={1:null,2:null,3:null,4:null};
+let poseCount=0,findFound=false;
+
+function goScene(idx){
+  playClick();
+  document.querySelectorAll('.scene').forEach(s=>s.classList.remove('active'));
+  const target=document.getElementById('scene-'+idx);
+  target.classList.add('active');
+  updateProgress(idx);
+  window.scrollTo({top:0,behavior:'smooth'});
+  // 進入合奏場景自動播放
+  if(idx===2){setTimeout(playEnsemble,500);}
+  // 進入第三幕（新王場景）初始化找出互動
+  if(idx===4&&!findFound){initFindGame();}
+  // 進入概念圖更新徽章
+  if(idx===7){updateBadges();}
+}
+
+function updateProgress(idx){
+  const dots=document.getElementById('progressDots');
+  const labels=['始','壹','貳','參','肆','伍','陸','柒'];
+  dots.innerHTML='';
+  for(let i=0;i<totalScenes;i++){
+    const d=document.createElement('div');
+    d.className='dot';
+    if(i<idx)d.classList.add('done');
+    if(i===idx)d.classList.add('now');
+    d.title=labels[i];
+    d.onclick=()=>goScene(i);
+    dots.appendChild(d);
+  }
+}
+updateProgress(0);
+
+// ============ 問答反饋 ============
+function answerQuiz(el,result,qid){
+  const fb=document.getElementById('fb'+qid),parent=document.getElementById('quiz'+qid);
+  if(quizAnswers[qid]!==null)return;
+  quizAnswers[qid]=(result==='correct');
+  parent.querySelectorAll('.option-card').forEach(c=>c.classList.add('disabled'));
+  if(result==='correct'){
+    el.classList.add('correct');
+    fb.className='feedback-box show good';
+    fb.innerHTML='✅ <b>答對了！</b> '+correctMsg(qid);
+    playCorrect();
+    spawnConfetti(24);
+    // 第4題（最後一題）答對吹號角
+    if(qid===4)setTimeout(playFanfare,400);
+  }else{
+    el.classList.add('wrong');
+    fb.className='feedback-box show bad';
+    fb.innerHTML='❌ <b>再想一想～</b> '+wrongMsg(qid);
+    playWrong();
+    setTimeout(()=>{
+      el.classList.remove('wrong');fb.classList.remove('show');
+      parent.querySelectorAll('.option-card').forEach(c=>c.classList.remove('disabled'));
+      quizAnswers[qid]=null;
+    },1800);
+  }
+}
+function correctMsg(q){return {
+  1:'答對了！三百人一起大合奏，聲音混在一起，國君根本聽不出誰沒有出聲，南郭先生就是這樣矇混過關的。',
+  2:'答對了！南郭先生沒有坦白也沒有苦練，他因為害怕被揭穿，最後選擇背着包袱偷偷溜走。',
+  3:'太聰明了！南郭先生其實完全不會吹竽，之前靠人多掩護矇混過去，現在要一個人獨奏，當場就會露出馬腳！',
+  4:'答對了！「濫竽充數」就是指沒有真本領的人混在行家裏湊數，是貶義詞，不能用來誇獎人哦。'
+}[q];}
+function wrongMsg(q){return {
+  1:'提示：三百人一齊吹，單個人的聲音會不會被淹沒呢？',
+  2:'故事中的南郭先生可沒有這麼勇敢勤奮哦，再想想他的性格？',
+  3:'南郭先生不是因為想家，也不是被趕走——關鍵是他到底會不會吹竽？',
+  4:'「濫竽充數」是貶義詞（指不好的行為），不能用來誇獎或形容好表現哦。'
+}[q];}
+
+// ============ 點擊南郭先生圖片（裝模作樣吹竽）============
+let nanguoClickCount=0;
+function clickNanguo(){
+  const img=document.getElementById('nanguoSceneImg');
+  const wrap=document.getElementById('nanguoSceneWrap');
+  const cnt=document.getElementById('nanguoCount');
+  const hint=document.getElementById('nanguoHint');
+  const hotspot=document.getElementById('nanguoHotspot');
+  const cheekL=document.getElementById('cheekL');
+  const cheekR=document.getElementById('cheekR');
+  nanguoClickCount++;
+  poseCount=nanguoClickCount; // 沿用成就變數
+
+  // 圖片搖晃
+  img.classList.remove('shake-nanguo');void img.offsetWidth;img.classList.add('shake-nanguo');
+
+  // 腮幫鼓起
+  [cheekL,cheekR].forEach(c=>{c.classList.remove('puff');void c.offsetWidth;c.classList.add('puff');});
+
+  // 飄出音符
+  spawnNanguoNotes();
+
+  // 發出吹氣聲
+  playTone(200+Math.random()*80,0.25,'sine',0.08);
+
+  // 第一次點擊就隱藏熱點提示
+  if(hotspot)hotspot.classList.add('found');
+
+  cnt.textContent='點擊：'+nanguoClickCount+' 次';
+  if(nanguoClickCount===1)hint.textContent='🎵 噗嗚～他鼓着腮幫子裝得真像！';
+  else if(nanguoClickCount===3)hint.textContent='哈哈，搖頭晃腦演得好投入 😂';
+  else if(nanguoClickCount===5){hint.textContent='夠了夠了，他根本沒出聲！';spawnConfetti(15);playDing();spawnSweat();}
+  else if(nanguoClickCount>5){
+    hint.textContent='你點了好多次～南郭先生快裝不下去了 😅';
+    if(nanguoClickCount%3===0)spawnSweat();
+  }
+}
+
+function spawnNanguoNotes(){
+  const c=document.getElementById('nanguoNoteContainer');if(!c)return;
+  const syms=['♪','♫','♬','🎵','🎶','💨'];
+  const cols=['#c0392b','#d4a017','#2e7d5b','#3a5f8c','#7a4fbf'];
+  const count=4+Math.floor(Math.random()*3);
+  for(let i=0;i<count;i++){
+    setTimeout(()=>{
+      const n=document.createElement('div');n.className='nanguo-note';
+      n.textContent=syms[Math.floor(Math.random()*syms.length)];
+      const centerX=57; // 南郭大約橫向位置
+      const centerY=50; // 南郭大約縱向位置
+      n.style.left=centerX+(Math.random()*8-4)+'%';
+      n.style.top=centerY+(Math.random()*6-3)+'%';
+      n.style.color=cols[Math.floor(Math.random()*cols.length)];
+      n.style.fontSize=(24+Math.random()*18)+'px';
+      const dx1=(Math.random()*40-20)+'px';
+      const dx2=((Math.random()>0.5?1:-1)*(40+Math.random()*60))+'px';
+      n.style.setProperty('--dx1',dx1);n.style.setProperty('--dx2',dx2);
+      c.appendChild(n);setTimeout(()=>n.remove(),1500);
+    },i*80);
+  }
+}
+
+function spawnSweat(){
+  const wrap=document.getElementById('nanguoSceneWrap');if(!wrap)return;
+  const s=document.createElement('div');s.className='sweat-drop';
+  s.textContent='💧';
+  s.style.top='42%';s.style.left='65%';
+  wrap.appendChild(s);setTimeout(()=>s.remove(),1100);
+}
+
+// ============ 找出誰不會吹 ============
+function initFindGame(){
+  findFound=false;
+  const area=document.getElementById('findArea');
+  area.innerHTML='';
+  const nanguoIdx=Math.floor(Math.random()*6);
+  const emojis=['🧑‍🎨','👨‍🎤','🧑‍🎓','👨‍🏫','🧑‍🍳','👨‍🌾'];
+  const realEmoji='🧑‍🎤';
+  for(let i=0;i<6;i++){
+    const m=document.createElement('div');m.className='musician';
+    m.dataset.idx=i;
+    // 大家都是樂師，只是南郭先生表情不同
+    m.textContent=i===nanguoIdx?'🤥':'🎷';
+    m.onclick=()=>clickMusician(m,i===nanguoIdx);
+    area.appendChild(m);
+  }
+  document.getElementById('findHint').textContent='點擊每一位樂師聽聽看 🎵';
+}
+function clickMusician(el,isNanguo){
+  if(findFound)return;
+  if(isNanguo){
+    findFound=true;
+    el.classList.add('found');
+    el.textContent='😱→🏃';
+    document.getElementById('findHint').innerHTML='✅ 找到了！南郭先生嚇得趕緊溜走！';
+    playCorrect();spawnConfetti(30);
+    setTimeout(()=>playFanfare,300);
+    // 其他樂師也亮一下
+    document.querySelectorAll('#findArea .musician').forEach(m=>{if(!m.classList.contains('found')){m.textContent='🎶';m.classList.add('found');}});
+  }else{
+    el.classList.add('wrong-find');
+    el.textContent='🎵';
+    playTone(440+Math.random()*200,0.2,'triangle',0.1);
+    setTimeout(()=>{el.classList.remove('wrong-find');el.textContent='🎷';},600);
+  }
+}
+
+// ============ 五彩紙屑 ============
+function spawnConfetti(n=20){
+  const colors=['#c0392b','#d4a017','#2e7d5b','#3a5f8c','#7a4fbf','#f0c040'];
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const c=document.createElement('div');c.className='confetti';
+      c.style.left=Math.random()*100+'vw';
+      c.style.background=colors[Math.floor(Math.random()*colors.length)];
+      c.style.animationDuration=(1.5+Math.random()*1.5)+'s';
+      c.style.transform='rotate('+Math.random()*360+'deg)';
+      if(Math.random()>0.5)c.style.borderRadius='50%';
+      document.body.appendChild(c);setTimeout(()=>c.remove(),3500);
+    },i*40);
+  }
+}
+
+// ============ 飄落葉子裝飾 ============
+function spawnLeaves(){
+  const leaves=['🍂','🍃','🎋'];
+  setInterval(()=>{
+    if(Math.random()>0.6)return;
+    const l=document.createElement('div');l.className='leaf';
+    l.textContent=leaves[Math.floor(Math.random()*leaves.length)];
+    l.style.left=Math.random()*100+'vw';
+    l.style.animationDuration=(8+Math.random()*8)+'s';
+    l.style.fontSize=(14+Math.random()*14)+'px';
+    document.body.appendChild(l);setTimeout(()=>l.remove(),16000);
+  },2500);
+}
+spawnLeaves();
+
+// ============ 成就徽章 ============
+function updateBadges(){
+  const area=document.getElementById('badgeArea');
+  const badges=[];
+  if(quizAnswers[1])badges.push({t:'🎵 知音人',c:'#c0392b'});
+  if(quizAnswers[2])badges.push({t:'🤔 推理王',c:'#3a5f8c'});
+  if(findFound)badges.push({t:'🔍 偵探高手',c:'#2e7d5b'});
+  if(quizAnswers[4])badges.push({t:'📚 成語小博士',c:'#7a4fbf'});
+  if(poseCount>=5)badges.push({t:'🎭 搖頭晃腦王',c:'#d4a017'});
+  if(badges.length===0){
+    area.innerHTML='<p class="text-[#8a6a4a]">完成故事中的互動題目，就可以解鎖成就徽章哦！</p>';
+  }else{
+    area.innerHTML='<p class="text-lg md:text-xl font-bold text-[#8b2318] mb-3" style="font-family:\'Songti SC\',serif;">🏆 你獲得的成就</p><div class="flex flex-wrap justify-center gap-3">'+
+      badges.map(b=>'<span class="badge" style="background:linear-gradient(135deg,'+b.c+','+shade(b.c)+');color:#fff;">'+b.t+'</span>').join('')+
+      '</div>';
+    if(badges.length>=4){
+      setTimeout(()=>{playFanfare();spawnConfetti(50);},500);
+    }
+  }
+}
+function shade(hex){
+  // 簡單加深
+  const map={'#c0392b':'#8b2318','#3a5f8c':'#254060','#2e7d5b':'#1a5a3a','#7a4fbf':'#5a2f9f','#d4a017':'#8a6010'};
+  return map[hex]||hex;
+}
+
+// ============ 重玩 ============
+function resetGame(){
+  Object.keys(quizAnswers).forEach(k=>quizAnswers[k]=null);
+  poseCount=0;nanguoClickCount=0;findFound=false;
+  const cnt=document.getElementById('nanguoCount');
+  const hint=document.getElementById('nanguoHint');
+  const hotspot=document.getElementById('nanguoHotspot');
+  if(cnt)cnt.textContent='點擊：0 次';
+  if(hint)hint.textContent='點南郭先生讓他裝模作樣吹竽～';
+  if(hotspot)hotspot.classList.remove('found');
+  goScene(0);
+}
+
+// 防止雙擊縮放
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+// 首次用戶點擊啟用音頻（解鎖瀏覽器音頻政策）
+document.addEventListener('click',()=>{initAudio();},{once:true});
+</script>
+</body>
+</html>

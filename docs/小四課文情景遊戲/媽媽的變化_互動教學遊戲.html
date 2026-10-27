@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>媽媽的變化 - 情景互動教學遊戲</title>
+    <script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+        
+        * {
+            font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+        }
+        
+        :root {
+            --primary: #FF8C69;
+            --secondary: #FFB347;
+            --accent: #87CEEB;
+            --warm: #FFF5E6;
+            --text-dark: #4A3728;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #FFF5E6 0%, #FFE4C4 50%, #FFEFD5 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .book-shadow {
+            box-shadow: 0 20px 60px rgba(74, 55, 40, 0.2), 
+                        0 8px 25px rgba(74, 55, 40, 0.1);
+        }
+        
+        .btn-bounce:hover {
+            animation: bounce 0.5s ease;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.1); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .heart-animation {
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.6s ease forwards;
+        }
+        
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .page.active {
+            display: block;
+        }
+        
+        .story-card {
+            background: white;
+            border-radius: 30px;
+            border: 4px solid #FFE4B5;
+        }
+        
+        .highlight-word {
+            background: linear-gradient(120deg, #FFE4B5 0%, #FFDAB9 100%);
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        
+        .highlight-word:hover {
+            background: linear-gradient(120deg, #FFB347 0%, #FF8C69 100%);
+            color: white;
+            transform: scale(1.1);
+        }
+        
+        .compare-card {
+            transition: all 0.4s cubic-bezier(.2,.8,.2,1);
+            cursor: pointer;
+        }
+        
+        .compare-card:hover {
+            transform: translateY(-8px) scale(1.02);
+        }
+        
+        .quiz-option {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .quiz-option:hover {
+            transform: translateX(10px);
+            background: #FFF5E6;
+        }
+        
+        .quiz-option.correct {
+            background: #90EE90 !important;
+            border-color: #228B22 !important;
+        }
+        
+        .quiz-option.wrong {
+            background: #FFB6C1 !important;
+            border-color: #DC143C !important;
+        }
+        
+        .star {
+            font-size: 40px;
+            color: #D3D3D3;
+            transition: all 0.3s ease;
+        }
+        
+        .star.earned {
+            color: #FFD700;
+            text-shadow: 0 0 20px #FFD700;
+            animation: heartbeat 0.5s ease;
+        }
+        
+        .progress-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #DEB887;
+            transition: all 0.3s ease;
+        }
+        
+        .progress-dot.active {
+            background: #FF8C69;
+            transform: scale(1.5);
+            box-shadow: 0 0 15px rgba(255, 140, 105, 0.5);
+        }
+        
+        .progress-dot.completed {
+            background: #90EE90;
+        }
+        
+        .draggable {
+            cursor: grab;
+            transition: all 0.2s ease;
+        }
+        
+        .draggable:active {
+            cursor: grabbing;
+            transform: scale(1.1);
+        }
+        
+        .drop-zone {
+            border: 3px dashed #DEB887;
+            border-radius: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .drop-zone.correct-drop {
+            border-color: #228B22;
+            background: rgba(144, 238, 144, 0.2);
+        }
+        
+        .drop-zone.wrong-drop {
+            border-color: #DC143C;
+            background: rgba(255, 182, 193, 0.2);
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .decoration-heart {
+            position: absolute;
+            opacity: 0.3;
+            animation: float 4s ease-in-out infinite;
+        }
+        
+        .sound-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .sound-btn:hover {
+            transform: scale(1.1) rotate(10deg);
+        }
+        
+        .sound-btn.playing {
+            animation: heartbeat 0.5s ease infinite;
+        }
+        
+        .narration-box {
+            background: linear-gradient(135deg, #FFF8DC 0%, #FAFAD2 100%);
+            border-left: 6px solid #FF8C69;
+        }
+        
+        .emotion-meter {
+            height: 20px;
+            border-radius: 10px;
+            background: linear-gradient(to right, #87CEEB, #90EE90, #FFD700, #FF8C69, #FF6B6B);
+        }
+        
+        .memory-photo {
+            border: 8px solid white;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transform: rotate(-2deg);
+            transition: all 0.3s ease;
+        }
+        
+        .memory-photo:hover {
+            transform: rotate(0deg) scale(1.05);
+        }
+
+        /* 找不同熱點樣式 */
+        .find-diff-container {
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* 可點擊熱點區域 - 擴大為更容易點擊 */
+        .diff-hotspot {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 4px solid transparent;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            /* 擴大點擊判定範圍 */
+            margin: -20px;
+        }
+
+        /* 還未找到時的hover提示 */
+        .diff-hotspot:not(.found):hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        .diff-hotspot.hint-pulse {
+            border-color: #FFD700;
+            animation: pulse-hint 1s ease-in-out infinite;
+        }
+
+        @keyframes pulse-hint {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(255, 215, 0, 0.7); transform: translate(-50%, -50%) scale(1); }
+            50% { box-shadow: 0 0 0 25px rgba(255, 215, 0, 0); transform: translate(-50%, -50%) scale(1.15); }
+        }
+
+        .diff-hotspot.found {
+            border-color: #32CD32;
+            background: rgba(50, 205, 50, 0.25);
+            pointer-events: none;
+        }
+
+        .diff-hotspot.found::after {
+            content: '✅';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            animation: pop-in 0.4s cubic-bezier(.2,.8,.2,1);
+        }
+
+        .diff-wrong-click {
+            animation: shake-wrong 0.4s ease;
+        }
+
+        @keyframes shake-wrong {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0); }
+            25% { transform: translate(-55%, -50%) rotate(-5deg); }
+            75% { transform: translate(-45%, -50%) rotate(5deg); }
+        }
+
+        .found-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #90EE90, #32CD32);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 16px;
+            margin: 4px;
+            animation: badge-pop 0.5s cubic-bezier(.2,.8,.2,1);
+        }
+
+        @keyframes badge-pop {
+            0% { transform: scale(0); opacity: 0; }
+            70% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes pop-in {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            70% { transform: translate(-50%, -50%) scale(1.3); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 9999;
+        }
+    </style>
+</head>
+<body class="pb-8">
+    <!-- 背景裝飾 -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden">
+        <div class="decoration-heart text-6xl" style="top: 10%; left: 5%; animation-delay: 0s;">💕</div>
+        <div class="decoration-heart text-4xl" style="top: 20%; right: 8%; animation-delay: 1s;">💝</div>
+        <div class="decoration-heart text-5xl" style="bottom: 30%; left: 8%; animation-delay: 2s;">❤️</div>
+        <div class="decoration-heart text-3xl" style="bottom: 20%; right: 5%; animation-delay: 0.5s;">🧡</div>
+    </div>
+
+    <!-- 進度條 -->
+    <div id="progressBar" class="fixed top-0 left-0 right-0 bg-white/90 backdrop-blur-md z-50 py-3 px-4 shadow-lg" style="display: none;">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-4">
+            <button onclick="goHome()" class="text-2xl hover:scale-110 transition-transform">🏠</button>
+            <div class="flex-1 flex justify-center gap-3" id="progressDots"></div>
+            <div class="flex items-center gap-2">
+                <span class="text-2xl">⭐</span>
+                <span id="scoreDisplay" class="text-xl font-bold text-orange-500">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 開始頁面 -->
+    <div id="page-start" class="page active min-h-screen flex items-center justify-center p-4 pt-20">
+        <div class="text-center max-w-2xl mx-auto">
+            <div class="float-animation mb-8">
+                <div class="text-8xl md:text-9xl heart-animation mb-4">👩‍👧‍👦</div>
+            </div>
+            <h1 class="text-4xl md:text-6xl font-black text-[#4A3728] mb-4 leading-tight">
+                媽媽的變化
+            </h1>
+            <p class="text-xl md:text-2xl text-[#8B7355] mb-8">
+                ～ 情景互動教學遊戲 ～
+            </p>
+            <div class="story-card book-shadow p-6 md:p-8 mb-8">
+                <p class="text-lg md:text-xl text-[#4A3728] leading-relaxed">
+                    「我愛我的媽媽。我心疼我的媽媽。」<br>
+                    讓我們一起走進這個溫暖感人的故事，<br>
+                    感受母愛的偉大...
+                </p>
+            </div>
+            <button onclick="startGame()" class="btn-bounce bg-gradient-to-r from-orange-400 to-pink-400 text-white text-2xl md:text-3xl font-bold py-5 px-12 rounded-full shadow-2xl hover:shadow-xl transition-all">
+                🎮 開始遊戲
+            </button>
+            <div class="mt-8 flex justify-center gap-4 text-4xl">
+                <span class="float-animation" style="animation-delay: 0s;">📖</span>
+                <span class="float-animation" style="animation-delay: 0.3s;">🔍</span>
+                <span class="float-animation" style="animation-delay: 0.6s;">🎯</span>
+                <span class="float-animation" style="animation-delay: 0.9s;">💝</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 閱讀頁面 - 第一段 -->
+    <div id="page-read1" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-4xl mx-auto">
+            <div class="story-card book-shadow p-6 md:p-10">
+                <div class="text-center mb-6">
+                    <span class="inline-block bg-yellow-100 text-yellow-800 text-lg font-bold px-6 py-2 rounded-full">📖 故事閱讀 - 第1頁</span>
+                </div>
+                
+                <div class="narration-box rounded-2xl p-6 mb-6">
+                    <div class="flex items-start gap-4">
+                        <button onclick="playSound('emotional')" class="sound-btn flex-shrink-0 text-4xl">🔊</button>
+                        <p class="text-xl md:text-2xl text-[#4A3728] leading-loose">
+                            我愛我的媽媽。<br>
+                            我心疼我的媽媽。
+                        </p>
+                    </div>
+                </div>
+
+                <p class="text-lg md:text-xl text-[#4A3728] leading-loose mb-6 text-center">
+                    媽媽從前不是現在這個樣子。<br>
+                    我常常捧起媽媽過去的照片看著...
+                </p>
+
+                <div class="flex justify-center mb-6">
+                    <div class="memory-photo rounded-2xl overflow-hidden max-w-md w-full">
+                        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/f68d2d0_qwen_1792375084126149806_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792375084126149806_1.png%22" alt="年輕時的媽媽" class="w-full h-auto">
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-pink-50 to-orange-50 rounded-2xl p-6 mb-6">
+                    <p class="text-lg md:text-xl text-[#4A3728] leading-loose">
+                        那<span class="highlight-word" onclick="showWordMeaning('烏黑濃密')">烏黑而濃密</span>的頭髮，襯托著<span class="highlight-word" onclick="showWordMeaning('端莊秀麗')">端莊秀麗</span>的面龐。<br>
+                        薄薄的雙脣<span class="highlight-word" onclick="showWordMeaning('微笑')">微微笑著</span>，露出整齊的、像白玉般的牙齒，<br>
+                        一雙明亮的大眼睛在長長的睫毛下閃爍著<span class="highlight-word" onclick="showWordMeaning('青春光彩')">青春的光彩</span>。
+                    </p>
+                </div>
+
+                <div class="bg-blue-50 rounded-2xl p-6 mb-6">
+                    <p class="text-lg md:text-xl text-[#4A3728] leading-loose text-center italic">
+                        那時候來我家玩的同學常用<span class="text-pink-500 font-bold">羨慕</span>的口吻對我說：<br>
+                        「你媽媽多美呀！」
+                    </p>
+                </div>
+
+                <div id="wordPopup" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onclick="hideWordPopup()">
+                    <div class="bg-white rounded-3xl p-8 max-w-md w-full text-center book-shadow" onclick="event.stopPropagation()">
+                        <div id="wordPopupIcon" class="text-6xl mb-4">📝</div>
+                        <h3 id="wordPopupTitle" class="text-3xl font-bold text-orange-500 mb-4"></h3>
+                        <p id="wordPopupMeaning" class="text-xl text-[#4A3728] mb-6"></p>
+                        <button onclick="hideWordPopup()" class="bg-orange-400 text-white text-lg font-bold py-3 px-8 rounded-full">知道了！</button>
+                    </div>
+                </div>
+
+                <div class="flex justify-center mt-8">
+                    <button onclick="nextPage()" class="btn-bounce bg-gradient-to-r from-green-400 to-teal-400 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg">
+                        下一頁 ➡️
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 閱讀頁面 - 第二段 -->
+    <div id="page-read2" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-4xl mx-auto">
+            <div class="story-card book-shadow p-6 md:p-10">
+                <div class="text-center mb-6">
+                    <span class="inline-block bg-blue-100 text-blue-800 text-lg font-bold px-6 py-2 rounded-full">📖 故事閱讀 - 第2頁</span>
+                </div>
+
+                <div class="narration-box rounded-2xl p-6 mb-6">
+                    <div class="flex items-start gap-4">
+                        <button onclick="playSound('sad')" class="sound-btn flex-shrink-0 text-4xl">🔊</button>
+                        <p class="text-xl md:text-2xl text-[#4A3728] leading-loose">
+                            可是現在，<br>
+                            媽媽的模樣變化真大呀！
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex justify-center mb-6">
+                    <div class="memory-photo rounded-2xl overflow-hidden max-w-md w-full" style="transform: rotate(2deg); filter: sepia(0.2);">
+                        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/81f7842_qwen_1792376213916868994_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376213916868994_1.png%22" alt="現在的媽媽" class="w-full h-auto">
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-gray-50 to-blue-50 rounded-2xl p-6 mb-6">
+                    <p class="text-lg md:text-xl text-[#4A3728] leading-loose">
+                        <span class="highlight-word" onclick="showWordMeaning('稀疏銀絲')">稀疏的頭髮</span>夾雜著許多<span class="highlight-word" onclick="showWordMeaning('銀絲')">銀絲</span>。<br>
+                        <span class="highlight-word" onclick="showWordMeaning('瘦削')">瘦削</span>的面龐上，兩道皺紋橫在眉毛之間；<br>
+                        嘴巴乾澀，嘴角被皺紋牽得向後咧著；<br>
+                        眼睛依然是那麼大，可是已經<span class="highlight-word" onclick="showWordMeaning('失神')">失去了明亮的光彩</span>，<br>
+                        有時還會<span class="highlight-word" onclick="showWordMeaning('凝視')">失神地凝視著前方</span>。
+                    </p>
+                </div>
+
+                <div class="bg-amber-50 border-l-4 border-amber-400 rounded-r-2xl p-6 mb-6">
+                    <p class="text-lg md:text-xl text-[#4A3728] leading-loose">
+                        是的，媽媽變老了，跟四十歲的年齡<span class="text-red-500 font-bold">極不相稱</span>。<br>
+                        她從甚麼時候變老的呢？<br>
+                        也許是從<span class="text-blue-500 font-bold">爸爸去世</span>的時候開始變的吧！
+                    </p>
+                </div>
+
+                <div class="flex justify-center mb-6">
+                    <div class="memory-photo rounded-2xl overflow-hidden max-w-md w-full" style="transform: rotate(-1deg);">
+                        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/59e332d_qwen_1792375084414970134_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792375084414970134_1.png%22" alt="我和媽媽" class="w-full h-auto">
+                    </div>
+                </div>
+
+                <div class="bg-gradient-to-r from-pink-100 to-red-100 rounded-2xl p-6 text-center">
+                    <p class="text-2xl md:text-3xl text-[#4A3728] font-bold leading-loose">
+                        我愛我的媽媽。<br>
+                        我心疼我的媽媽。<span class="heart-animation inline-block">❤️</span>
+                    </p>
+                </div>
+
+                <div class="flex justify-center gap-4 mt-8 flex-wrap">
+                    <button onclick="prevPage()" class="btn-bounce bg-gray-400 text-white text-xl font-bold py-4 px-8 rounded-full shadow-lg">
+                        ⬅️ 上一頁
+                    </button>
+                    <button onclick="nextPage()" class="btn-bounce bg-gradient-to-r from-purple-400 to-pink-400 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg">
+                        開始互動 🎯
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 對比觀察頁面 - 大家來找碴 -->
+    <div id="page-compare" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-4">
+                <h2 class="text-3xl md:text-4xl font-black text-[#4A3728] mb-2">🔍 大家來找碴</h2>
+                <p class="text-lg md:text-xl text-[#8B7355]">仔細對照課文，點擊圖片中媽媽的 <span class="text-orange-500 font-bold">頭髮、眉毛中間、眼睛、臉頰、嘴巴</span> 找出5處變化！</p>
+            </div>
+
+            <!-- 進度與提示 -->
+            <div class="flex flex-wrap justify-center items-center gap-4 mb-4">
+                <div class="bg-white rounded-full px-6 py-2 shadow-lg flex items-center gap-2">
+                    <span class="text-xl">🔎 已找到：</span>
+                    <span id="foundCount" class="text-2xl font-bold text-green-500">0</span>
+                    <span class="text-xl">/5</span>
+                </div>
+                <button id="hintBtn" onclick="showHint()" class="btn-bounce bg-gradient-to-r from-yellow-400 to-orange-400 text-white text-lg font-bold py-2 px-6 rounded-full shadow-lg flex items-center gap-2">
+                    💡 提示（<span id="hintCount">3</span>次）
+                </button>
+            </div>
+
+            <!-- 已找到的差異徽章 -->
+            <div id="foundBadges" class="flex flex-wrap justify-center gap-2 mb-4 min-h-[45px]">
+            </div>
+
+            <!-- 課文原文對照 -->
+            <div class="grid md:grid-cols-2 gap-4 mb-4">
+                <div class="bg-gradient-to-r from-pink-50 to-orange-50 rounded-2xl p-4 border-2 border-pink-200">
+                    <div class="text-center mb-2">
+                        <span class="inline-block bg-green-100 text-green-700 text-lg font-bold px-4 py-1 rounded-full">📜 課文原文 - 從前</span>
+                    </div>
+                    <p class="text-base md:text-lg text-[#4A3728] leading-relaxed text-center">
+                        「那<span class="font-bold text-pink-600">烏黑而濃密</span>的頭髮，<br>
+                        襯托着<span class="font-bold text-pink-600">端莊秀麗</span>的面龐。<br>
+                        <span class="font-bold text-pink-600">薄薄的雙脣微微</span>笑着，<br>
+                        露出整齊的、像白玉般的牙齒，<br>
+                        一雙<span class="font-bold text-pink-600">明亮的大眼睛</span>在長長的睫毛下<br>
+                        閃爍着青春的光彩。」
+                    </p>
+                </div>
+                <div class="bg-gradient-to-r from-gray-50 to-blue-50 rounded-2xl p-4 border-2 border-blue-200">
+                    <div class="text-center mb-2">
+                        <span class="inline-block bg-orange-100 text-orange-700 text-lg font-bold px-4 py-1 rounded-full">📜 課文原文 - 現在</span>
+                    </div>
+                    <p class="text-base md:text-lg text-[#4A3728] leading-relaxed text-center">
+                        「<span class="font-bold text-blue-600">稀疏的頭髮</span>夾雜着許多<span class="font-bold text-blue-600">銀絲</span>。<br>
+                        <span class="font-bold text-blue-600">瘦削</span>的面龐上，<br>
+                        <span class="font-bold text-blue-600">兩道皺紋橫在眉毛之間</span>；<br>
+                        <span class="font-bold text-blue-600">嘴巴乾澀，嘴角</span>被皺紋牽得向後咧着；<br>
+                        <span class="font-bold text-blue-600">眼睛</span>依然是那麼大，<br>
+                        可是已經<span class="font-bold text-blue-600">失去了明亮的光彩</span>。」
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6 mb-6">
+                <!-- 從前的媽媽 -->
+                <div class="compare-card story-card book-shadow p-4 md:p-6">
+                    <div class="text-center mb-3">
+                        <span class="inline-block bg-green-100 text-green-700 text-xl font-bold px-6 py-2 rounded-full">🌸 從前的媽媽</span>
+                    </div>
+                    <div class="find-diff-container rounded-2xl overflow-hidden relative" id="beforeImageContainer">
+                        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/f68d2d0_qwen_1792375084126149806_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792375084126149806_1.png%22" alt="從前" class="w-full h-auto block" onclick="handleDiffClick(event, 'before')">
+                        <!-- 熱點會動態生成 -->
+                    </div>
+                </div>
+
+                <!-- 現在的媽媽 -->
+                <div class="compare-card story-card book-shadow p-4 md:p-6">
+                    <div class="text-center mb-3">
+                        <span class="inline-block bg-orange-100 text-orange-700 text-xl font-bold px-6 py-2 rounded-full">🍂 現在的媽媽</span>
+                    </div>
+                    <div class="find-diff-container rounded-2xl overflow-hidden relative" id="afterImageContainer" style="filter: sepia(0.15);">
+                        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/81f7842_qwen_1792376213916868994_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792376213916868994_1.png%22" alt="現在" class="w-full h-auto block" onclick="handleDiffClick(event, 'after')">
+                        <!-- 熱點會動態生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="compareFeedback" class="story-card book-shadow p-6 text-center mb-6 hidden">
+                <div class="text-5xl mb-4">🎉</div>
+                <h3 class="text-2xl font-bold text-green-600 mb-4">太厲害了！你找到了所有變化！</h3>
+                
+                <!-- 對比表格 -->
+                <div class="overflow-x-auto mb-4">
+                    <table class="w-full text-lg border-collapse">
+                        <thead>
+                            <tr class="bg-gradient-to-r from-orange-100 to-pink-100">
+                                <th class="border-2 border-orange-300 p-3 text-[#4A3728]">部位</th>
+                                <th class="border-2 border-green-300 p-3 text-green-700">🌸 從前的媽媽</th>
+                                <th class="border-2 border-orange-300 p-3 text-orange-700">🍂 現在的媽媽</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="bg-white hover:bg-orange-50">
+                                <td class="border-2 border-gray-200 p-3 font-bold">👩‍🦳 頭髮</td>
+                                <td class="border-2 border-gray-200 p-3">烏黑而濃密</td>
+                                <td class="border-2 border-gray-200 p-3">稀疏，夾雜許多銀絲（白髮）</td>
+                            </tr>
+                            <tr class="bg-gray-50 hover:bg-orange-50">
+                                <td class="border-2 border-gray-200 p-3 font-bold">🧓 眉毛中間</td>
+                                <td class="border-2 border-gray-200 p-3">光滑沒有皺紋</td>
+                                <td class="border-2 border-gray-200 p-3">兩道皺紋橫在眉毛之間</td>
+                            </tr>
+                            <tr class="bg-white hover:bg-orange-50">
+                                <td class="border-2 border-gray-200 p-3 font-bold">👀 眼睛</td>
+                                <td class="border-2 border-gray-200 p-3">明亮的大眼睛，閃爍青春光彩</td>
+                                <td class="border-2 border-gray-200 p-3">依然大，但失去明亮光彩，有時失神</td>
+                            </tr>
+                            <tr class="bg-gray-50 hover:bg-orange-50">
+                                <td class="border-2 border-gray-200 p-3 font-bold">😔 臉頰</td>
+                                <td class="border-2 border-gray-200 p-3">端莊秀麗，飽滿圓潤</td>
+                                <td class="border-2 border-gray-200 p-3">瘦削憔悴</td>
+                            </tr>
+                            <tr class="bg-white hover:bg-orange-50">
+                                <td class="border-2 border-gray-200 p-3 font-bold">😶 嘴巴/嘴角</td>
+                                <td class="border-2 border-gray-200 p-3">薄薄雙脣微微笑着，飽滿紅潤</td>
+                                <td class="border-2 border-gray-200 p-3">嘴巴乾澀，嘴角被皺紋牽着</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="bg-amber-50 rounded-2xl p-4 mt-4">
+                    <p class="text-lg text-[#4A3728] font-bold">💡 為什麼媽媽變老了？</p>
+                    <p class="text-lg text-[#4A3728] mt-2">是對家人的牽掛，是生活的辛苦，更是對我們滿滿的愛 ❤️</p>
+                    <p class="text-base text-[#8B7355] mt-2 italic">「也許是從爸爸去世的時候開始變的吧！」媽媽獨自承擔了家庭的重擔...</p>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-4 flex-wrap">
+                <button onclick="prevPage()" class="btn-bounce bg-gray-400 text-white text-xl font-bold py-4 px-8 rounded-full shadow-lg">
+                    ⬅️ 重看故事
+                </button>
+                <button id="compareNextBtn" onclick="nextPage()" class="btn-bounce bg-gradient-to-r from-blue-400 to-purple-400 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg opacity-50 pointer-events-none">
+                    繼續學習 ➡️
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 詞語學習頁面 -->
+    <div id="page-vocab" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl md:text-4xl font-black text-[#4A3728] mb-2">📝 詞語小博士</h2>
+                <p class="text-lg text-[#8B7355]">把詞語拖到正確的解釋旁邊！</p>
+            </div>
+
+            <div class="story-card book-shadow p-6 md:p-8 mb-6">
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-[#4A3728] mb-4 text-center">✨ 詞語庫（拖動我）✨</h3>
+                    <div class="flex flex-wrap justify-center gap-4" id="vocabBank">
+                        <div class="draggable bg-gradient-to-r from-pink-400 to-rose-400 text-white text-lg font-bold py-3 px-6 rounded-2xl shadow-lg" draggable="true" data-word="端莊秀麗">端莊秀麗</div>
+                        <div class="draggable bg-gradient-to-r from-orange-400 to-amber-400 text-white text-lg font-bold py-3 px-6 rounded-2xl shadow-lg" draggable="true" data-word="凝視">凝視</div>
+                        <div class="draggable bg-gradient-to-r from-blue-400 to-cyan-400 text-white text-lg font-bold py-3 px-6 rounded-2xl shadow-lg" draggable="true" data-word="瘦削">瘦削</div>
+                        <div class="draggable bg-gradient-to-r from-purple-400 to-violet-400 text-white text-lg font-bold py-3 px-6 rounded-2xl shadow-lg" draggable="true" data-word="銀絲">銀絲</div>
+                        <div class="draggable bg-gradient-to-r from-green-400 to-emerald-400 text-white text-lg font-bold py-3 px-6 rounded-2xl shadow-lg" draggable="true" data-word="失神">失神</div>
+                    </div>
+                </div>
+
+                <div class="space-y-4" id="vocabQuestions">
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <div class="drop-zone flex-1 min-w-[200px] p-4 bg-gray-50 text-lg text-[#4A3728]" data-answer="銀絲">
+                            比喻白頭髮，形容頭髮變白了
+                        </div>
+                        <div class="w-16 h-16 flex items-center justify-center text-3xl vocab-result" data-target="銀絲"></div>
+                    </div>
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <div class="drop-zone flex-1 min-w-[200px] p-4 bg-gray-50 text-lg text-[#4A3728]" data-answer="端莊秀麗">
+                            形容儀表端莊、容貌美麗
+                        </div>
+                        <div class="w-16 h-16 flex items-center justify-center text-3xl vocab-result" data-target="端莊秀麗"></div>
+                    </div>
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <div class="drop-zone flex-1 min-w-[200px] p-4 bg-gray-50 text-lg text-[#4A3728]" data-answer="瘦削">
+                            形容身體或臉龐非常瘦
+                        </div>
+                        <div class="w-16 h-16 flex items-center justify-center text-3xl vocab-result" data-target="瘦削"></div>
+                    </div>
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <div class="drop-zone flex-1 min-w-[200px] p-4 bg-gray-50 text-lg text-[#4A3728]" data-answer="凝視">
+                            聚精會神地看，注視很久
+                        </div>
+                        <div class="w-16 h-16 flex items-center justify-center text-3xl vocab-result" data-target="凝視"></div>
+                    </div>
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <div class="drop-zone flex-1 min-w-[200px] p-4 bg-gray-50 text-lg text-[#4A3728]" data-answer="失神">
+                            形容精神不集中，眼神獃滯
+                        </div>
+                        <div class="w-16 h-16 flex items-center justify-center text-3xl vocab-result" data-target="失神"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="vocabFeedback" class="story-card book-shadow p-6 text-center mb-6 hidden">
+                <div class="text-5xl mb-4">🏆</div>
+                <h3 class="text-2xl font-bold text-purple-600 mb-2">詞語小博士！</h3>
+                <p class="text-lg text-[#4A3728]">你已經掌握了課文中的重點詞語，真棒！</p>
+            </div>
+
+            <div class="flex justify-center gap-4 flex-wrap">
+                <button onclick="prevPage()" class="btn-bounce bg-gray-400 text-white text-xl font-bold py-4 px-8 rounded-full shadow-lg">
+                    ⬅️ 上一關
+                </button>
+                <button id="vocabNextBtn" onclick="nextPage()" class="btn-bounce bg-gradient-to-r from-yellow-400 to-orange-400 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg opacity-50 pointer-events-none">
+                    知識問答 🎯
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 問答測驗頁面 -->
+    <div id="page-quiz" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl md:text-4xl font-black text-[#4A3728] mb-2">🎯 理解小測驗</h2>
+                <p class="text-lg text-[#8B7355]">選出正確的答案，看看你學會了多少！</p>
+            </div>
+
+            <div id="quizContainer" class="space-y-6">
+                <!-- 題目會動態生成 -->
+            </div>
+
+            <div id="quizResult" class="hidden story-card book-shadow p-8 text-center mt-8">
+                <div class="text-6xl mb-4" id="quizEmoji">🌟</div>
+                <h3 class="text-3xl font-bold text-[#4A3728] mb-2" id="quizTitle">太棒了！</h3>
+                <p class="text-xl text-[#8B7355] mb-4" id="quizMessage"></p>
+                <div class="flex justify-center gap-2 mb-6" id="quizStars">
+                    <span class="star">⭐</span>
+                    <span class="star">⭐</span>
+                    <span class="star">⭐</span>
+                </div>
+                <button onclick="nextPage()" class="btn-bounce bg-gradient-to-r from-red-400 to-pink-400 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg">
+                    製作愛心卡片 💝
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 愛心卡片頁面 -->
+    <div id="page-card" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-4xl mx-auto">
+            <div class="text-center mb-6">
+                <h2 class="text-3xl md:text-4xl font-black text-[#4A3728] mb-2">💝 媽媽，我想對您說</h2>
+                <p class="text-lg text-[#8B7355]">點擊愛心，寫下你想對媽媽說的話吧！</p>
+            </div>
+
+            <div class="story-card book-shadow p-6 md:p-10">
+                <div class="bg-gradient-to-br from-pink-50 via-red-50 to-orange-50 rounded-3xl p-6 md:p-10 text-center relative overflow-hidden">
+                    <div class="absolute top-4 left-4 text-4xl opacity-50 float-animation">💕</div>
+                    <div class="absolute top-4 right-4 text-4xl opacity-50 float-animation" style="animation-delay: 1s;">💖</div>
+                    <div class="absolute bottom-4 left-4 text-4xl opacity-50 float-animation" style="animation-delay: 0.5s;">🧡</div>
+                    <div class="absolute bottom-4 right-4 text-4xl opacity-50 float-animation" style="animation-delay: 1.5s;">💗</div>
+
+                    <div class="text-8xl md:text-9xl heart-animation mb-6">❤️</div>
+                    
+                    <h3 class="text-2xl md:text-3xl font-bold text-[#4A3728] mb-6">親愛的媽媽：</h3>
+                    
+                    <div class="bg-white/80 rounded-2xl p-6 mb-6 min-h-[200px]">
+                        <textarea id="loveMessage" class="w-full h-40 bg-transparent text-xl md:text-2xl text-[#4A3728] text-center resize-none outline-none leading-relaxed" placeholder="在這裡寫下你想對媽媽說的話...&#10;例如：媽媽您辛苦了！我愛您！"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-3 mb-6">
+                        <button onclick="addEmoji('媽媽您辛苦了！')" class="bg-white text-lg px-4 py-2 rounded-full shadow hover:shadow-lg transition-shadow">媽媽您辛苦了！</button>
+                        <button onclick="addEmoji('我愛您！❤️')" class="bg-white text-lg px-4 py-2 rounded-full shadow hover:shadow-lg transition-shadow">我愛您！❤️</button>
+                        <button onclick="addEmoji('謝謝您為我付出的一切！')" class="bg-white text-lg px-4 py-2 rounded-full shadow hover:shadow-lg transition-shadow">謝謝您！</button>
+                        <button onclick="addEmoji('我會好好孝順您！')" class="bg-white text-lg px-4 py-2 rounded-full shadow hover:shadow-lg transition-shadow">我會孝順您！</button>
+                    </div>
+
+                    <button onclick="finishCard()" class="btn-bounce bg-gradient-to-r from-red-400 via-pink-400 to-orange-400 text-white text-2xl font-bold py-5 px-12 rounded-full shadow-2xl heart-animation">
+                        🎉 完成！送出愛心
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 結束頁面 -->
+    <div id="page-end" class="page min-h-screen p-4 pt-24">
+        <div class="max-w-3xl mx-auto text-center">
+            <div class="text-8xl md:text-9xl mb-6 float-animation">🏆</div>
+            <h1 class="text-4xl md:text-5xl font-black text-[#4A3728] mb-4">恭喜你完成學習！</h1>
+            <p class="text-xl text-[#8B7355] mb-8">你已經完成了《媽媽的變化》所有互動學習</p>
+
+            <div class="story-card book-shadow p-8 mb-8">
+                <h3 class="text-2xl font-bold text-orange-500 mb-6">🌟 學習成果 🌟</h3>
+                <div class="flex justify-center gap-4 mb-6" id="finalStars">
+                    <span class="star text-5xl">⭐</span>
+                    <span class="star text-5xl">⭐</span>
+                    <span class="star text-5xl">⭐</span>
+                    <span class="star text-5xl">⭐</span>
+                    <span class="star text-5xl">⭐</span>
+                </div>
+                <div class="text-3xl font-bold text-[#4A3728] mb-4">
+                    總分：<span id="finalScore" class="text-orange-500">0</span> 分
+                </div>
+                <div class="bg-gradient-to-r from-pink-50 to-orange-50 rounded-2xl p-6">
+                    <p class="text-xl text-[#4A3728] leading-loose">
+                        "我愛我的媽媽。我心疼我的媽媽。"<br><br>
+                        媽媽的白髮和皺紋，都是對我們愛的印記。<br>
+                        讓我們用行動回報媽媽的愛吧！<span class="heart-animation inline-block">❤️</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-center gap-4 flex-wrap">
+                <button onclick="restartGame()" class="btn-bounce bg-gradient-to-r from-blue-400 to-purple-400 text-white text-xl font-bold py-4 px-10 rounded-full shadow-lg">
+                    🔄 再玩一次
+                </button>
+            </div>
+
+            <div class="mt-8 flex justify-center gap-6 text-5xl">
+                <span class="float-animation" style="animation-delay: 0s;">👩‍👧</span>
+                <span class="float-animation" style="animation-delay: 0.2s;">💕</span>
+                <span class="float-animation" style="animation-delay: 0.4s;">📖</span>
+                <span class="float-animation" style="animation-delay: 0.6s;">⭐</span>
+                <span class="float-animation" style="animation-delay: 0.8s;">💝</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 遊戲狀態
+        let currentPage = 0;
+        let score = 0;
+        let diffFoundCount = 0;
+        let hintsRemaining = 3;
+        let vocabCorrect = 0;
+        let quizAnswered = 0;
+        let audioContext = null;
+
+        // 5處不同的位置（百分比，基於圖片尺寸）
+        // 按照指定部位：頭髮、眉毛中間、眼睛、臉頰、嘴巴/嘴角
+        const differences = [
+            {
+                id: 'hair',
+                name: '👩‍🦳 頭髮：烏黑濃密 → 稀疏有銀絲',
+                before: { x: 50, y: 12 },
+                after: { x: 50, y: 12 }
+            },
+            {
+                id: 'eyebrow',
+                name: '🧓 眉毛中間：光滑 → 出現皺紋',
+                before: { x: 50, y: 30 },
+                after: { x: 50, y: 30 }
+            },
+            {
+                id: 'eyes',
+                name: '👀 眼睛：明亮有神 → 失去光彩',
+                before: { x: 50, y: 38 },
+                after: { x: 50, y: 38 }
+            },
+            {
+                id: 'cheek',
+                name: '😔 臉頰：端莊飽滿 → 瘦削憔悴',
+                before: { x: 50, y: 52 },
+                after: { x: 50, y: 52 }
+            },
+            {
+                id: 'mouth',
+                name: '😶 嘴巴嘴角：微笑飽滿 → 乾澀下垂',
+                before: { x: 50, y: 60 },
+                after: { x: 50, y: 60 }
+            }
+        ];
+        let foundDifferences = new Set();
+        let hintingDiff = null;
+
+        const pages = [
+            'page-start', 'page-read1', 'page-read2', 'page-compare', 
+            'page-vocab', 'page-quiz', 'page-card', 'page-end'
+        ];
+
+        const quizQuestions = [
+            {
+                question: "媽媽從前的頭髮是什麼樣子的？",
+                options: ["稀疏夾雜銀絲", "烏黑而濃密", "很短很黃", "花白禿頂"],
+                answer: 1,
+                explanation: "課文中寫道：「那烏黑而濃密的頭髮，襯托著端莊秀麗的面龐。」"
+            },
+            {
+                question: "為什麼媽媽四十歲就變老了？",
+                options: ["因為工作太累", "因為爸爸去世，生活辛苦", "因為生病", "因為年紀本來就大了"],
+                answer: 1,
+                explanation: "課文中提到：「也許是從爸爸去世的時候開始變的吧！」媽媽獨自承擔家庭重擔。"
+            },
+            {
+                question: "作者對媽媽懷著怎樣的感情？",
+                options: ["討厭和煩惱", "害怕和畏懼", "愛和心疼", "沒有感覺"],
+                answer: 2,
+                explanation: "文章開頭和結尾都寫道：「我愛我的媽媽。我心疼我的媽媽。」"
+            },
+            {
+                question: "「銀絲」在文中指的是什麼？",
+                options: ["銀色的絲線", "白頭髮", "眼淚", "閃亮的裝飾品"],
+                answer: 1,
+                explanation: "「銀絲」比喻白頭髮，形容媽媽因為操勞而長出了白髮。"
+            },
+            {
+                question: "讀完這篇課文，我們應該怎樣對待媽媽？",
+                options: ["讓媽媽一個人做家務", "體諒媽媽的辛苦，孝順媽媽", "經常對媽媽發脾氣", "只顧自己玩"],
+                answer: 1,
+                explanation: "媽媽為家庭付出很多，我們要學會感恩，體諒媽媽，用行動回報媽媽的愛。"
+            }
+        ];
+
+        // 音效系統
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSound(type) {
+            initAudio();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            switch(type) {
+                case 'click':
+                    oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(600, audioContext.currentTime + 0.1);
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+                case 'correct':
+                    const notes = [523, 659, 784];
+                    notes.forEach((freq, i) => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.1, audioContext.currentTime + i * 0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + i * 0.1 + 0.2);
+                        osc.start(audioContext.currentTime + i * 0.1);
+                        osc.stop(audioContext.currentTime + i * 0.1 + 0.2);
+                    });
+                    break;
+                case 'wrong':
+                    oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(150, audioContext.currentTime + 0.3);
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    break;
+                case 'emotional':
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(440, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(349, audioContext.currentTime + 0.5);
+                    gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 1);
+                    break;
+                case 'sad':
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(392, audioContext.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(294, audioContext.currentTime + 0.8);
+                    gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1.2);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 1.2);
+                    break;
+            }
+        }
+
+        // 詞語解釋
+        const wordMeanings = {
+            '烏黑濃密': { icon: '💇‍♀️', meaning: '形容頭髮又黑又多，非常健康美麗。' },
+            '端莊秀麗': { icon: '😊', meaning: '端莊：舉止文雅穩重；秀麗：清秀美麗。形容人儀表美麗、舉止得體。' },
+            '微笑': { icon: '😊', meaning: '不顯著地、不出聲地笑，表達溫和友善的感情。' },
+            '青春光彩': { icon: '✨', meaning: '年輕人特有的活力和美麗的光澤。' },
+            '稀疏銀絲': { icon: '👵', meaning: '頭髮變少了，還夾雜著白頭髮（銀絲比喻白髮）。' },
+            '銀絲': { icon: '👩‍🦳', meaning: '比喻白頭髮，形容頭髮因為操勞而變白。' },
+            '瘦削': { icon: '😔', meaning: '形容身體或臉龐非常瘦，有時候是因為勞累或操心造成的。' },
+            '失神': { icon: '😢', meaning: '形容精神不集中、眼神獃滯，好像在想心事的樣子。' },
+            '凝視': { icon: '👀', meaning: '聚精會神地看著某個地方，看很久都不轉移視線。' }
+        };
+
+        function showWordMeaning(word) {
+            playSound('click');
+            const data = wordMeanings[word];
+            if (data) {
+                document.getElementById('wordPopupIcon').textContent = data.icon;
+                document.getElementById('wordPopupTitle').textContent = word;
+                document.getElementById('wordPopupMeaning').textContent = data.meaning;
+                document.getElementById('wordPopup').classList.remove('hidden');
+            }
+        }
+
+        function hideWordPopup() {
+            document.getElementById('wordPopup').classList.add('hidden');
+        }
+
+        // 頁面導航
+        function showPage(pageIndex) {
+            pages.forEach((pageId, i) => {
+                document.getElementById(pageId).classList.toggle('active', i === pageIndex);
+            });
+            currentPage = pageIndex;
+            updateProgress();
+            window.scrollTo(0, 0);
+        }
+
+        function nextPage() {
+            playSound('click');
+            if (currentPage === 4 && quizAnswered === 0) {
+                renderQuiz();
+            }
+            if (currentPage < pages.length - 1) {
+                showPage(currentPage + 1);
+            }
+        }
+
+        function prevPage() {
+            playSound('click');
+            if (currentPage > 0) {
+                showPage(currentPage - 1);
+            }
+        }
+
+        function goHome() {
+            playSound('click');
+            showPage(0);
+        }
+
+        function startGame() {
+            playSound('correct');
+            score = 0;
+            diffFoundCount = 0;
+            hintsRemaining = 3;
+            foundDifferences = new Set();
+            hintingDiff = null;
+            vocabCorrect = 0;
+            quizAnswered = 0;
+            updateScore();
+            document.getElementById('progressBar').style.display = 'block';
+            initComparePage();
+            showPage(1);
+        }
+
+        function restartGame() {
+            playSound('click');
+            location.reload();
+        }
+
+        // 進度條
+        function updateProgress() {
+            const dotsContainer = document.getElementById('progressDots');
+            const totalSteps = pages.length - 2; // 排除開始和結束
+            dotsContainer.innerHTML = '';
+            
+            for (let i = 1; i < pages.length - 1; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                if (i === currentPage) dot.classList.add('active');
+                else if (i < currentPage) dot.classList.add('completed');
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+
+        function addScore(points) {
+            score += points;
+            updateScore();
+            createConfetti();
+        }
+
+        // 找不同遊戲邏輯
+        function initComparePage() {
+            diffFoundCount = 0;
+            hintsRemaining = 3;
+            foundDifferences = new Set();
+            hintingDiff = null;
+            
+            document.getElementById('foundCount').textContent = '0';
+            document.getElementById('hintCount').textContent = '3';
+            document.getElementById('foundBadges').innerHTML = '';
+            document.getElementById('compareFeedback').classList.add('hidden');
+            document.getElementById('compareNextBtn').classList.add('opacity-50', 'pointer-events-none');
+            document.getElementById('hintBtn').classList.remove('opacity-50', 'pointer-events-none');
+            
+            // 清除舊熱點
+            document.querySelectorAll('.diff-hotspot').forEach(el => el.remove());
+        }
+
+        function handleDiffClick(event, side) {
+            playSound('click');
+            const container = event.currentTarget.parentElement;
+            const rect = event.currentTarget.getBoundingClientRect();
+            const clickX = ((event.clientX - rect.left) / rect.width) * 100;
+            const clickY = ((event.clientY - rect.top) / rect.height) * 100;
+
+            // 清除之前的提示
+            if (hintingDiff) {
+                document.querySelectorAll('.diff-hotspot.hint-pulse').forEach(el => el.classList.remove('hint-pulse'));
+                hintingDiff = null;
+            }
+
+            // 檢查點擊位置是否命中任何差異
+            let hit = null;
+            const clickRadius = 15; // 擴大點擊誤差範圍（百分比），更容易點中
+            
+            for (const diff of differences) {
+                if (foundDifferences.has(diff.id)) continue;
+                
+                const pos = side === 'before' ? diff.before : diff.after;
+                const distance = Math.sqrt(Math.pow(clickX - pos.x, 2) + Math.pow(clickY - pos.y, 2));
+                
+                if (distance <= clickRadius) {
+                    hit = diff;
+                    break;
+                }
+            }
+
+            if (hit) {
+                // 找到差異！
+                foundDifferences.add(hit.id);
+                diffFoundCount++;
+                playSound('correct');
+                addScore(8); // 每找到一處得8分，共40分
+                
+                // 在兩張圖上都顯示找到標記
+                createHotspot('beforeImageContainer', hit.before, true);
+                createHotspot('afterImageContainer', hit.after, true);
+                
+                // 添加徽章
+                const badge = document.createElement('span');
+                badge.className = 'found-badge';
+                badge.textContent = hit.name;
+                document.getElementById('foundBadges').appendChild(badge);
+                
+                // 更新計數
+                document.getElementById('foundCount').textContent = diffFoundCount;
+                
+                // 檢查是否全部找到
+                if (diffFoundCount >= 5) {
+                    setTimeout(() => {
+                        playSound('correct');
+                        addScore(10); // 完成額外加分
+                        document.getElementById('compareFeedback').classList.remove('hidden');
+                        document.getElementById('compareNextBtn').classList.remove('opacity-50', 'pointer-events-none');
+                    }, 500);
+                }
+            } else {
+                // 點錯位置，視覺反饋
+                playSound('wrong');
+                showWrongClick(container, clickX, clickY);
+            }
+        }
+
+        function createHotspot(containerId, pos, found) {
+            const container = document.getElementById(containerId);
+            const hotspot = document.createElement('div');
+            hotspot.className = 'diff-hotspot';
+            if (found) hotspot.classList.add('found');
+            hotspot.style.left = pos.x + '%';
+            hotspot.style.top = pos.y + '%';
+            container.appendChild(hotspot);
+            return hotspot;
+        }
+
+        function showWrongClick(container, x, y) {
+            const marker = document.createElement('div');
+            marker.className = 'diff-hotspot diff-wrong-click';
+            marker.style.borderColor = '#DC143C';
+            marker.style.background = 'rgba(220, 20, 60, 0.2)';
+            marker.style.left = x + '%';
+            marker.style.top = y + '%';
+            marker.innerHTML = '<span style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:30px;">❌</span>';
+            container.appendChild(marker);
+            setTimeout(() => marker.remove(), 800);
+        }
+
+        function showHint() {
+            if (hintsRemaining <= 0 || diffFoundCount >= 5) return;
+            
+            playSound('click');
+            hintsRemaining--;
+            document.getElementById('hintCount').textContent = hintsRemaining;
+            if (hintsRemaining <= 0) {
+                document.getElementById('hintBtn').classList.add('opacity-50', 'pointer-events-none');
+            }
+
+            // 找一個還沒找到的差異
+            const unfound = differences.find(d => !foundDifferences.has(d.id));
+            if (unfound) {
+                hintingDiff = unfound;
+                const h1 = createHotspot('beforeImageContainer', unfound.before, false);
+                const h2 = createHotspot('afterImageContainer', unfound.after, false);
+                h1.classList.add('hint-pulse');
+                h2.classList.add('hint-pulse');
+                
+                // 3秒後自動消失提示
+                setTimeout(() => {
+                    h1.remove();
+                    h2.remove();
+                }, 3000);
+            }
+        }
+
+        // 詞語拖放
+        function initDragDrop() {
+            const draggables = document.querySelectorAll('.draggable');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('text/plain', draggable.dataset.word);
+                    draggable.style.opacity = '0.5';
+                });
+                draggable.addEventListener('dragend', e => {
+                    draggable.style.opacity = '1';
+                });
+
+                // 觸摸支持
+                draggable.addEventListener('touchstart', handleTouchStart, { passive: false });
+                draggable.addEventListener('touchmove', handleTouchMove, { passive: false });
+                draggable.addEventListener('touchend', handleTouchEnd);
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', e => {
+                    e.preventDefault();
+                    zone.classList.add('bg-yellow-50');
+                });
+                zone.addEventListener('dragleave', e => {
+                    zone.classList.remove('bg-yellow-50');
+                });
+                zone.addEventListener('drop', e => {
+                    e.preventDefault();
+                    zone.classList.remove('bg-yellow-50');
+                    const word = e.dataTransfer.getData('text/plain');
+                    checkVocabAnswer(zone, word);
+                });
+            });
+        }
+
+        let draggedElement = null;
+        function handleTouchStart(e) {
+            e.preventDefault();
+            draggedElement = e.target;
+            draggedElement.style.opacity = '0.5';
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+        }
+
+        function handleTouchEnd(e) {
+            if (draggedElement) {
+                draggedElement.style.opacity = '1';
+                const touch = e.changedTouches[0];
+                const dropZones = document.querySelectorAll('.drop-zone');
+                dropZones.forEach(zone => {
+                    const rect = zone.getBoundingClientRect();
+                    if (touch.clientX >= rect.left && touch.clientX <= rect.right &&
+                        touch.clientY >= rect.top && touch.clientY <= rect.bottom) {
+                        checkVocabAnswer(zone, draggedElement.dataset.word);
+                    }
+                });
+                draggedElement = null;
+            }
+        }
+
+        function checkVocabAnswer(zone, word) {
+            if (zone.dataset.completed === 'true') return;
+            
+            if (zone.dataset.answer === word) {
+                playSound('correct');
+                zone.classList.add('correct-drop');
+                zone.innerHTML = `<span class="font-bold">${word}</span> - ${zone.innerHTML}`;
+                zone.dataset.completed = 'true';
+                
+                const wordEl = document.querySelector(`[data-word="${word}"]`);
+                if (wordEl) wordEl.style.display = 'none';
+                
+                document.querySelector(`.vocab-result[data-target="${word}"]`).textContent = '✅';
+                vocabCorrect++;
+                addScore(10);
+
+                if (vocabCorrect >= 5) {
+                    document.getElementById('vocabFeedback').classList.remove('hidden');
+                    document.getElementById('vocabNextBtn').classList.remove('opacity-50', 'pointer-events-none');
+                }
+            } else {
+                playSound('wrong');
+                zone.classList.add('wrong-drop');
+                setTimeout(() => zone.classList.remove('wrong-drop'), 500);
+            }
+        }
+
+        // 測驗
+        function renderQuiz() {
+            const container = document.getElementById('quizContainer');
+            container.innerHTML = '';
+            quizAnswered = 0;
+
+            quizQuestions.forEach((q, qIndex) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'story-card book-shadow p-6';
+                questionDiv.innerHTML = `
+                    <div class="flex items-start gap-3 mb-4">
+                        <span class="bg-orange-400 text-white text-xl font-bold w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0">${qIndex + 1}</span>
+                        <p class="text-xl font-bold text-[#4A3728] pt-1">${q.question}</p>
+                    </div>
+                    <div class="space-y-3" id="quizOptions${qIndex}">
+                        ${q.options.map((opt, oIndex) => `
+                            <div class="quiz-option p-4 border-2 border-gray-200 rounded-xl text-lg text-[#4A3728]" 
+                                 onclick="answerQuiz(${qIndex}, ${oIndex}, this)">
+                                ${String.fromCharCode(65 + oIndex)}. ${opt}
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div id="quizExplain${qIndex}" class="hidden mt-4 p-4 bg-blue-50 rounded-xl text-lg text-[#4A3728]">
+                        💡 ${q.explanation}
+                    </div>
+                `;
+                container.appendChild(questionDiv);
+            });
+        }
+
+        function answerQuiz(qIndex, oIndex, element) {
+            const parent = element.parentElement;
+            if (parent.dataset.answered === 'true') return;
+            parent.dataset.answered = 'true';
+
+            const correct = quizQuestions[qIndex].answer;
+            
+            if (oIndex === correct) {
+                playSound('correct');
+                element.classList.add('correct');
+                addScore(20);
+            } else {
+                playSound('wrong');
+                element.classList.add('wrong');
+                parent.children[correct].classList.add('correct');
+            }
+
+            document.getElementById(`quizExplain${qIndex}`).classList.remove('hidden');
+            quizAnswered++;
+
+            if (quizAnswered >= quizQuestions.length) {
+                setTimeout(() => showQuizResult(), 1500);
+            }
+        }
+
+        function showQuizResult() {
+            const totalQuestions = quizQuestions.length;
+            const percentage = score / (20 + 50 + totalQuestions * 20) * 100;
+            const stars = Math.ceil(percentage / 20);
+            
+            document.getElementById('quizResult').classList.remove('hidden');
+            
+            const starEls = document.querySelectorAll('#quizStars .star');
+            starEls.forEach((star, i) => {
+                setTimeout(() => {
+                    if (i < stars) star.classList.add('earned');
+                }, i * 200);
+            });
+
+            if (stars >= 4) {
+                document.getElementById('quizEmoji').textContent = '🎉';
+                document.getElementById('quizTitle').textContent = '太厲害了！';
+                document.getElementById('quizMessage').textContent = '你對課文理解得非常好，繼續保持！';
+                playSound('correct');
+            } else if (stars >= 3) {
+                document.getElementById('quizEmoji').textContent = '😊';
+                document.getElementById('quizTitle').textContent = '很不錯哦！';
+                document.getElementById('quizMessage').textContent = '再讀一遍課文，你會理解得更深刻！';
+                playSound('correct');
+            } else {
+                document.getElementById('quizEmoji').textContent = '💪';
+                document.getElementById('quizTitle').textContent = '繼續加油！';
+                document.getElementById('quizMessage').textContent = '建議重新閱讀課文，體會文中的感情。';
+                playSound('emotional');
+            }
+
+            document.getElementById('quizResult').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // 愛心卡片
+        function addEmoji(text) {
+            playSound('click');
+            const textarea = document.getElementById('loveMessage');
+            textarea.value += (textarea.value ? '\n' : '') + text;
+        }
+
+        function finishCard() {
+            playSound('correct');
+            addScore(10);
+            
+            // 顯示最終星星
+            const totalPossible = 20 + 50 + quizQuestions.length * 20 + 10;
+            const finalStars = Math.min(5, Math.ceil(score / totalPossible * 5));
+            const starEls = document.querySelectorAll('#finalStars .star');
+            starEls.forEach((star, i) => {
+                setTimeout(() => {
+                    if (i < finalStars) star.classList.add('earned');
+                }, i * 200);
+            });
+            document.getElementById('finalScore').textContent = score;
+            
+            for (let i = 0; i < 30; i++) {
+                setTimeout(createConfetti, i * 50);
+            }
+            
+            setTimeout(() => nextPage(), 2000);
+        }
+
+        // 彩帶效果
+        function createConfetti() {
+            const colors = ['#FF8C69', '#FFB347', '#87CEEB', '#90EE90', '#FFB6C1', '#DDA0DD'];
+            const confetti = document.createElement('div');
+            confetti.className = 'confetti';
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.top = '-20px';
+            confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+            confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+            document.body.appendChild(confetti);
+
+            const animation = confetti.animate([
+                { transform: `translateY(0) rotate(0deg)`, opacity: 1 },
+                { transform: `translateY(100vh) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+            ], {
+                duration: 2000 + Math.random() * 2000,
+                easing: 'cubic-bezier(.2,.8,.2,1)'
+            });
+
+            animation.onfinish = () => confetti.remove();
+        }
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initDragDrop();
+            
+            // 點擊音效按鈕時添加動畫
+            document.querySelectorAll('.sound-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.add('playing');
+                    setTimeout(() => this.classList.remove('playing'), 1000);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

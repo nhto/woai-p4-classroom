@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《那一瞬》課文互動遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+
+* {
+  font-family: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+}
+
+:root {
+  --primary: #FF8C42;
+  --secondary: #4ECDC4;
+  --accent: #FFE66D;
+  --pink: #FF6B9D;
+  --blue: #6C9BD2;
+  --bg-warm: #FFF8E7;
+}
+
+body {
+  background: linear-gradient(135deg, #FFF8E7 0%, #FFEFD5 50%, #FFE4C4 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.story-bg {
+  background-image: 
+    radial-gradient(circle at 20% 80%, rgba(255,140,66,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 80% 20%, rgba(78,205,196,0.08) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(255,230,109,0.05) 0%, transparent 70%);
+}
+
+.card-shadow {
+  box-shadow: 0 8px 32px rgba(255,140,66,0.15), 0 4px 16px rgba(0,0,0,0.08);
+}
+
+.btn-bounce {
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.btn-bounce:hover {
+  transform: scale(1.05) translateY(-2px);
+  box-shadow: 0 8px 24px rgba(255,140,66,0.3);
+}
+.btn-bounce:active {
+  transform: scale(0.98);
+}
+
+.fade-in {
+  animation: fadeIn 0.6s cubic-bezier(0.2,0.8,0.2,1) forwards;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide-up {
+  animation: slideUp 0.5s cubic-bezier(0.2,0.8,0.2,1) forwards;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(40px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pulse-glow {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 0 20px rgba(255,140,66,0.3); }
+  50% { box-shadow: 0 0 40px rgba(255,140,66,0.6); }
+}
+
+.heart-beat {
+  animation: heartBeat 1s ease-in-out infinite;
+}
+@keyframes heartBeat {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.float {
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.shake {
+  animation: shake 0.5s ease-in-out;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+.star-burst {
+  position: absolute;
+  animation: starBurst 1s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes starBurst {
+  0% { opacity: 1; transform: scale(0) rotate(0deg); }
+  100% { opacity: 0; transform: scale(2) rotate(180deg); }
+}
+
+.progress-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ddd;
+  transition: all 0.3s;
+}
+.progress-dot.active {
+  background: var(--primary);
+  transform: scale(1.3);
+}
+.progress-dot.done {
+  background: var(--secondary);
+}
+
+.concept-node {
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.concept-node:hover {
+  transform: scale(1.08);
+  z-index: 10;
+}
+.concept-line {
+  stroke-dasharray: 5;
+  animation: dash 20s linear infinite;
+}
+@keyframes dash {
+  to { stroke-dashoffset: -100; }
+}
+
+.bubble {
+  position: relative;
+  background: white;
+  border-radius: 20px;
+  padding: 20px;
+  border: 3px solid var(--primary);
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -15px;
+  left: 30px;
+  border-width: 15px 15px 0;
+  border-style: solid;
+  border-color: var(--primary) transparent transparent;
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  bottom: -10px;
+  left: 33px;
+  border-width: 12px 12px 0;
+  border-style: solid;
+  border-color: white transparent transparent;
+  z-index: 1;
+}
+
+.option-card {
+  transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  cursor: pointer;
+  border: 3px solid transparent;
+}
+.option-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary);
+  box-shadow: 0 12px 28px rgba(255,140,66,0.2);
+}
+.option-card.correct {
+  border-color: #4CAF50;
+  background: linear-gradient(135deg, #E8F5E9, #C8E6C9);
+}
+.option-card.wrong {
+  border-color: #f44336;
+  background: linear-gradient(135deg, #FFEBEE, #FFCDD2);
+  animation: shake 0.5s;
+}
+
+.scene-container {
+  display: none;
+}
+.scene-container.active {
+  display: block;
+}
+
+.text-big {
+  font-size: clamp(18px, 4vw, 24px);
+  line-height: 1.8;
+}
+
+.title-big {
+  font-size: clamp(32px, 8vw, 56px);
+  font-weight: 900;
+}
+
+.btn-text {
+  font-size: clamp(18px, 4vw, 22px);
+  font-weight: 700;
+}
+
+img {
+  border-radius: 20px;
+}
+</style>
+</head>
+<body class="story-bg">
+
+<!-- 音效控制 -->
+<button id="soundToggle" class="fixed top-4 right-4 z-50 w-12 h-12 md:w-14 md:h-14 bg-white rounded-full shadow-lg flex items-center justify-center text-2xl btn-bounce">
+  🔊
+</button>
+
+<!-- 進度條 -->
+<div class="fixed top-4 left-4 z-50 flex gap-2 bg-white/80 backdrop-blur px-4 py-2 rounded-full shadow-md">
+  <div class="progress-dot active" id="dot0"></div>
+  <div class="progress-dot" id="dot1"></div>
+  <div class="progress-dot" id="dot2"></div>
+  <div class="progress-dot" id="dot3"></div>
+  <div class="progress-dot" id="dot4"></div>
+  <div class="progress-dot" id="dot5"></div>
+  <div class="progress-dot" id="dot6"></div>
+</div>
+
+<div class="container mx-auto px-4 py-6 md:py-10 max-w-5xl">
+
+  <!-- 場景0：開始頁面 -->
+  <div id="scene0" class="scene-container active">
+    <div class="text-center fade-in">
+      <div class="mb-8 relative">
+        <div class="absolute -top-4 left-1/2 -translate-x-1/2 text-6xl float">📖</div>
+      </div>
+      <h1 class="title-big text-[#FF8C42] mb-4 mt-12">那一瞬</h1>
+      <p class="text-xl md:text-2xl text-gray-600 mb-2">作者：姜莉</p>
+      <p class="text-lg md:text-xl text-gray-500 mb-8">語文課 · 情景互動學習</p>
+      
+      <div class="bg-white rounded-3xl p-6 md:p-10 card-shadow mb-8 max-w-2xl mx-auto">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/16ce671_qwen_1792380885168941293_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792380885168941293_1.png%22" 
+             alt="教室場景" class="w-full rounded-2xl mb-6"
+             onerror="this.parentElement.innerHTML='<div class=\'w-full h-48 md:h-64 bg-gradient-to-br from-orange-100 to-yellow-100 rounded-2xl flex items-center justify-center text-6xl mb-6\'>📚🏫</div>'">
+        <p class="text-big text-gray-700 leading-relaxed">
+          小朋友，你有沒有在上課時心裏明明知道答案，<br>
+          卻因爲緊張而不敢舉手的經歷呢？<br><br>
+          今天，我們就一起走進這個故事，<br>
+          體驗那個讓人既緊張又興奮的「<span class="text-[#FF8C42] font-bold">那一瞬</span>」！
+        </p>
+      </div>
+      
+      <button onclick="goToScene(1)" class="btn-bounce bg-[#FF8C42] text-white px-10 py-4 md:px-16 md:py-5 rounded-full btn-text pulse-glow">
+        🚀 開始故事冒險
+      </button>
+    </div>
+  </div>
+
+  <!-- 場景1：老師提問，全班沉默 -->
+  <div id="scene1" class="scene-container">
+    <div class="slide-up">
+      <div class="bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="bg-[#FF8C42] text-white px-4 py-1 rounded-full text-lg font-bold">第一幕</span>
+          <span class="text-gray-500 text-lg">星期三 晴</span>
+        </div>
+        
+        <div class="grid md:grid-cols-2 gap-6 items-center mb-6">
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/16ce671_qwen_1792380885168941293_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792380885168941293_1.png%22" 
+               alt="安靜的教室" class="w-full"
+               onerror="this.parentElement.innerHTML='<div class=\'w-full h-48 md:h-64 bg-gradient-to-br from-orange-100 to-yellow-100 rounded-2xl flex items-center justify-center text-6xl\'>🤫🏫</div>'">
+          <div>
+            <p class="text-big text-gray-700 leading-relaxed mb-4">
+              語文課上，老師問：<br>
+              <span class="text-[#FF8C42] font-bold text-2xl">「哪位同學能夠概括課文的內容？」</span>
+            </p>
+            <p class="text-big text-gray-700 leading-relaxed">
+              教室裏一片沉默……一分鐘過去了。<br>
+              你已經組織好內容了！
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-yellow-50 border-2 border-yellow-200 rounded-2xl p-5 mb-4">
+          <p class="text-lg md:text-xl font-bold text-gray-700 mb-4">🤔 這時候，你會怎麼做？</p>
+          <div class="grid gap-3">
+            <div class="option-card bg-gray-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene1', false)">
+              <p class="text-lg md:text-xl">😰 趕快低下頭，假裝不會，避免被老師看到</p>
+            </div>
+            <div class="option-card bg-orange-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene1', true)">
+              <p class="text-lg md:text-xl">👀 悄悄抬起頭，看看周圍同學的反應</p>
+            </div>
+          </div>
+        </div>
+        <div id="scene1-feedback" class="hidden"></div>
+      </div>
+      <div class="text-center">
+        <button id="scene1-next" onclick="goToScene(2)" class="hidden btn-bounce bg-[#4ECDC4] text-white px-8 py-4 rounded-full btn-text">
+          繼續故事 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景2：內心掙扎 -->
+  <div id="scene2" class="scene-container">
+    <div class="slide-up">
+      <div class="bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="bg-[#FF8C42] text-white px-4 py-1 rounded-full text-lg font-bold">第二幕</span>
+          <span class="text-gray-500 text-lg">內心的掙扎</span>
+        </div>
+        
+        <div class="grid md:grid-cols-2 gap-6 items-center mb-6">
+          <div class="order-2 md:order-1">
+            <p class="text-big text-gray-700 leading-relaxed mb-4">
+              你悄悄抬起頭瞟了周圍一眼，<br>
+              發現所有同學都低着頭，<br>
+              於是你也趕忙低下了頭。
+            </p>
+            <p class="text-big text-gray-700 leading-relaxed">
+              你多麼希望老師叫你啊，<br>
+              可是你<span class="text-[#FF6B9D] font-bold">沒有勇氣舉手</span>，<br>
+              頭深深藏在那片整齊的方陣裏。
+            </p>
+            <div class="mt-4 flex items-center gap-2 text-2xl text-red-400">
+              <span class="heart-beat">💓</span>
+              <span class="heart-beat" style="animation-delay: 0.2s">💓</span>
+              <span class="heart-beat" style="animation-delay: 0.4s">💓</span>
+              <span class="text-lg text-gray-500 ml-2">心跳加速……</span>
+            </div>
+          </div>
+          <div class="order-1 md:order-2">
+            <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/3dbde88_qwen_1792380884896539748_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792380884896539748_1.png%22" 
+                 alt="緊張的小女孩" class="w-full"
+                 onerror="this.parentElement.innerHTML='<div class=\'w-full h-48 md:h-64 bg-gradient-to-br from-pink-100 to-red-100 rounded-2xl flex items-center justify-center text-6xl\'>😳🙈</div>'">
+          </div>
+        </div>
+
+        <div class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-5 mb-4">
+          <p class="text-lg md:text-xl font-bold text-gray-700 mb-4">🤔 這時候「我」的心情和做法是怎樣的？</p>
+          <div class="grid gap-3">
+            <div class="option-card bg-blue-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene2', true)">
+              <p class="text-lg md:text-xl">🙈 心裏盼望老師點名，可是沒有勇氣舉手，趕忙低下了頭</p>
+            </div>
+            <div class="option-card bg-gray-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene2', false)">
+              <p class="text-lg md:text-xl">💪 鼓起勇氣把手高高舉起，大聲說「老師我會！」</p>
+            </div>
+          </div>
+        </div>
+        <div id="scene2-feedback" class="hidden"></div>
+      </div>
+      <div class="text-center">
+        <button id="scene2-next" onclick="goToScene(3)" class="hidden btn-bounce bg-[#4ECDC4] text-white px-8 py-4 rounded-full btn-text">
+          繼續故事 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景3：老師鼓勵 -->
+  <div id="scene3" class="scene-container">
+    <div class="slide-up">
+      <div class="bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="bg-[#FF8C42] text-white px-4 py-1 rounded-full text-lg font-bold">第三幕</span>
+          <span class="text-gray-500 text-lg">老師的鼓勵</span>
+        </div>
+        
+        <div class="grid md:grid-cols-2 gap-6 items-center mb-6">
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/04eadc0_qwen_1792380884803470990_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792380884803470990_1.png%22" 
+               alt="老師微笑" class="w-full"
+               onerror="this.parentElement.innerHTML='<div class=\'w-full h-48 md:h-64 bg-gradient-to-br from-green-100 to-teal-100 rounded-2xl flex items-center justify-center text-6xl\'>👩‍🏫😊</div>'">
+          <div>
+            <div class="bubble mb-6">
+              <p class="text-lg md:text-xl text-gray-700">
+                「大家不用緊張，<br>
+                我不會吃了你們的！😄」<br>
+                <span class="text-gray-500 text-base">—— 老師笑着說</span>
+              </p>
+            </div>
+            <p class="text-big text-gray-700 leading-relaxed">
+              老師温柔地鼓勵大家勇敢抬起頭來。<br>
+              你跟着大家把頭抬起來，<br>
+              心裏一直呼喚着老師……<br>
+              可是老師聽不到。
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-green-50 border-2 border-green-200 rounded-2xl p-5 mb-4">
+          <p class="text-lg md:text-xl font-bold text-gray-700 mb-4">💡 你覺得老師為什麼要開玩笑？</p>
+          <div class="grid gap-3">
+            <div class="option-card bg-gray-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene3', false)">
+              <p class="text-lg md:text-xl">😆 老師自己覺得很好笑而已</p>
+            </div>
+            <div class="option-card bg-green-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene3', true)">
+              <p class="text-lg md:text-xl">🥰 老師想放鬆大家緊張的心情，鼓勵同學</p>
+            </div>
+          </div>
+        </div>
+        <div id="scene3-feedback" class="hidden"></div>
+      </div>
+      <div class="text-center">
+        <button id="scene3-next" onclick="goToScene(4)" class="hidden btn-bounce bg-[#4ECDC4] text-white px-8 py-4 rounded-full btn-text">
+          繼續故事 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景4：目光相遇的那一瞬 -->
+  <div id="scene4" class="scene-container">
+    <div class="slide-up">
+      <div class="bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="bg-[#FF6B9D] text-white px-4 py-1 rounded-full text-lg font-bold">✨ 關鍵時刻</span>
+          <span class="text-gray-500 text-lg">目光相遇</span>
+        </div>
+        
+        <div class="bg-gradient-to-r from-pink-50 to-orange-50 rounded-2xl p-6 mb-6 text-center">
+          <p class="text-2xl md:text-3xl font-bold text-[#FF6B9D] mb-4">👁️ ⋯⋯ 👁️</p>
+          <p class="text-big text-gray-700 leading-relaxed mb-4">
+            又半分鐘過去了，教室裏仍然安靜。<br>
+            老師決定「點將」了！<br><br>
+            你盼望着老師的「垂青」——<br>
+            這時，你們的目光<span class="text-[#FF6B9D] font-bold text-2xl">相遇</span>了！
+          </p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 items-center mb-6">
+          <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/c2abbcd_qwen_1792380885190304365_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792380885190304365_1.png%22" 
+               alt="回答問題" class="w-full"
+               onerror="this.parentElement.innerHTML='<div class=\'w-full h-48 md:h-64 bg-gradient-to-br from-pink-100 to-purple-100 rounded-2xl flex items-center justify-center text-6xl\'>👁️✨</div>'">
+          <div>
+            <p class="text-big text-gray-700 leading-relaxed mb-4">
+              你用眼神告訴老師：<br>
+              <span class="text-[#FF8C42] font-bold text-2xl">「老師，我會！」</span>
+            </p>
+            <p class="text-big text-gray-700 leading-relaxed mb-4">
+              老師似乎看懂了你的「話」，<br>
+              先向你微微一笑——<br>
+              像是鼓勵，給了你一點信心，<br>
+              然後點到了你的名字！
+            </p>
+            <div class="bg-yellow-100 border-2 border-yellow-300 rounded-xl p-4 text-center">
+              <p class="text-xl md:text-2xl font-bold text-[#FF8C42]">那一瞬，你既高興又緊張！</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-pink-50 border-2 border-pink-200 rounded-2xl p-5 mb-4">
+          <p class="text-lg md:text-xl font-bold text-gray-700 mb-4">🎯 老師的微笑代表什麼？</p>
+          <div class="grid gap-3">
+            <div class="option-card bg-gray-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene4', false)">
+              <p class="text-lg md:text-xl">😅 只是隨便笑笑，沒特別意思</p>
+            </div>
+            <div class="option-card bg-pink-50 rounded-2xl p-4 md:p-5" onclick="chooseOption(this, 'scene4', true)">
+              <p class="text-lg md:text-xl">💖 老師看懂了你的眼神，用微笑給你信心和鼓勵</p>
+            </div>
+          </div>
+        </div>
+        <div id="scene4-feedback" class="hidden"></div>
+      </div>
+      <div class="text-center">
+        <button id="scene4-next" onclick="goToScene(5)" class="hidden btn-bounce bg-[#4ECDC4] text-white px-8 py-4 rounded-full btn-text">
+          看看結果如何 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景5：成功回答問題 -->
+  <div id="scene5" class="scene-container">
+    <div class="slide-up">
+      <div class="bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <div class="flex items-center gap-3 mb-6">
+          <span class="bg-[#4ECDC4] text-white px-4 py-1 rounded-full text-lg font-bold">第四幕</span>
+          <span class="text-gray-500 text-lg">證明自己</span>
+        </div>
+        
+        <div class="text-center mb-6">
+          <div class="text-5xl md:text-6xl mb-4">🎉🌟✨</div>
+          <p class="text-2xl md:text-3xl font-bold text-[#4ECDC4]">你做到了！</p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 items-center mb-6">
+          <div class="order-2 md:order-1">
+            <p class="text-big text-gray-700 leading-relaxed mb-4">
+              你站起來，說出早已組織好的內容，<br>
+              聲音<span class="text-[#4ECDC4] font-bold">相當響亮</span>，<br>
+              答得<span class="text-[#4ECDC4] font-bold">非常流利</span>！
+            </p>
+            <p class="text-big text-gray-700 leading-relaxed mb-4">
+              說着說着，你只覺得心在跳，<br>
+              劇烈地跳，<span class="text-[#FF8C42] font-bold">興奮到了極點</span>！
+            </p>
+            <div class="bg-green-50 border-2 border-green-200 rounded-xl p-4">
+              <p class="text-lg md:text-xl text-gray-700">
+                💡 這就是「我」——一個成績一般的學生——<br>
+                <span class="font-bold">衝破緊張的束縛，證明了自己的能力！</span>
+              </p>
+            </div>
+          </div>
+          <div class="order-1 md:order-2 relative">
+            <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/c2abbcd_qwen_1792380885190304365_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792380885190304365_1.png%22" 
+                 alt="自信回答" class="w-full"
+                 onerror="this.parentElement.innerHTML='<div class=\'w-full h-48 md:h-64 bg-gradient-to-br from-teal-100 to-green-100 rounded-2xl flex items-center justify-center text-6xl\'>🎉🌟</div>'">
+            <div class="absolute -top-4 -right-4 text-4xl float" style="animation-delay: 0.5s">⭐</div>
+            <div class="absolute -bottom-2 -left-4 text-4xl float" style="animation-delay: 1s">🌟</div>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-green-50 to-teal-50 border-2 border-green-200 rounded-2xl p-5">
+          <p class="text-xl md:text-2xl font-bold text-gray-700 mb-4 text-center">🌈 故事給你的啟示</p>
+          <p class="text-lg md:text-xl text-gray-700 text-center leading-relaxed">
+            老師的目光與你的目光相遇的那一瞬，<br>
+            包含了老師給你的<span class="text-[#FF8C42] font-bold">信心</span>與<span class="text-[#4ECDC4] font-bold">鼓勵</span>。<br>
+            只要勇敢跨出第一步，你就能證明自己！
+          </p>
+        </div>
+      </div>
+      <div class="text-center">
+        <button onclick="goToScene(6)" class="btn-bounce bg-[#FF6B9D] text-white px-8 py-4 rounded-full btn-text pulse-glow">
+          📝 挑戰課文小測驗 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 場景6：小測驗 + 概念圖 -->
+  <div id="scene6" class="scene-container">
+    <div class="slide-up">
+      <!-- 測驗部分 -->
+      <div class="bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <h2 class="text-2xl md:text-4xl font-bold text-[#FF8C42] mb-6 text-center">📝 課文小測驗</h2>
+        <p class="text-center text-gray-500 mb-6 text-lg">答對所有題目，就能解鎖全文概念圖！</p>
+        <div id="quiz-container" class="space-y-6">
+          <!-- 題目由JS生成 -->
+        </div>
+        <div id="quiz-result" class="hidden mt-6 text-center"></div>
+      </div>
+
+      <!-- 概念圖（完成測驗後顯示） -->
+      <div id="concept-map" class="hidden bg-white rounded-3xl p-6 md:p-8 card-shadow mb-6">
+        <h2 class="text-2xl md:text-4xl font-bold text-[#4ECDC4] mb-6 text-center">🗺️ 全文概念圖</h2>
+        
+        <div class="relative w-full" style="min-height: 600px;">
+          <svg viewBox="0 0 800 700" class="w-full h-full">
+            <!-- 連接線 -->
+            <line x1="400" y1="80" x2="180" y2="200" stroke="#FF8C42" stroke-width="3" class="concept-line"/>
+            <line x1="400" y1="80" x2="400" y2="200" stroke="#FF8C42" stroke-width="3" class="concept-line"/>
+            <line x1="400" y1="80" x2="620" y2="200" stroke="#FF8C42" stroke-width="3" class="concept-line"/>
+            
+            <line x1="180" y1="300" x2="400" y2="400" stroke="#4ECDC4" stroke-width="3" class="concept-line"/>
+            <line x1="400" y1="300" x2="400" y2="400" stroke="#4ECDC4" stroke-width="3" class="concept-line"/>
+            <line x1="620" y1="300" x2="400" y2="400" stroke="#4ECDC4" stroke-width="3" class="concept-line"/>
+            
+            <line x1="400" y1="500" x2="400" y2="600" stroke="#FF6B9D" stroke-width="3" class="concept-line"/>
+            <line x1="250" y1="600" x2="400" y2="600" stroke="#FFE66D" stroke-width="3" class="concept-line"/>
+            <line x1="550" y1="600" x2="400" y2="600" stroke="#FFE66D" stroke-width="3" class="concept-line"/>
+          </svg>
+          
+          <!-- 中心節點 -->
+          <div class="concept-node absolute left-1/2 -translate-x-1/2 top-0 bg-gradient-to-br from-[#FF8C42] to-[#FF6B35] text-white rounded-full w-36 h-36 md:w-44 md:h-44 flex flex-col items-center justify-center shadow-lg">
+            <span class="text-2xl md:text-3xl font-bold">那一瞬</span>
+            <span class="text-sm md:text-base mt-1">姜莉</span>
+          </div>
+
+          <!-- 第一層：故事開端 -->
+          <div class="concept-node absolute left-0 md:left-4 top-32 md:top-36 bg-[#FFE0B2] border-4 border-[#FF8C42] rounded-2xl p-3 md:p-4 w-40 md:w-48 shadow-md">
+            <p class="font-bold text-[#FF8C42] text-base md:text-lg mb-1">📅 時間地點</p>
+            <p class="text-sm md:text-base">星期三 · 晴天<br>語文課堂</p>
+          </div>
+          
+          <div class="concept-node absolute left-1/2 -translate-x-1/2 top-32 md:top-36 bg-[#FFE0B2] border-4 border-[#FF8C42] rounded-2xl p-3 md:p-4 w-40 md:w-48 shadow-md">
+            <p class="font-bold text-[#FF8C42] text-base md:text-lg mb-1">❓ 起因</p>
+            <p class="text-sm md:text-base">老師提問：<br>誰能概括課文？</p>
+          </div>
+          
+          <div class="concept-node absolute right-0 md:right-4 top-32 md:top-36 bg-[#FFE0B2] border-4 border-[#FF8C42] rounded-2xl p-3 md:p-4 w-40 md:w-48 shadow-md">
+            <p class="font-bold text-[#FF8C42] text-base md:text-lg mb-1">😶 反應</p>
+            <p class="text-sm md:text-base">全班沉默<br>一片寂靜</p>
+          </div>
+
+          <!-- 第二層：內心變化 -->
+          <div class="concept-node absolute left-0 md:left-4 top-64 md:top-72 bg-[#B2EBF2] border-4 border-[#4ECDC4] rounded-2xl p-3 md:p-4 w-40 md:w-48 shadow-md">
+            <p class="font-bold text-[#00897B] text-base md:text-lg mb-1">😰 矛盾</p>
+            <p class="text-sm md:text-base">想被老師點名<br>卻沒有勇氣舉手</p>
+          </div>
+          
+          <div class="concept-node absolute left-1/2 -translate-x-1/2 top-64 md:top-72 bg-[#B2EBF2] border-4 border-[#4ECDC4] rounded-2xl p-3 md:p-4 w-40 md:w-48 shadow-md">
+            <p class="font-bold text-[#00897B] text-base md:text-lg mb-1">😊 鼓勵</p>
+            <p class="text-sm md:text-base">老師溫柔微笑<br>開玩笑緩和氣氛</p>
+          </div>
+          
+          <div class="concept-node absolute right-0 md:right-4 top-64 md:top-72 bg-[#B2EBF2] border-4 border-[#4ECDC4] rounded-2xl p-3 md:p-4 w-40 md:w-48 shadow-md">
+            <p class="font-bold text-[#00897B] text-base md:text-lg mb-1">👁️ 轉機</p>
+            <p class="text-sm md:text-base">老師決定點將<br>目光相遇</p>
+          </div>
+
+          <!-- 第三層：關鍵時刻 -->
+          <div class="concept-node absolute left-1/2 -translate-x-1/2 top-96 md:top-[420px] bg-gradient-to-br from-[#FF6B9D] to-[#FF4081] text-white rounded-2xl p-3 md:p-4 w-56 md:w-64 shadow-lg pulse-glow">
+            <p class="font-bold text-xl md:text-2xl mb-1">✨ 那一瞬</p>
+            <p class="text-sm md:text-base">老師微微一笑 → 給予信心 → 點名回應</p>
+          </div>
+
+          <!-- 第四層：結果與感悟 -->
+          <div class="concept-node absolute left-1/2 -translate-x-1/2 top-[480px] md:top-[520px] bg-[#C8E6C9] border-4 border-[#4CAF50] rounded-2xl p-3 md:p-4 w-52 md:w-60 shadow-md">
+            <p class="font-bold text-[#2E7D32] text-base md:text-lg mb-1">🎉 結果</p>
+            <p class="text-sm md:text-base">站起來回答<br>聲音響亮 · 答得流利<br>心劇烈跳動 · 興奮至極</p>
+          </div>
+
+          <!-- 底部：主旨 -->
+          <div class="concept-node absolute left-0 md:left-8 top-[580px] md:top-[620px] bg-[#FFF9C4] border-4 border-[#FBC02D] rounded-2xl p-3 md:p-4 w-44 md:w-52 shadow-md">
+            <p class="font-bold text-[#F57F17] text-base md:text-lg mb-1">💡 主旨</p>
+            <p class="text-sm md:text-base">老師的鼓勵<br>給予學生信心</p>
+          </div>
+          
+          <div class="concept-node absolute right-0 md:right-8 top-[580px] md:top-[620px] bg-[#FFF9C4] border-4 border-[#FBC02D] rounded-2xl p-3 md:p-4 w-44 md:w-52 shadow-md">
+            <p class="font-bold text-[#F57F17] text-base md:text-lg mb-1">🌟 啟示</p>
+            <p class="text-sm md:text-base">衝破緊張束縛<br>證明自己能力</p>
+          </div>
+        </div>
+
+        <!-- 結構梳理列表 -->
+        <div class="mt-8 grid md:grid-cols-2 gap-4">
+          <div class="bg-orange-50 rounded-2xl p-5 border-2 border-orange-200">
+            <p class="font-bold text-[#FF8C42] text-xl mb-3">📖 文章結構</p>
+            <ul class="space-y-2 text-gray-700 text-base md:text-lg">
+              <li><strong>開端</strong>：語文課上老師提問，全班沉默</li>
+              <li><strong>發展</strong>：「我」內心掙扎，盼望被點名</li>
+              <li><strong>高潮</strong>：目光相遇 → 老師微笑點名</li>
+              <li><strong>結局</strong>：流利作答，興奮至極</li>
+            </ul>
+          </div>
+          <div class="bg-teal-50 rounded-2xl p-5 border-2 border-teal-200">
+            <p class="font-bold text-[#00897B] text-xl mb-3">💖 情感變化</p>
+            <ul class="space-y-2 text-gray-700 text-base md:text-lg">
+              <li>😶 沉默緊張 → 低頭躲避</li>
+              <li>🙏 期待盼望 → 內心呼喚</li>
+              <li>😊 獲得鼓勵 → 目光交流</li>
+              <li>🎉 高興緊張 → 興奮自豪</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button id="restart-btn" onclick="restartGame()" class="hidden btn-bounce bg-[#FF8C42] text-white px-8 py-4 rounded-full btn-text mt-4">
+          🔄 再玩一次
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========== 音效系統 ==========
+let soundEnabled = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  
+  switch(type) {
+    case 'click':
+      osc.frequency.value = 600;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.1);
+      break;
+    case 'correct':
+      osc.frequency.setValueAtTime(523, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(659, audioCtx.currentTime + 0.1);
+      osc.frequency.setValueAtTime(784, audioCtx.currentTime + 0.2);
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.4);
+      break;
+    case 'wrong':
+      osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(200, audioCtx.currentTime + 0.15);
+      osc.type = 'sawtooth';
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.3);
+      break;
+    case 'success':
+      const notes = [523, 587, 659, 698, 784, 880, 988, 1047];
+      notes.forEach((freq, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.frequency.value = freq;
+        o.type = 'sine';
+        g.gain.setValueAtTime(0.1, audioCtx.currentTime + i * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i * 0.08 + 0.15);
+        o.start(audioCtx.currentTime + i * 0.08);
+        o.stop(audioCtx.currentTime + i * 0.08 + 0.15);
+      });
+      break;
+    case 'heartbeat':
+      osc.frequency.value = 80;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.15);
+      break;
+  }
+}
+
+document.getElementById('soundToggle').addEventListener('click', function() {
+  soundEnabled = !soundEnabled;
+  this.textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) playSound('click');
+});
+
+// ========== 場景切換 ==========
+let currentScene = 0;
+let choices = {};
+
+function updateProgress(scene) {
+  for (let i = 0; i <= 6; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.classList.remove('active', 'done');
+    if (i < scene) dot.classList.add('done');
+    else if (i === scene) dot.classList.add('active');
+  }
+}
+
+function goToScene(n) {
+  playSound('click');
+  document.getElementById('scene' + currentScene).classList.remove('active');
+  currentScene = n;
+  const el = document.getElementById('scene' + n);
+  el.classList.add('active');
+  updateProgress(n);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  
+  // 進入測驗場景時初始化題目
+  if (n === 6) {
+    initQuiz();
+  }
+}
+
+function chooseOption(el, sceneKey, isCorrect) {
+  if (choices[sceneKey]) return; // 已經選過
+  choices[sceneKey] = isCorrect;
+  
+  const cards = el.parentElement.querySelectorAll('.option-card');
+  cards.forEach(c => c.style.pointerEvents = 'none');
+  
+  const feedback = document.getElementById(sceneKey + '-feedback');
+  feedback.classList.remove('hidden');
+  
+  if (isCorrect) {
+    el.classList.add('correct');
+    playSound('correct');
+    feedback.innerHTML = `
+      <div class="bg-green-50 border-2 border-green-300 rounded-2xl p-4 md:p-5 mt-4 slide-up">
+        <p class="text-lg md:text-xl text-green-700 font-bold">✅ 答對了！</p>
+        <p class="text-base md:text-lg text-gray-600 mt-2">${getCorrectFeedback(sceneKey)}</p>
+      </div>
+    `;
+  } else {
+    el.classList.add('wrong');
+    playSound('wrong');
+    feedback.innerHTML = `
+      <div class="bg-red-50 border-2 border-red-300 rounded-2xl p-4 md:p-5 mt-4 slide-up">
+        <p class="text-lg md:text-xl text-red-700 font-bold">🤔 再想想看！</p>
+        <p class="text-base md:text-lg text-gray-600 mt-2">${getWrongFeedback(sceneKey)}</p>
+        <button onclick="resetChoice('${sceneKey}')" class="mt-3 bg-[#FF8C42] text-white px-4 py-2 rounded-full text-base btn-bounce">再試一次</button>
+      </div>
+    `;
+    return;
+  }
+  
+  document.getElementById(sceneKey + '-next').classList.remove('hidden');
+  
+  // 場景2特殊：心跳音效
+  if (sceneKey === 'scene2') {
+    setTimeout(() => playSound('heartbeat'), 300);
+    setTimeout(() => playSound('heartbeat'), 600);
+  }
+}
+
+function resetChoice(sceneKey) {
+  playSound('click');
+  choices[sceneKey] = undefined;
+  const feedback = document.getElementById(sceneKey + '-feedback');
+  feedback.classList.add('hidden');
+  feedback.innerHTML = '';
+  const cards = document.querySelectorAll('#' + sceneKey + ' .option-card');
+  cards.forEach(c => {
+    c.classList.remove('correct', 'wrong');
+    c.style.pointerEvents = 'auto';
+  });
+  document.getElementById(sceneKey + '-next').classList.add('hidden');
+}
+
+function getCorrectFeedback(key) {
+  const feedbacks = {
+    scene1: '沒錯！文中的「我」已經想好答案，但還是先悄悄看了看周圍同學的反應，才跟着低下頭。',
+    scene2: '答對了！「我」多麼希望老師叫自己，可是因為緊張和膽怯，沒有勇氣舉手，頭深深藏在那片整齊的方陣裏。這種既期待又害怕的心情，正是故事最真實的寫照。',
+    scene3: '對！老師用幽默的方式讓大家放鬆，正是因爲她理解同學們緊張的心情，想給大家勇氣。',
+    scene4: '非常好！老師的微笑是無聲的鼓勵，告訴你「不用怕，我相信你可以！」'
+  };
+  return feedbacks[key];
+}
+
+function getWrongFeedback(key) {
+  const feedbacks = {
+    scene1: '文中寫道：「我已經組織好內容，悄悄抬起頭瞟了周圍一眼」，再試試看！',
+    scene2: '可惜不是哦～課文中「我」雖然心裏一直呼喚着老師，但當時並沒有真的把手舉起來，而是低下了頭。再讀一讀課文看看吧！',
+    scene3: '老師開玩笑是有原因的哦～她想讓緊張的同學們放輕鬆，再試試！',
+    scene4: '老師的微笑其實是一種鼓勵哦，她從你的眼神裏讀懂了「我會」，再想想看！'
+  };
+  return feedbacks[key];
+}
+
+// ========== 測驗系統 ==========
+const quizQuestions = [
+  {
+    q: '這節課是什麼課？',
+    options: ['數學課', '語文課', '英文課', '常識課'],
+    correct: 1,
+    explain: '文中第一句就提到「今天上語文課的時候」。'
+  },
+  {
+    q: '老師問了什麼問題？',
+    options: ['誰能背誦課文？', '誰能朗讀課文？', '誰能概括課文內容？', '誰能寫生詞？'],
+    correct: 2,
+    explain: '老師問的是「哪位同學能夠概括課文的內容」。'
+  },
+  {
+    q: '當「我」組織好內容時，為什麼又低下了頭？',
+    options: ['因為「我」忘記了答案', '因為同學們都低着頭，「我」也沒有勇氣', '因為老師沒有看「我」', '因為「我」想再想一會兒'],
+    correct: 1,
+    explain: '「我」發現所有同學都低着頭，沒有勇氣舉手，所以也低下了頭。'
+  },
+  {
+    q: '老師為什麼開玩笑說「我不會吃了你們」？',
+    options: ['老師肚子餓了', '老師想活躍氣氛，鼓勵大家放鬆', '老師很兇', '老師不想上課了'],
+    correct: 1,
+    explain: '老師温柔地叫大家不用緊張，用玩笑緩和緊張氣氛，鼓勵大家勇敢抬起頭。'
+  },
+  {
+    q: '「那一瞬」指的是什麼瞬間？',
+    options: ['老師走進教室的瞬間', '「我」低下頭的瞬間', '老師的目光與「我」相遇，給予信心並點名的瞬間', '下課的瞬間'],
+    correct: 2,
+    explain: '「那一瞬」是老師與「我」目光相遇、微笑點名的瞬間，包含了老師的鼓勵與信心。'
+  },
+  {
+    q: '「我」站起來回答問題時表現怎麼樣？',
+    options: ['聲音很小，答不出來', '聲音相當響亮，答得非常流利', '很害怕，哭了', '只說了一句就坐下了'],
+    correct: 1,
+    explain: '「我」站起來說出早已組織好的內容，聲音相當響亮，答得非常流利。'
+  }
+];
+
+let quizScore = 0;
+let quizAnswered = new Array(quizQuestions.length).fill(false);
+
+function initQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = quizQuestions.map((q, qi) => `
+    <div class="bg-gray-50 rounded-2xl p-5 border-2 border-gray-200" id="q${qi}">
+      <p class="font-bold text-lg md:text-xl text-gray-800 mb-4">${qi + 1}. ${q.q}</p>
+      <div class="grid gap-2 md:grid-cols-2">
+        ${q.options.map((opt, oi) => `
+          <div class="option-card bg-white rounded-xl p-3 md:p-4 border-2 border-gray-100" 
+               onclick="answerQuiz(${qi}, ${oi}, this)">
+            <p class="text-base md:text-lg">${String.fromCharCode(65 + oi)}. ${opt}</p>
+          </div>
+        `).join('')}
+      </div>
+      <div id="q${qi}-explain" class="hidden mt-3"></div>
+    </div>
+  `).join('');
+  quizScore = 0;
+  quizAnswered = new Array(quizQuestions.length).fill(false);
+}
+
+function answerQuiz(qi, oi, el) {
+  if (quizAnswered[qi]) return;
+  quizAnswered[qi] = true;
+  
+  const q = quizQuestions[qi];
+  const cards = el.parentElement.querySelectorAll('.option-card');
+  cards.forEach(c => c.style.pointerEvents = 'none');
+  
+  const explainDiv = document.getElementById('q' + qi + '-explain');
+  
+  if (oi === q.correct) {
+    el.classList.add('correct');
+    quizScore++;
+    playSound('correct');
+    explainDiv.innerHTML = `<div class="bg-green-50 border border-green-200 rounded-xl p-3 text-green-700 text-base md:text-lg">✅ 答對了！${q.explain}</div>`;
+  } else {
+    el.classList.add('wrong');
+    cards[q.correct].classList.add('correct');
+    playSound('wrong');
+    explainDiv.innerHTML = `<div class="bg-red-50 border border-red-200 rounded-xl p-3 text-red-700 text-base md:text-lg">❌ 答錯了。${q.explain}</div>`;
+  }
+  explainDiv.classList.remove('hidden');
+  
+  // 檢查是否全部答完
+  if (quizAnswered.every(a => a)) {
+    setTimeout(showQuizResult, 800);
+  }
+}
+
+function showQuizResult() {
+  const pct = Math.round(quizScore / quizQuestions.length * 100);
+  const resultDiv = document.getElementById('quiz-result');
+  resultDiv.classList.remove('hidden');
+  
+  if (pct === 100) {
+    playSound('success');
+    resultDiv.innerHTML = `
+      <div class="bg-gradient-to-r from-yellow-100 to-orange-100 border-4 border-[#FF8C42] rounded-2xl p-6 md:p-8 slide-up">
+        <div class="text-5xl md:text-6xl mb-4">🏆🌟🎉</div>
+        <p class="text-2xl md:text-3xl font-bold text-[#FF8C42] mb-2">太棒了！滿分！</p>
+        <p class="text-lg md:text-xl text-gray-700 mb-4">你答對了 ${quizScore}/${quizQuestions.length} 題</p>
+        <p class="text-base md:text-lg text-gray-600">你已經完全理解課文了，概念圖已解鎖！</p>
+      </div>
+    `;
+  } else if (pct >= 60) {
+    playSound('correct');
+    resultDiv.innerHTML = `
+      <div class="bg-gradient-to-r from-green-100 to-teal-100 border-4 border-[#4ECDC4] rounded-2xl p-6 md:p-8 slide-up">
+        <div class="text-5xl md:text-6xl mb-4">👍😊</div>
+        <p class="text-2xl md:text-3xl font-bold text-[#00897B] mb-2">做得不錯！</p>
+        <p class="text-lg md:text-xl text-gray-700 mb-4">你答對了 ${quizScore}/${quizQuestions.length} 題</p>
+        <p class="text-base md:text-lg text-gray-600">再看看概念圖，複習一下吧！</p>
+      </div>
+    `;
+  } else {
+    playSound('wrong');
+    resultDiv.innerHTML = `
+      <div class="bg-gradient-to-r from-blue-100 to-purple-100 border-4 border-[#6C9BD2] rounded-2xl p-6 md:p-8 slide-up">
+        <div class="text-5xl md:text-6xl mb-4">📚💪</div>
+        <p class="text-2xl md:text-3xl font-bold text-[#6C9BD2] mb-2">繼續加油！</p>
+        <p class="text-lg md:text-xl text-gray-700 mb-4">你答對了 ${quizScore}/${quizQuestions.length} 題</p>
+        <p class="text-base md:text-lg text-gray-600">看看概念圖，再重玩一次故事吧！</p>
+      </div>
+    `;
+  }
+  
+  setTimeout(() => {
+    document.getElementById('concept-map').classList.remove('hidden');
+    document.getElementById('restart-btn').classList.remove('hidden');
+    document.getElementById('concept-map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 1000);
+}
+
+function restartGame() {
+  playSound('click');
+  choices = {};
+  quizScore = 0;
+  quizAnswered = new Array(quizQuestions.length).fill(false);
+  
+  // 重置所有選項
+  document.querySelectorAll('.option-card').forEach(c => {
+    c.classList.remove('correct', 'wrong');
+    c.style.pointerEvents = 'auto';
+  });
+  document.querySelectorAll('[id$="-feedback"]').forEach(f => {
+    f.classList.add('hidden');
+    f.innerHTML = '';
+  });
+  document.querySelectorAll('[id$="-next"]').forEach(b => {
+    if (b.id !== 'scene0') b.classList.add('hidden');
+  });
+  document.getElementById('concept-map').classList.add('hidden');
+  document.getElementById('quiz-result').classList.add('hidden');
+  document.getElementById('quiz-result').innerHTML = '';
+  document.getElementById('restart-btn').classList.add('hidden');
+  
+  goToScene(0);
+}
+
+// 初始化進度
+updateProgress(0);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0">
+<title>盧園勝景 · 情景互動遊記</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --jade:#2d8a6b;
+    --jade-light:#e6f5ef;
+    --gold:#c8963e;
+    --gold-light:#fdf6e6;
+    --ink:#2b2b2b;
+    --red:#c0392b;
+    --sky:#5aa7c7;
+    --paper:#faf7f0;
+    --card-bg:#ffffff;
+  }
+  *{ -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; font-family:'PingFang HK','PingFang TC','Microsoft JhengHei','Noto Sans TC',sans-serif; background:var(--paper); color:var(--ink); overscroll-behavior:none; }
+  body{ font-size:17px; line-height:1.7; }
+  .font-serif-cn{ font-family:'Songti TC','STSong','SimSun',serif; }
+
+  /* Page container */
+  .page{ display:none; min-height:100vh; animation:fadeIn .5s ease both; }
+  .page.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:.94;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Big friendly buttons */
+  .btn{ display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        padding:16px 32px; font-size:19px; font-weight:700; border-radius:16px;
+        border:none; cursor:pointer; transition:all .2s; box-shadow:0 4px 0 rgba(0,0,0,.12);
+        min-height:54px; }
+  .btn:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.12); }
+  .btn-primary{ background:linear-gradient(135deg,var(--jade),#3ba87f); color:#fff; }
+  .btn-gold{ background:linear-gradient(135deg,var(--gold),#dfb15e); color:#fff; }
+  .btn-outline{ background:#fff; color:var(--jade); border:2px solid var(--jade); }
+  .btn:disabled{ opacity:.5; cursor:not-allowed; }
+
+  /* Option buttons for quiz */
+  .opt-btn{ display:block; width:100%; text-align:left; padding:18px 22px; margin:10px 0;
+            font-size:18px; border-radius:14px; border:3px solid #ddd; background:#fff;
+            cursor:pointer; transition:all .2s; font-weight:600; }
+  .opt-btn:hover{ border-color:var(--jade); background:var(--jade-light); }
+  .opt-btn.correct{ border-color:var(--jade); background:#dcfce7; color:#166534; }
+  .opt-btn.wrong{ border-color:var(--red); background:#fee2e2; color:#991b1b; }
+  .opt-btn:disabled{ cursor:default; }
+
+  /* Scene navigation dots */
+  .dot{ width:14px; height:14px; border-radius:50%; background:#ccc; transition:all .3s; display:inline-block; }
+  .dot.done{ background:var(--jade); }
+  .dot.current{ background:var(--gold); transform:scale(1.4); box-shadow:0 0 0 4px rgba(200,150,62,.25); }
+
+  /* Decorative */
+  .chinese-border{ border:3px solid var(--gold); border-radius:20px; position:relative; }
+  .seal{ display:inline-block; background:var(--red); color:#fff; padding:4px 10px;
+         font-family:'Songti TC','STSong',serif; font-weight:900; border-radius:4px;
+         transform:rotate(-3deg); font-size:14px; letter-spacing:2px; }
+  .scroll-card{ background:var(--card-bg); border-radius:20px; padding:24px;
+                box-shadow:0 8px 30px rgba(0,0,0,.08); border:1px solid #eee; }
+
+  /* Concept map nodes */
+  .cm-node{ padding:14px 18px; border-radius:14px; font-weight:700; font-size:17px; text-align:center;
+            box-shadow:0 4px 12px rgba(0,0,0,.1); border:3px solid; position:relative; }
+  .cm-center{ background:linear-gradient(135deg,var(--jade),#3ba87f); color:#fff; border-color:#1e6e53; font-size:22px; padding:22px; }
+  .cm-branch-1{ background:var(--gold-light); border-color:var(--gold); color:#8a6210; }
+  .cm-branch-2{ background:var(--jade-light); border-color:var(--jade); color:#1e6e53; }
+  .cm-branch-3{ background:#fef3c7; border-color:#f59e0b; color:#92400e; }
+  .cm-leaf{ background:#fff; border:2px dashed; font-size:15px; padding:10px 14px; font-weight:500; }
+
+  /* Stamp collection */
+  .stamp{ width:70px; height:70px; border-radius:50%; border:3px dashed #bbb; display:flex;
+          align-items:center; justify-content:center; font-size:28px; background:#f9f9f9;
+          transition:all .4s; }
+  .stamp.earned{ border-style:solid; border-color:var(--red); background:#fff1f0; transform:scale(1.1) rotate(-5deg);
+                 box-shadow:0 4px 12px rgba(192,57,43,.3); animation:stampPop .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes stampPop{ 0%{transform:scale(.3) rotate(-30deg);opacity:0} 100%{transform:scale(1.1) rotate(-5deg);opacity:1} }
+
+  /* Image frame */
+  .scene-img{ width:100%; border-radius:18px; box-shadow:0 10px 30px rgba(0,0,0,.15); display:block; }
+
+  /* Technique highlight box */
+  .tech-box{ background:linear-gradient(135deg,#f0f9ff,#e0f2fe); border-left:6px solid var(--sky);
+            padding:18px 22px; border-radius:0 14px 14px 0; margin:14px 0; }
+  .quote-box{ background:var(--gold-light); border-left:6px solid var(--gold);
+              padding:18px 22px; border-radius:0 14px 14px 0; margin:14px 0; font-family:'Songti TC','STSong',serif; font-size:18px; }
+
+  /* Floating particles */
+  .petal{ position:absolute; width:12px; height:12px; background:#ffb3c1; border-radius:50% 0 50% 0;
+          opacity:.7; animation:fall linear infinite; pointer-events:none; }
+  @keyframes fall{ 0%{transform:translateY(-20px) rotate(0)} 100%{transform:translateY(100vh) rotate(360deg)} }
+
+  /* Progress bar */
+  .progress-bar{ height:10px; background:#e5e7eb; border-radius:99px; overflow:hidden; }
+  .progress-fill{ height:100%; background:linear-gradient(90deg,var(--jade),var(--gold)); border-radius:99px;
+                  transition:width .6s cubic-bezier(.2,.8,.2,1); }
+
+  /* Map hotspot */
+  .hotspot{ position:absolute; width:44px; height:44px; border-radius:50%; background:rgba(200,150,62,.85);
+            color:#fff; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:18px;
+            cursor:pointer; border:3px solid #fff; box-shadow:0 4px 12px rgba(0,0,0,.3);
+            animation:pulse 2s ease-in-out infinite; }
+  .hotspot.done{ background:var(--jade); }
+  .hotspot.locked{ background:#bbb; animation:none; cursor:not-allowed; }
+  @keyframes pulse{ 0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(200,150,62,.5)}
+                     50%{transform:scale(1.1);box-shadow:0 0 0 12px rgba(200,150,62,0)} }
+
+  /* Sound toggle */
+  .sound-btn{ position:fixed; top:12px; right:12px; z-index:99; width:48px; height:48px; border-radius:50%;
+              background:rgba(255,255,255,.9); border:2px solid var(--jade); display:flex; align-items:center;
+              justify-content:center; font-size:22px; cursor:pointer; box-shadow:0 3px 10px rgba(0,0,0,.1); }
+
+  /* Feedback toast */
+  .feedback{ position:fixed; top:50%; left:50%; transform:translate(-50%,-50%) scale(0);
+             padding:20px 36px; border-radius:20px; font-size:24px; font-weight:900; z-index:200;
+             pointer-events:none; transition:transform .3s cubic-bezier(.2,1.6,.4,1); }
+  .feedback.show{ transform:translate(-50%,-50%) scale(1); }
+  .feedback.correct-fb{ background:var(--jade); color:#fff; }
+  .feedback.wrong-fb{ background:var(--red); color:#fff; }
+
+  /* Responsive larger fonts on bigger screens */
+  @media(min-width:768px){
+    body{ font-size:18px; }
+    .btn{ padding:18px 40px; font-size:21px; }
+    .opt-btn{ font-size:19px; padding:20px 26px; }
+    .cm-node{ font-size:18px; }
+    .cm-center{ font-size:26px; }
+  }
+  @media(min-width:1024px){
+    body{ font-size:19px; }
+    .scene-img{ max-height:520px; object-fit:cover; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Sound Toggle -->
+<button class="sound-btn" id="soundBtn" onclick="toggleSound()" title="音效開關">🔊</button>
+
+<!-- Feedback -->
+<div class="feedback" id="feedback"></div>
+
+<!-- ========== PAGE 0: COVER ========== -->
+<div class="page active" id="page-cover">
+  <div class="relative w-full min-h-screen overflow-hidden" style="background:linear-gradient(180deg,#d4ecd8 0%,#faf7f0 100%)">
+    <!-- petals -->
+    <div id="petalsBox"></div>
+    <div class="relative z-10 max-w-4xl mx-auto px-5 py-8 md:py-14 flex flex-col items-center">
+      <div class="seal mb-4">課文互動</div>
+      <h1 class="font-serif-cn text-center text-5xl md:text-7xl font-black mb-3" style="color:var(--ink);letter-spacing:6px">
+        盧園勝景
+      </h1>
+      <p class="text-center text-lg md:text-2xl mb-2" style="color:var(--jade)">鄧鳳英 · 澳門蘇州園林遊記</p>
+      <p class="text-center text-base md:text-lg mb-6 text-gray-600">情景互動遊記 · 帶你走進園中有園的詩意世界</p>
+
+      <div class="w-full max-w-2xl mb-6 rounded-3xl overflow-hidden shadow-2xl border-4 border-white">
+        <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/6782c22_qwen_1792378576189634202_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378576189634202_1.png%22"
+             alt="盧園全景" class="w-full" style="display:block">
+      </div>
+
+      <div class="scroll-card w-full max-w-xl mb-6">
+        <h3 class="font-bold text-xl mb-3" style="color:var(--jade)">🎒 遊園任務</h3>
+        <ul class="space-y-2 text-[16px] md:text-[17px]">
+          <li>📍 沿着作者足跡，遊覽盧園五大景點</li>
+          <li>✍️ 學習景物描寫手法（視覺、聽覺、嗅覺、感覺）</li>
+          <li>🧠 挑戰文義理解問答，收集印章</li>
+          <li>🗺️ 完成全文概念圖，成為盧園小導賞員</li>
+        </ul>
+      </div>
+
+      <button class="btn btn-primary text-xl md:text-2xl" onclick="goPage('map')">🚪 進入盧園</button>
+      <p class="text-sm text-gray-500 mt-4">建議開啟聲音以獲得最佳體驗</p>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGE 1: MAP ========== -->
+<div class="page" id="page-map">
+  <div class="max-w-4xl mx-auto px-5 py-6">
+    <div class="flex items-center justify-between mb-4">
+      <button class="btn btn-outline" style="padding:10px 18px;font-size:16px" onclick="goPage('cover')">← 返回</button>
+      <h2 class="font-serif-cn text-2xl md:text-4xl font-bold" style="color:var(--jade)">🗺️ 盧園遊覽路線</h2>
+      <div style="width:70px"></div>
+    </div>
+
+    <div class="progress-bar mb-2"><div class="progress-fill" id="progressBar" style="width:0%"></div></div>
+    <p class="text-center text-sm text-gray-500 mb-4">已經收集 <span id="stampCount">0</span> / 5 個景點印章</p>
+
+    <!-- Stamps -->
+    <div class="flex justify-center gap-3 md:gap-5 mb-6 flex-wrap">
+      <div class="stamp" id="stamp-0">🏛️</div>
+      <div class="stamp" id="stamp-1">🎋</div>
+      <div class="stamp" id="stamp-2">🏠</div>
+      <div class="stamp" id="stamp-3">🌉</div>
+      <div class="stamp" id="stamp-4">⛰️</div>
+    </div>
+
+    <!-- Illustrated map -->
+    <div class="relative w-full rounded-3xl overflow-hidden shadow-2xl border-4 border-white mb-6" style="aspect-ratio:16/10; background:linear-gradient(135deg,#d4ecd8,#fef6e6);">
+      <img src="https://skillagent.bj.bcebos.com/sandbox_exports/20261019/6782c22_qwen_1792378576189634202_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378576189634202_1.png%22"
+           alt="盧園地圖" class="w-full h-full object-cover" style="opacity:.92">
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.0) 50%,rgba(250,247,240,.6) 100%)"></div>
+      <!-- Hotspots (positioned by %) -->
+      <div class="hotspot" id="hs-0" style="top:72%;left:8%" onclick="enterScene(0)">1</div>
+      <div class="hotspot locked" id="hs-1" style="top:60%;left:24%" onclick="enterScene(1)">2</div>
+      <div class="hotspot locked" id="hs-2" style="top:45%;left:42%" onclick="enterScene(2)">3</div>
+      <div class="hotspot locked" id="hs-3" style="top:38%;left:62%" onclick="enterScene(3)">4</div>
+      <div class="hotspot locked" id="hs-4" style="top:18%;left:80%" onclick="enterScene(4)">5</div>
+
+      <!-- Labels -->
+      <div class="absolute bottom-2 left-0 right-0 text-center font-serif-cn font-bold text-sm md:text-lg" style="color:var(--ink)">
+        ①拱門 → ②翠竹小魚池 → ③盧府大宅 → ④九曲橋 → ⑤石山眺望台
+      </div>
+    </div>
+
+    <div class="scroll-card">
+      <h3 class="font-bold text-xl mb-2" style="color:var(--gold)">📖 遊記導覽</h3>
+      <p class="mb-2">這是一篇<strong>遊記</strong>，作者採用<strong>步移法</strong>（即按照行走的路線），記錄了參觀盧廉若公園（盧九公園）的所見所聞所感。</p>
+      <p>請按順序點擊地圖上的景點（由 ① 開始），跟着作者的足跡，一起遊覽盧園吧！</p>
+    </div>
+
+    <div class="text-center mt-6">
+      <button class="btn btn-gold" id="toConceptBtn" disabled onclick="goPage('concept')" style="opacity:.5">🗺️ 查看全文概念圖（須先完成遊覽）</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SCENE TEMPLATE (rendered dynamically) ========== -->
+<div class="page" id="page-scene">
+  <div class="max-w-4xl mx-auto px-5 py-5">
+    <!-- Top nav -->
+    <div class="flex items-center justify-between mb-4">
+      <button class="btn btn-outline" style="padding:10px 18px;font-size:16px" onclick="goPage('map')">🗺️ 地圖</button>
+      <div class="flex gap-2 items-center">
+        <span class="dot" id="nav-dot-0"></span>
+        <span class="dot" id="nav-dot-1"></span>
+        <span class="dot" id="nav-dot-2"></span>
+        <span class="dot" id="nav-dot-3"></span>
+        <span class="dot" id="nav-dot-4"></span>
+      </div>
+      <div style="width:70px"></div>
+    </div>
+
+    <!-- Scene title -->
+    <div class="text-center mb-4">
+      <div class="seal mb-2" id="sceneNumSeal">第一站</div>
+      <h2 class="font-serif-cn text-3xl md:text-5xl font-black" id="sceneTitle" style="color:var(--jade)">拱門</h2>
+      <p class="text-base md:text-lg text-gray-500 mt-1" id="sceneSubtitle"></p>
+    </div>
+
+    <!-- Scene image -->
+    <div class="rounded-3xl overflow-hidden shadow-2xl border-4 border-white mb-5">
+      <img id="sceneImg" src="" alt="場景圖" class="scene-img">
+    </div>
+
+    <!-- Original text -->
+    <div class="quote-box" id="sceneQuote"></div>
+
+    <!-- Description technique -->
+    <div class="tech-box" id="sceneTech"></div>
+
+    <!-- Quiz section -->
+    <div class="scroll-card mt-5">
+      <h3 class="font-bold text-xl mb-1" style="color:var(--red)">🧠 文義小挑戰</h3>
+      <p class="text-gray-600 mb-3" id="quizQuestion"></p>
+      <div id="quizOptions"></div>
+      <div id="quizFeedback" class="mt-3 text-lg font-bold hidden"></div>
+    </div>
+
+    <!-- Nav buttons -->
+    <div class="flex justify-between mt-6 gap-3">
+      <button class="btn btn-outline" id="prevBtn" onclick="prevScene()">← 上一站</button>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextScene()">下一站 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGE: CONCEPT MAP ========== -->
+<div class="page" id="page-concept">
+  <div class="max-w-5xl mx-auto px-5 py-6">
+    <div class="flex items-center justify-between mb-4">
+      <button class="btn btn-outline" style="padding:10px 18px;font-size:16px" onclick="goPage('map')">🗺️ 返回地圖</button>
+      <h2 class="font-serif-cn text-2xl md:text-4xl font-bold text-center" style="color:var(--jade)">🗺️ 全文概念圖</h2>
+      <div style="width:90px"></div>
+    </div>
+
+    <p class="text-center text-gray-600 mb-5">《盧園勝景》結構一圖看清</p>
+
+    <!-- Concept Map in CSS Grid -->
+    <div class="scroll-card p-4 md:p-8">
+      <!-- Center node -->
+      <div class="flex justify-center mb-4">
+        <div class="cm-node cm-center font-serif-cn">
+          🏯 盧園勝景（鄧鳳英）
+          <div class="text-sm font-normal mt-1 opacity-95">澳門蘇州園林 · 步移法遊記</div>
+        </div>
+      </div>
+
+      <!-- Four simple branches -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mt-6">
+
+        <!-- Branch: 開頭 -->
+        <div>
+          <div class="cm-node cm-branch-1 mb-3">📌 開首</div>
+          <div class="pl-3 space-y-2">
+            <div class="cm-leaf" style="border-color:var(--gold);color:#8a6210">
+              <strong>位置：</strong>澳門鬧市中
+            </div>
+            <div class="cm-leaf" style="border-color:var(--gold);color:#8a6210">
+              <strong>特色：</strong>唯一蘇州園林景致公園
+            </div>
+            <div class="cm-leaf" style="border-color:var(--gold);color:#8a6210">
+              <strong>對比：</strong>鬧市 vs 幽雅恬靜
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch: 主體 步移法 -->
+        <div>
+          <div class="cm-node cm-branch-2 mb-3">🚶 主體：步移法</div>
+          <div class="pl-3 space-y-2">
+            <div class="cm-leaf" style="border-color:var(--jade);color:#1e6e53">
+              <strong>① 拱門</strong> → 古色古香
+            </div>
+            <div class="cm-leaf" style="border-color:var(--jade);color:#1e6e53">
+              <strong>② 翠竹 · 小魚池 · 瀑布</strong> → 流水淙淙
+            </div>
+            <div class="cm-leaf" style="border-color:var(--jade);color:#1e6e53">
+              <strong>③ 盧府大宅 · 長廊</strong> → 游魚嬉戲，心曠神怡
+            </div>
+            <div class="cm-leaf" style="border-color:var(--jade);color:#1e6e53">
+              <strong>④ 九曲橋 · 荷花池</strong> → 花香陣陣
+            </div>
+            <div class="cm-leaf" style="border-color:var(--jade);color:#1e6e53">
+              <strong>⑤ 石山眺望台</strong> → 盡覽全景
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch: 手法 -->
+        <div>
+          <div class="cm-node cm-branch-3 mb-3">🎨 描寫手法</div>
+          <div class="pl-3 space-y-2">
+            <div class="cm-leaf" style="border-color:#f59e0b;color:#92400e">
+              <strong>多感官：</strong>視、聽、嗅、感覺
+            </div>
+            <div class="cm-leaf" style="border-color:#f59e0b;color:#92400e">
+              <strong>動靜結合：</strong>柳石（靜）＋游魚漣漪（動）
+            </div>
+            <div class="cm-leaf" style="border-color:#f59e0b;color:#92400e">
+              <strong>情景交融：</strong>景物描寫＋內心感受
+            </div>
+          </div>
+        </div>
+
+        <!-- Branch: 結尾 -->
+        <div>
+          <div class="cm-node cm-branch-1 mb-3">💝 結尾</div>
+          <div class="pl-3 space-y-2">
+            <div class="cm-leaf" style="border-color:var(--gold);color:#8a6210">
+              <strong>所愛：</strong>垂柳、游魚、荷花（排比）
+            </div>
+            <div class="cm-leaf" style="border-color:var(--gold);color:#8a6210">
+              <strong>總結：</strong>園中有園，景外有景，美不勝收
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Big summary -->
+      <div class="mt-6 p-5 rounded-2xl" style="background:linear-gradient(135deg,var(--jade-light),var(--gold-light))">
+        <h4 class="font-bold text-lg mb-2" style="color:var(--ink)">📝 遊記特點小結</h4>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-[15px] md:text-[16px]">
+          <div class="bg-white rounded-xl p-3 shadow-sm">
+            <strong style="color:var(--jade)">① 步移法</strong><br>按作者行走路線，走一個地方，寫一處景物。
+          </div>
+          <div class="bg-white rounded-xl p-3 shadow-sm">
+            <strong style="color:var(--jade)">② 多感官描寫</strong><br>運用視、聽、嗅、感覺，景物立體可感。
+          </div>
+          <div class="bg-white rounded-xl p-3 shadow-sm">
+            <strong style="color:var(--jade)">③ 情景交融</strong><br>一邊記敘遊程，一邊抒發感受。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center mt-6">
+      <button class="btn btn-primary" onclick="goPage('ending')">🏆 完成旅程</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== PAGE: ENDING ========== -->
+<div class="page" id="page-ending">
+  <div class="max-w-3xl mx-auto px-5 py-10 min-h-screen flex flex-col items-center justify-center">
+    <div class="text-6xl md:text-8xl mb-4">🎉</div>
+    <h1 class="font-serif-cn text-4xl md:text-6xl font-black text-center mb-3" style="color:var(--jade)">恭喜完成旅程！</h1>
+    <p class="text-center text-lg md:text-xl mb-6 text-gray-700">你已成為「盧園小導賞員」！</p>
+
+    <div class="scroll-card w-full mb-6">
+      <h3 class="font-bold text-xl mb-3 text-center" style="color:var(--gold)">🏅 我的印章集</h3>
+      <div class="flex justify-center gap-3 md:gap-5 mb-4 flex-wrap">
+        <div class="stamp earned">🏛️</div>
+        <div class="stamp earned">🎋</div>
+        <div class="stamp earned">🏠</div>
+        <div class="stamp earned">🌉</div>
+        <div class="stamp earned">⛰️</div>
+      </div>
+      <div class="text-center space-y-1 text-[16px] md:text-[17px]">
+        <p>✅ 你已跟着作者足跡，從拱門走到石山眺望台。</p>
+        <p>✅ 你學會了<strong>視覺、聽覺、嗅覺、感覺</strong>多角度景物描寫。</p>
+        <p>✅ 你認識了<strong>遊記</strong>「步移法、情景交融」的特點。</p>
+        <p>✅ 你能說出盧園「<strong>園中有園，景外有景，美不勝收</strong>」的原因。</p>
+      </div>
+    </div>
+
+    <div class="quote-box w-full text-center">
+      <p class="font-serif-cn text-lg md:text-xl">「當你遊過盧園，相信你也會同意──<br>盧園，園中有園，景外有景，美不勝收，令人陶醉。」</p>
+    </div>
+
+    <div class="flex gap-3 mt-6 flex-wrap justify-center">
+      <button class="btn btn-outline" onclick="restart()">🔄 重新遊覽</button>
+      <button class="btn btn-gold" onclick="goPage('concept')">🗺️ 重溫概念圖</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ======= AUDIO ENGINE (Web Audio API — synthesized sounds, no external files) =======
+let audioCtx = null;
+let soundOn = true;
+function ensureAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  }
+}
+function playTone(freq,dur,type='sine',vol=0.15,delay=0){
+  if(!soundOn) return;
+  ensureAudio();
+  if(!audioCtx) return;
+  const t0 = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(0,t0);
+  g.gain.linearRampToValueAtTime(vol,t0+0.01);
+  g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+  osc.connect(g); g.connect(audioCtx.destination);
+  osc.start(t0); osc.stop(t0+dur+0.02);
+}
+function sfxClick(){ playTone(660,0.08,'triangle',0.12); setTimeout(()=>playTone(880,0.1,'triangle',0.1),60); }
+function sfxCorrect(){
+  playTone(523,0.12,'sine',0.18);
+  playTone(659,0.12,'sine',0.18,0.1);
+  playTone(784,0.2,'sine',0.2,0.2);
+  playTone(1047,0.3,'sine',0.18,0.32);
+}
+function sfxWrong(){ playTone(220,0.18,'sawtooth',0.1); setTimeout(()=>playTone(180,0.25,'sawtooth',0.1),120); }
+function sfxStamp(){
+  playTone(880,0.08,'square',0.15);
+  playTone(1320,0.12,'square',0.12,0.06);
+  setTimeout(()=>{playTone(1047,0.15,'triangle',0.14);},130);
+}
+function sfxWater(){
+  // noise burst for water
+  if(!soundOn) return;
+  ensureAudio(); if(!audioCtx) return;
+  const bufSize = audioCtx.sampleRate*0.8;
+  const buf = audioCtx.createBuffer(1,bufSize,audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for(let i=0;i<bufSize;i++) d[i] = (Math.random()*2-1)*0.5*(1-i/bufSize);
+  const src = audioCtx.createBufferSource(); src.buffer=buf;
+  const bp = audioCtx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=900; bp.Q.value=2;
+  const g = audioCtx.createGain(); g.gain.value=0.06;
+  src.connect(bp); bp.connect(g); g.connect(audioCtx.destination);
+  src.start();
+}
+function sfxBird(){
+  playTone(2000+Math.random()*400,0.08,'sine',0.08);
+  setTimeout(()=>playTone(2400+Math.random()*300,0.08,'sine',0.08),100);
+  setTimeout(()=>playTone(2200+Math.random()*300,0.1,'sine',0.08),220);
+}
+function toggleSound(){
+  soundOn = !soundOn;
+  document.getElementById('soundBtn').textContent = soundOn?'🔊':'🔇';
+  if(soundOn){ ensureAudio(); sfxClick(); }
+}
+
+// ======= PETALS (cover decoration) =======
+function spawnPetals(){
+  const box = document.getElementById('petalsBox');
+  if(!box) return;
+  for(let i=0;i<12;i++){
+    const p = document.createElement('div');
+    p.className='petal';
+    p.style.left = Math.random()*100+'%';
+    p.style.animationDuration = (6+Math.random()*6)+'s';
+    p.style.animationDelay = (Math.random()*5)+'s';
+    p.style.background = ['#ffb3c1','#ffd6e0','#fde68a','#bbf7d0'][Math.floor(Math.random()*4)];
+    box.appendChild(p);
+  }
+}
+spawnPetals();
+
+// ======= GAME STATE =======
+const scenes = [
+  {
+    num:'第一站', title:'古色古香拱門', subtitle:'映入眼簾的第一印象',
+    img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/8734866_qwen_1792378464906131391_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378464906131391_1.png%22',
+    quote:'「我走進盧九公園，映入眼簾的是一道古色古香的拱門。」',
+    tech:'<strong>🎯 寫作筆記：</strong>作者剛進公園，就用「<strong>映入眼簾</strong>」寫出拱門給人的<strong>第一印象</strong>。「<strong>古色古香</strong>」四個字，概括出拱門（蘇州園林圓形拱門「屏山鏡樓」）的典雅風格。這是<strong>視覺描寫</strong>，也是全園的「序幕」。',
+    question:'作者走進盧九公園，第一眼見到的是甚麼？',
+    options:['大魚池和柳樹','古色古香的拱門','九曲橋和涼亭','石山眺望台'],
+    answer:1,
+    explain:'「映入眼簾」指第一眼看到，正是拱門——園林的入口，也是遊覽的起點。',
+    sfx:sfxBird
+  },
+  {
+    num:'第二站', title:'翠竹小魚池 · 瀑布', subtitle:'夾道花竹 · 流水生氣',
+    img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/d856cb8_qwen_1792378465377945323_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378465377945323_1.png%22',
+    quote:'「穿過拱門，沿着小路走，夾道的鮮花、翠竹，讓人感到優游自在。途中一個小魚池，連着一幅小瀑布，<strong>流水淙淙</strong>，為清幽的環境添上生氣。」',
+    tech:'<strong>🎯 寫作筆記：</strong>這一段運用了<strong>多感官描寫</strong>：① <strong>視覺</strong>：鮮花、翠竹、小魚池、小瀑布；② <strong>聽覺</strong>：「流水淙淙」寫出瀑布的聲音；③ <strong>感覺</strong>：「優游自在」「添上生氣」寫作者心情。<br>💡 <strong>小技巧</strong>：清幽是「靜」，流水是「動」——<strong>以動襯靜</strong>，令環境更清幽可愛。',
+    question:'作者用「流水淙淙」來形容瀑布，這種描寫屬於哪一種感官？',
+    options:['視覺','聽覺','嗅覺','觸覺'],
+    answer:1,
+    explain:'「淙淙」是流水的聲音，屬於聽覺描寫。作者不只寫看到的景物，也寫聽到的聲音，讓讀者如親臨其境。',
+    sfx:sfxWater
+  },
+  {
+    num:'第三站', title:'盧府大宅 · 長廊觀魚', subtitle:'池畔閒適 · 心曠神怡',
+    img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/d856cb8_qwen_1792378465377945323_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378465377945323_1.png%22',
+    quote:'「再往前走，來到舊時的盧府大宅。大宅座落於庭院中央，面向大魚池和柳樹石巒，背靠假山石林。坐在屋前的長廊，欣賞池中<strong>自由自在的游魚，時而追逐嬉戲，時而結伴覓食</strong>，倍感閒適。偶爾清風一陣，池面泛起漣漪，頓覺心曠神怡。」',
+    tech:'<strong>🎯 寫作筆記：</strong>本段層次分明：① 先寫大宅<strong>位置</strong>（座向、面向、背靠）——空間清晰；② 再寫長廊觀魚：「時而…時而…」句式，把游魚的<strong>動態</strong>寫得活潑；③ 以「清風、漣漪」收尾，帶出「<strong>心曠神怡</strong>」的感覺。這是典型的<strong>情景交融</strong>——景物與作者的感受合而為一。',
+    question:'「時而追逐嬉戲，時而結伴覓食」這一句運用了哪種修辭手法來描寫游魚？',
+    options:['比喻','擬人（把游魚當作小孩子來寫）','誇張','反問'],
+    answer:1,
+    explain:'「追逐嬉戲」「結伴覓食」是把游魚當成小孩子來寫，屬於「擬人」手法，讓魚兒顯得活潑可愛，也反映出作者閒適愉快的心情。',
+    sfx:sfxBird
+  },
+  {
+    num:'第四站', title:'九曲橋 · 荷花池', subtitle:'彎曲典雅 · 花香風送',
+    img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/72b834e_qwen_1792378465633750332_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378465633750332_1.png%22',
+    quote:'「離開大宅，經過小小的拱橋，前面就是相當有特色的九曲橋。這橋<strong>彎彎曲曲，真是名副其實</strong>，襯着另一頭的中式涼亭，顯得特別典雅。九曲橋的兩旁，每到仲夏，荷花盛開，<strong>陣陣花香隨風飄送，使人精神一振，心情舒暢</strong>。」',
+    tech:'<strong>🎯 寫作筆記：</strong>① <strong>名副其實</strong>：點出「九曲橋」名字的由來（真的彎了很多次），這是<strong>點題</strong>；② 「襯着」「顯得典雅」——用涼亭來<strong>烘托</strong>九曲橋的美；③ <strong>嗅覺描寫</strong>：「陣陣花香」補足了前面的視覺、聽覺；④ <strong>感覺</strong>：「精神一振、心情舒暢」，花香直接影響心情，是<strong>即景生情</strong>。',
+    question:'九曲橋為甚麼叫「九曲」？',
+    options:['因為它有九個涼亭','因為它橋下有九條魚','因為它彎彎曲曲，名副其實','因為它用九種石材建成'],
+    answer:2,
+    explain:'作者說這橋「彎彎曲曲，真是名副其實」——「九曲」就是形容它曲折多彎，並非真的只有九個彎。',
+    sfx:sfxWater
+  },
+  {
+    num:'第五站', title:'石山眺望台', subtitle:'登高望遠 · 盡覽全景',
+    img:'https://skillagent.bj.bcebos.com/sandbox_exports/20261019/30b6d7e_qwen_1792378576454756311_1.png?responseContentDisposition=attachment%3B+filename%3D%22qwen_1792378576454756311_1.png%22',
+    quote:'「過了九曲橋，走一段迂迴的小徑，就可以登上石山的眺望台，<strong>盡覽公園北面全景</strong>。」',
+    tech:'<strong>🎯 寫作筆記：</strong>作者把眺望台放在遊覽路線的最後，運用了<strong>「欲窮千里目，更上一層樓」</strong>的布局——由低處（入口、小路）走到高處（眺望台），視點由近而遠，最後以「全景」作結，讓讀者跟着作者的視線，把盧園的美景一覽無遺。這是遊記常用的<strong>由低到高、層層推進</strong>手法。',
+    question:'作者把眺望台安排在遊覽路線的最後，這樣寫有甚麼好處？',
+    options:['讓讀者走累了才休息','由低到高，最後能一覽全景，氣勢開闊','因為眺望台最小，要放在最後','因為那裏風最大'],
+    answer:1,
+    explain:'這是「層層推進」的手法——隨着作者登高，讀者的視野也越來越開闊，最後「盡覽全景」，給人飽覽名勝的滿足感。',
+    sfx:sfxBird
+  }
+];
+
+let currentScene = 0;
+let completed = [false,false,false,false,false];
+let quizAnswered = [false,false,false,false,false];
+
+// ======= NAVIGATION =======
+function goPage(name){
+  sfxClick();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  window.scrollTo(0,0);
+  if(name==='map') updateMap();
+}
+
+function updateMap(){
+  const done = completed.filter(Boolean).length;
+  document.getElementById('progressBar').style.width = (done/5*100)+'%';
+  document.getElementById('stampCount').textContent = done;
+  for(let i=0;i<5;i++){
+    document.getElementById('stamp-'+i).classList.toggle('earned', completed[i]);
+    const hs = document.getElementById('hs-'+i);
+    hs.classList.remove('locked');
+    if(completed[i]) hs.classList.add('done'); else hs.classList.remove('done');
+    // lock if previous not done (except first)
+    if(i>0 && !completed[i-1] && !completed[i]){
+      hs.classList.add('locked');
+    }
+  }
+  const allDone = done===5;
+  const btn = document.getElementById('toConceptBtn');
+  btn.disabled = !allDone;
+  btn.style.opacity = allDone? '1':'0.5';
+}
+
+function enterScene(i){
+  if(i>0 && !completed[i-1] && !completed[i]){
+    showFeedback('請先完成上一個景點！','wrong-fb');
+    return;
+  }
+  currentScene = i;
+  renderScene();
+  goPage('scene');
+  // play scene ambience once
+  setTimeout(()=>{ if(scenes[i].sfx) scenes[i].sfx(); },300);
+}
+
+function renderScene(){
+  const s = scenes[currentScene];
+  document.getElementById('sceneNumSeal').textContent = s.num;
+  document.getElementById('sceneTitle').textContent = s.title;
+  document.getElementById('sceneSubtitle').textContent = s.subtitle;
+  document.getElementById('sceneImg').src = s.img;
+  document.getElementById('sceneQuote').innerHTML = s.quote;
+  document.getElementById('sceneTech').innerHTML = s.tech;
+  document.getElementById('quizQuestion').textContent = s.question;
+  // options
+  const optsBox = document.getElementById('quizOptions');
+  optsBox.innerHTML = '';
+  s.options.forEach((opt,idx)=>{
+    const b = document.createElement('button');
+    b.className='opt-btn';
+    b.textContent = String.fromCharCode(65+idx)+'. '+opt;
+    b.onclick = ()=>answerQuiz(idx,b);
+    if(quizAnswered[currentScene]){
+      b.disabled = true;
+      if(idx===s.answer) b.classList.add('correct');
+    }
+    optsBox.appendChild(b);
+  });
+  const fb = document.getElementById('quizFeedback');
+  if(quizAnswered[currentScene]){
+    fb.classList.remove('hidden');
+    fb.innerHTML = '<span style="color:var(--jade)">✅ 答對了！</span> '+s.explain;
+    fb.style.color = 'var(--jade)';
+  }else{
+    fb.classList.add('hidden');
+  }
+  // nav dots
+  for(let i=0;i<5;i++){
+    const d = document.getElementById('nav-dot-'+i);
+    d.classList.toggle('done', completed[i]);
+    d.classList.toggle('current', i===currentScene);
+  }
+  // prev/next
+  document.getElementById('prevBtn').style.visibility = currentScene===0? 'hidden':'visible';
+  const nb = document.getElementById('nextBtn');
+  if(currentScene===4){
+    nb.textContent = '🗺️ 完成遊覽';
+  }else{
+    nb.textContent = '下一站 →';
+  }
+  if(!quizAnswered[currentScene]){
+    nb.disabled = true;
+    nb.style.opacity = '0.5';
+  }else{
+    nb.disabled = false;
+    nb.style.opacity = '1';
+  }
+}
+
+function answerQuiz(idx, btn){
+  if(quizAnswered[currentScene]) return;
+  const s = scenes[currentScene];
+  const buttons = btn.parentElement.querySelectorAll('.opt-btn');
+  buttons.forEach(b=>b.disabled=true);
+  if(idx===s.answer){
+    btn.classList.add('correct');
+    sfxCorrect();
+    showFeedback('🌟 答對了！','correct-fb');
+    quizAnswered[currentScene]=true;
+    completed[currentScene]=true;
+    sfxStamp();
+    document.getElementById('stamp-'+currentScene).classList.add('earned');
+    const fb = document.getElementById('quizFeedback');
+    fb.classList.remove('hidden');
+    fb.innerHTML = '<span style="color:var(--jade)">✅ 答對了！</span> '+s.explain;
+    fb.style.color = 'var(--jade)';
+    // unlock next
+    setTimeout(()=>{
+      document.getElementById('nextBtn').disabled=false;
+      document.getElementById('nextBtn').style.opacity='1';
+    },500);
+  }else{
+    btn.classList.add('wrong');
+    buttons[s.answer].classList.add('correct');
+    sfxWrong();
+    showFeedback('❌ 再想想','wrong-fb');
+    const fb = document.getElementById('quizFeedback');
+    fb.classList.remove('hidden');
+    fb.innerHTML = '<span style="color:var(--red)">❌ 答案是 '+String.fromCharCode(65+s.answer)+'。</span> '+s.explain;
+    fb.style.color = 'var(--red)';
+    // still allow progress after reading explanation
+    quizAnswered[currentScene]=true;
+    completed[currentScene]=true;
+    setTimeout(()=>{
+      document.getElementById('nextBtn').disabled=false;
+      document.getElementById('nextBtn').style.opacity='1';
+    },1200);
+  }
+}
+
+function nextScene(){
+  sfxClick();
+  if(currentScene<4){
+    currentScene++;
+    renderScene();
+    window.scrollTo(0,0);
+    setTimeout(()=>{ if(scenes[currentScene].sfx) scenes[currentScene].sfx(); },300);
+  }else{
+    // finished all
+    goPage('map');
+    setTimeout(()=>{
+      if(completed.every(Boolean)){
+        showFeedback('🏆 五個景點都完成了！','correct-fb');
+        setTimeout(()=>goPage('concept'),1200);
+      }
+    },400);
+  }
+}
+function prevScene(){
+  if(currentScene>0){ currentScene--; renderScene(); window.scrollTo(0,0); sfxClick(); }
+}
+
+function showFeedback(msg, cls){
+  const fb = document.getElementById('feedback');
+  fb.textContent = msg;
+  fb.className = 'feedback show '+cls;
+  setTimeout(()=>fb.classList.remove('show'), 1200);
+}
+
+function restart(){
+  if(!confirm('確定要重新開始遊覽嗎？')) return;
+  currentScene=0;
+  completed=[false,false,false,false,false];
+  quizAnswered=[false,false,false,false,false];
+  for(let i=0;i<5;i++) document.getElementById('stamp-'+i).classList.remove('earned');
+  goPage('cover');
+}
+
+// unlock audio on first interaction
+document.addEventListener('click',()=>{ ensureAudio(); },{once:true});
+</script>
+</body>
+</html>
