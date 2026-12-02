@@ -361,6 +361,13 @@
   .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
   .uc-date{font-size:12px;color:var(--ink-soft);margin:0;}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
+  .class-join{margin-top:14px;}
+  .class-join-status{font-size:14px;line-height:1.65;color:var(--ink-soft);margin:0 0 8px;}
+  .class-join-status b{color:var(--red-deep);letter-spacing:.14em;}
+  .class-box{border:1px dashed rgba(150,110,40,.4);border-radius:14px;background:#fffaf2;padding:14px 16px;margin-top:14px;text-align:center;}
+  .class-box-label{font-size:13px;color:var(--ink-soft);margin:0 0 4px;}
+  .class-code{font-family:'Songti SC','STSong',serif;font-size:34px;font-weight:700;letter-spacing:.18em;color:var(--red-deep);margin:0 0 8px;line-height:1.2;}
+  .class-box-note{font-size:13px;color:var(--ink-soft);line-height:1.65;margin:0 0 10px;}
   .hidden{display:none;}
 
 
@@ -1135,14 +1142,27 @@
 
       <div class="card">
         <h3 class="qr-h">交回我的承諾卡</h3>
-        <p class="hint">做好承諾卡後按「上傳我的承諾卡」；老師按「老師查看全部上傳」，就看到小朋友交上來的作品。</p>
+        <p class="hint">做好承諾卡後按「上傳我的承諾卡」，卡片會即時送到老師這一堂課的收集箱。請先掃描老師的二維碼，或輸入老師出示的課堂編號；老師按「老師查看全部上傳」，就能在電腦上看到全班作品。</p>
         <div class="qr-btns">
           <button id="uploadCard" class="btn btn-primary" type="button">上傳我的承諾卡</button>
           <button id="teacherView" class="btn btn-ghost" type="button">老師查看全部上傳</button>
         </div>
+        <div class="class-join" id="classJoin">
+          <p id="classJoinStatus" class="class-join-status">還沒有加入課堂。請掃描老師的二維碼，或輸入課堂編號。</p>
+          <div class="qr-edit" id="classJoinForm">
+            <input id="classCodeInput" class="field" type="text" maxlength="8" placeholder="輸入課堂編號，例如：A3K7P2" autocomplete="off" spellcheck="false" autocapitalize="characters">
+            <button id="joinClass" class="btn btn-ghost" type="button">加入課堂</button>
+          </div>
+        </div>
         <p id="uploadMsg" class="upload-msg"></p>
 
         <div id="teacherPanel" class="hidden">
+          <div class="class-box" id="classBox">
+            <p class="class-box-label">本班課堂編號</p>
+            <p class="class-code" id="teacherClassCode">------</p>
+            <p class="class-box-note" id="classBoxNote">請學生掃描左邊已含此編號的二維碼，或自行輸入編號加入課堂。</p>
+            <button id="newClass" class="btn btn-ghost" type="button">新開一班</button>
+          </div>
           <div class="teacher-head">
             <b id="teacherCount">已上傳 0 份</b>
             <span class="teacher-tools">
@@ -2688,12 +2708,32 @@
   function promiseCardLink(raw){
     var href = raw || location.href;
     var base = href.split('#')[0];
-    return base + '#s6';
+    var u;
+    try{ u = new URL(base, location.href); }
+    catch(e){ return base + '#s6'; }
+    if(classCode){ u.searchParams.set('class', classCode); }
+    u.searchParams.set('stage', 's6');
+    return u.toString() + '#s6';
+  }
+
+  function isOwnGameUrl(v){
+    try{
+      var u = new URL(v, location.href);
+      var path = decodeURIComponent(u.pathname || '');
+      return /nhto\.github\.io$/i.test(u.hostname) || path.indexOf('冬則温，夏則凊_孝心闖關') !== -1;
+    }catch(e){ return false; }
   }
 
   function openFromHash(){
-    var h = (location.hash || '').replace(/^#/, '');
-    if(h === 's6' || h === '6'){ showStage(6); }
+    var stage = '';
+    try{
+      var q = new URL(location.href).searchParams;
+      stage = (q.get('stage') || '').replace(/^#/, '');
+      var cc = normalizeCode(q.get('class'));
+      if(cc){ setActiveClass(cc); }
+    }catch(e){}
+    if(!stage){ stage = (location.hash || '').replace(/^#/, ''); }
+    if(stage === 's6' || stage === '6'){ showStage(6); }
   }
 
   function initQR(){
@@ -2703,10 +2743,12 @@
     renderQR(href);
     var tip = document.getElementById('qrTip');
     if(tip){
-      if(/^https?:/i.test(href)){
-        tip.textContent = '掃描上面的二維碼，就能在手機或平板上直接打開這一頁。';
-      }else{
+      if(!/^https?:/i.test(href)){
         tip.textContent = '現在這一頁是本機檔案，二維碼要開着這台電腦才掃得開。要把二維碼交給學生掃，請先把檔案放到學校網頁或雲端硬碟，再把那個網址貼到下面重新生成。';
+      }else if(classCode){
+        tip.textContent = '掃描上面的二維碼，會直接進入「第六關 · 我的孝心承諾卡」，並加入本課堂（編號 ' + classCode + '）。';
+      }else{
+        tip.textContent = '現在還沒有課堂編號。老師請先按「老師查看全部上傳」開班，二維碼就會帶上編號；學生掃碼後上傳的承諾卡，才會出現在老師的收集箱。';
       }
     }
   }
@@ -2720,28 +2762,133 @@
       return;
     }
     if(!/^[a-z][a-z0-9+.\-]*:\/\//i.test(v)){ v = 'https://' + v; }
-    if(v.indexOf('#') === -1){ v = promiseCardLink(v); }
+    if(isOwnGameUrl(v)){ v = promiseCardLink(v); }
     renderQR(v);
     if(tip){ tip.textContent = '已用你輸入的網址生成二維碼；若網址太長，會自動換成短網址。'; }
   }
 
-  /* ===== 承諾卡上傳與收集 ===== */
-  var CARD_KEY = 'xiaoxin_promise_cards_v1';
-  var memCards = null;
+  /* ===== 承諾卡上傳與收集（跨裝置共享） ===== */
+  var CARD_API = 'https://xiaoxin-promise-cards.tommyto-bots.workers.dev';
+  var CLASS_CODE_KEY = 'xiaoxin_class_code_v1';
+  var HOST_CODE_KEY = 'xiaoxin_host_code_v1';
+  var HOST_TOKEN_KEY = 'xiaoxin_host_token_v1';
+  var CLASS_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  var classCode = '';
+  var hostCode = '';
+  var hostToken = '';
+  var serverCards = [];
+  var teacherTimer = null;
+  var lastCardsSig = '';
 
-  function loadCards(){
-    if(memCards) return memCards.slice();
-    try{
-      var raw = localStorage.getItem(CARD_KEY);
-      memCards = raw ? JSON.parse(raw) : [];
-    }catch(e){ memCards = []; }
-    if(Object.prototype.toString.call(memCards) !== '[object Array]') memCards = [];
-    return memCards.slice();
+  function normalizeCode(raw){
+    var code = String(raw || '').trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if(code.length !== 6) return '';
+    for(var i = 0; i < code.length; i++){
+      if(CLASS_ALPHABET.indexOf(code[i]) === -1) return '';
+    }
+    return code;
   }
 
-  function saveCards(arr){
-    memCards = arr.slice();
-    try{ localStorage.setItem(CARD_KEY, JSON.stringify(memCards)); }catch(e){}
+  function readStore(key){
+    try{ return localStorage.getItem(key) || ''; }catch(e){ return ''; }
+  }
+  function writeStore(key, val){
+    try{
+      if(val){ localStorage.setItem(key, val); }
+      else { localStorage.removeItem(key); }
+    }catch(e){}
+  }
+
+  function loadClassSession(){
+    classCode = normalizeCode(readStore(CLASS_CODE_KEY));
+    hostCode = normalizeCode(readStore(HOST_CODE_KEY));
+    hostToken = readStore(HOST_TOKEN_KEY) || '';
+    if(hostCode && !classCode){ classCode = hostCode; }
+  }
+
+  function persistClassSession(){
+    writeStore(CLASS_CODE_KEY, classCode);
+    writeStore(HOST_CODE_KEY, hostCode);
+    writeStore(HOST_TOKEN_KEY, hostToken);
+  }
+
+  function isHost(){
+    return !!(classCode && hostToken && hostCode === classCode);
+  }
+
+  function setActiveClass(code){
+    classCode = normalizeCode(code);
+    persistClassSession();
+    updateClassUi();
+  }
+
+  function setHostSession(code, token){
+    classCode = normalizeCode(code);
+    hostCode = classCode;
+    hostToken = token || '';
+    persistClassSession();
+    updateClassUi();
+    initQR();
+  }
+
+  function updateClassUi(){
+    var status = document.getElementById('classJoinStatus');
+    var form = document.getElementById('classJoinForm');
+    if(status){
+      if(classCode){
+        status.innerHTML = '已加入課堂，編號：<b>' + classCode + '</b>。做好承諾卡後按「上傳我的承諾卡」，就會送到老師的收集箱。';
+      }else{
+        status.textContent = '還沒有加入課堂。請掃描老師的二維碼，或輸入課堂編號。';
+      }
+    }
+    if(form){ form.style.display = classCode ? 'none' : 'flex'; }
+
+    var teacherCode = document.getElementById('teacherClassCode');
+    if(teacherCode){ teacherCode.textContent = classCode || '------'; }
+
+    var note = document.getElementById('classBoxNote');
+    if(note){
+      if(isHost()){
+        note.textContent = '請學生掃描左邊已含此編號的二維碼，或自行輸入編號加入課堂。上傳後，作品會即時出現在下面。';
+      }else if(classCode){
+        note.textContent = '你正在查看課堂 ' + classCode + ' 的作品。清空和匯入只有原先開班的那台電腦可以使用。若要另外開新的一班，請按「新開一班」。';
+      }else{
+        note.textContent = '開班後會在這裏顯示課堂編號。';
+      }
+    }
+
+    var importBtn = document.getElementById('importCards');
+    var clearBtn = document.getElementById('clearCards');
+    if(importBtn){ importBtn.style.display = isHost() ? '' : 'none'; }
+    if(clearBtn){ clearBtn.style.display = isHost() ? '' : 'none'; }
+  }
+
+  function api(path, opts){
+    opts = opts || {};
+    var headers = opts.headers ? opts.headers : {};
+    if(opts.body != null && !headers['Content-Type']){ headers['Content-Type'] = 'application/json'; }
+    return fetch(CARD_API + path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body != null ? JSON.stringify(opts.body) : undefined,
+      cache: 'no-store'
+    }).then(function(r){
+      return r.text().then(function(t){
+        var data = {};
+        try{ data = t ? JSON.parse(t) : {}; }catch(e){ data = {}; }
+        return { ok: r.ok && data && data.ok, status: r.status, data: data };
+      });
+    });
+  }
+
+  function teacherTipText(){
+    if(isHost()){
+      return '這是即時共享的收集箱。學生掃描含課堂編號「' + classCode + '」的二維碼並上傳後，作品會出現在這裏，每隔幾秒自動更新。按「新開一班」可開新的課堂編號，舊班作品不會混進來。匯出可下載本班資料；匯入可用作後備。清空會清掉這一班已上傳的作品，只有開班的這台電腦可以清空。';
+    }
+    if(classCode){
+      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。清空和匯入只有原先開班的那台電腦可以使用。';
+    }
+    return '請先開班，取得課堂編號，再請學生掃描左邊的二維碼。';
   }
 
   function gatherCard(){
@@ -2775,12 +2922,27 @@
       setMsg('先按上面的「製作我的孝心承諾卡」，做好卡片再上傳呀。', 'warn');
       return;
     }
-    var list = loadCards();
-    list.push(gatherCard());
-    saveCards(list);
-    setMsg('✅ 已上傳！這是第 ' + list.length + ' 份，老師按「老師查看全部上傳」就看到了。', 'ok');
-    var panel = document.getElementById('teacherPanel');
-    if(panel && !panel.classList.contains('hidden')){ renderTeacher(); }
+    if(!classCode){
+      setMsg('請先掃描老師的二維碼，或輸入課堂編號，才可以交到老師的收集箱。', 'warn');
+      var inp = document.getElementById('classCodeInput');
+      if(inp){ inp.focus(); }
+      return;
+    }
+    setMsg('正在送到老師的收集箱…', '');
+    api('/rooms/' + classCode + '/cards', { method: 'POST', body: gatherCard() }).then(function(res){
+      if(res.ok){
+        var n = res.data && res.data.count ? res.data.count : 0;
+        setMsg('✅ 已送到老師的收集箱！這是本班第 ' + n + ' 份承諾卡。', 'ok');
+        var panel = document.getElementById('teacherPanel');
+        if(panel && !panel.classList.contains('hidden')){ refreshTeacherCards(); }
+      }else if(res.status === 404){
+        setMsg('找不到這個課堂編號。請再輸入一次，或請老師重新開班並掃描新的二維碼。', 'warn');
+      }else{
+        setMsg((res.data && res.data.error) ? res.data.error : '暫時未能送到老師的收集箱，請稍後再試。', 'warn');
+      }
+    }).catch(function(){
+      setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+    });
   }
 
   function buildCardNode(c, no){
@@ -2818,79 +2980,234 @@
     return el;
   }
 
-  function renderTeacher(){
-    var list = loadCards();
+  function paintTeacherList(list){
+    serverCards = list || [];
     var box = document.getElementById('uploadList');
     var cnt = document.getElementById('teacherCount');
     var tip = document.getElementById('teacherTip');
-    if(cnt){ cnt.textContent = '已上傳 ' + list.length + ' 份'; }
+    if(cnt){ cnt.textContent = '已上傳 ' + serverCards.length + ' 份'; }
+    var sig = JSON.stringify(serverCards);
+    if(sig === lastCardsSig && box && box.childNodes.length){
+      if(tip){ tip.textContent = teacherTipText(); }
+      return;
+    }
+    lastCardsSig = sig;
     if(box){
       box.innerHTML = '';
-      if(!list.length){
+      if(!serverCards.length){
         var p0 = document.createElement('p');
         p0.className = 'uc-wish';
         p0.textContent = '還沒有收到上傳的承諾卡。';
         box.appendChild(p0);
       }
-      for(var i = 0; i < list.length; i++){ box.appendChild(buildCardNode(list[i], i + 1)); }
+      for(var i = 0; i < serverCards.length; i++){ box.appendChild(buildCardNode(serverCards[i], i + 1)); }
     }
-    if(tip){
-      tip.textContent = '這個收集箱會記住「這台設備、這個瀏覽器」上傳的承諾卡。要收集全班各自手機上的作品：請每部設備按「匯出全部」，把檔案傳給老師，再由老師按「匯入檔案」合併到這一頁一起看。';
+    if(tip){ tip.textContent = teacherTipText(); }
+  }
+
+  function refreshTeacherCards(){
+    if(!classCode){
+      paintTeacherList([]);
+      return Promise.resolve();
     }
+    return api('/rooms/' + classCode).then(function(res){
+      if(res.ok){
+        paintTeacherList((res.data && res.data.cards) || []);
+      }else if(res.status === 404 && isHost()){
+        return createClassRoom().then(function(){ paintTeacherList([]); });
+      }else if(res.status === 404){
+        paintTeacherList([]);
+        var tip = document.getElementById('teacherTip');
+        if(tip){ tip.textContent = '找不到這個課堂編號，可能已經過期。請請老師重新開班，再掃描新的二維碼。'; }
+      }
+    }).catch(function(){
+      var tip = document.getElementById('teacherTip');
+      if(tip){ tip.textContent = '暫時未能更新收集箱，請檢查網絡後再試。已顯示上一次成功載入的作品。'; }
+    });
+  }
+
+  function createClassRoom(){
+    return api('/rooms', { method: 'POST', body: {} }).then(function(res){
+      if(!res.ok || !res.data || !res.data.code || !res.data.hostToken){
+        throw new Error((res.data && res.data.error) || 'create failed');
+      }
+      setHostSession(res.data.code, res.data.hostToken);
+      lastCardsSig = '';
+      return res.data;
+    });
+  }
+
+  function stopTeacherPoll(){
+    if(teacherTimer){ clearInterval(teacherTimer); teacherTimer = null; }
+  }
+
+  function startTeacherPoll(){
+    stopTeacherPoll();
+    teacherTimer = setInterval(function(){
+      var panel = document.getElementById('teacherPanel');
+      if(!panel || panel.classList.contains('hidden')){ stopTeacherPoll(); return; }
+      refreshTeacherCards();
+    }, 4000);
+  }
+
+  function ensureTeacherRoom(){
+    updateClassUi();
+    if(isHost()){
+      return refreshTeacherCards();
+    }
+    if(classCode){
+      return refreshTeacherCards();
+    }
+    var tip = document.getElementById('teacherTip');
+    if(tip){ tip.textContent = '正在開班，請稍候…'; }
+    return createClassRoom().then(function(){
+      setMsg('已開班。課堂編號是 ' + classCode + '，請讓學生掃描左邊的二維碼。', 'ok');
+      return refreshTeacherCards();
+    }).catch(function(){
+      setMsg('暫時未能開班，請檢查網絡後再試。', 'warn');
+    });
   }
 
   function toggleTeacher(){
     var panel = document.getElementById('teacherPanel');
     if(!panel) return;
     panel.classList.toggle('hidden');
-    if(!panel.classList.contains('hidden')){ renderTeacher(); }
+    if(panel.classList.contains('hidden')){
+      stopTeacherPoll();
+      return;
+    }
+    ensureTeacherRoom().then(function(){ startTeacherPoll(); });
+  }
+
+  function startNewClass(){
+    var msg = '確定新開一班嗎？新課堂會有新的編號，請重新讓學生掃描左邊的二維碼。上一班的承諾卡不會出現在新班裏。';
+    if(!window.confirm(msg)) return;
+    stopTeacherPoll();
+    createClassRoom().then(function(){
+      paintTeacherList([]);
+      setMsg('已新開一班。課堂編號是 ' + classCode + '，請讓學生掃描左邊更新後的二維碼。', 'ok');
+      startTeacherPoll();
+    }).catch(function(){
+      setMsg('暫時未能新開一班，請稍後再試。', 'warn');
+      startTeacherPoll();
+    });
+  }
+
+  function joinClassFromInput(){
+    var inp = document.getElementById('classCodeInput');
+    var code = normalizeCode(inp && inp.value);
+    if(!code){
+      setMsg('請輸入老師出示的 6 位課堂編號，或掃描老師的二維碼。', 'warn');
+      return;
+    }
+    setMsg('正在加入課堂…', '');
+    api('/rooms/' + code).then(function(res){
+      if(res.ok){
+        setActiveClass(code);
+        if(inp){ inp.value = ''; }
+        initQR();
+        setMsg('已加入課堂 ' + code + '。做好承諾卡後按「上傳我的承諾卡」，就會送到老師的收集箱。', 'ok');
+        var panel = document.getElementById('teacherPanel');
+        if(panel && !panel.classList.contains('hidden')){ refreshTeacherCards(); }
+      }else if(res.status === 404){
+        setMsg('找不到這個課堂編號。請再對一次，或請老師重新開班並掃描新的二維碼。', 'warn');
+      }else{
+        setMsg((res.data && res.data.error) ? res.data.error : '暫時未能加入課堂，請稍後再試。', 'warn');
+      }
+    }).catch(function(){
+      setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+    });
   }
 
   function exportCards(){
-    var list = loadCards();
-    if(!list.length){ setMsg('還沒有收到上傳的承諾卡，先讓學生上傳吧。', 'warn'); return; }
-    var d = new Date();
-    var name = '孝心承諾卡_收集_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
-    var blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode){ a.parentNode.removeChild(a); } }, 800);
+    var go = function(list){
+      if(!list.length){ setMsg('還沒有收到上傳的承諾卡，先讓學生上傳吧。', 'warn'); return; }
+      var d = new Date();
+      var tag = classCode ? (classCode + '_') : '';
+      var name = '孝心承諾卡_收集_' + tag + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
+      var blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode){ a.parentNode.removeChild(a); } }, 800);
+    };
+    if(!classCode){ setMsg('請先開班或加入課堂，再匯出本班的承諾卡。', 'warn'); return; }
+    api('/rooms/' + classCode).then(function(res){
+      if(res.ok){
+        var list = (res.data && res.data.cards) || [];
+        paintTeacherList(list);
+        go(list);
+      }else{
+        if(serverCards.length){ go(serverCards); }
+        else { setMsg((res.data && res.data.error) ? res.data.error : '暫時未能匯出，請稍後再試。', 'warn'); }
+      }
+    }).catch(function(){
+      if(serverCards.length){ go(serverCards); }
+      else { setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn'); }
+    });
   }
 
   function importCards(file){
     if(!file) return;
+    if(!isHost()){
+      setMsg('只有開班的那台電腦可以把檔案匯入這一班。', 'warn');
+      return;
+    }
     var reader = new FileReader();
     reader.onload = function(){
-      var ok = false;
+      var arr = null;
       try{
-        var arr = JSON.parse(String(reader.result));
-        if(Object.prototype.toString.call(arr) === '[object Array]'){
-          var list = loadCards();
-          for(var i = 0; i < arr.length; i++){ list.push(arr[i]); }
-          saveCards(list);
-          renderTeacher();
-          ok = true;
-          setMsg('已匯入 ' + arr.length + ' 份承諾卡，現在共 ' + list.length + ' 份。', 'ok');
-        }
+        var parsed = JSON.parse(String(reader.result));
+        if(Object.prototype.toString.call(parsed) === '[object Array]'){ arr = parsed; }
+        else if(parsed && Object.prototype.toString.call(parsed.cards) === '[object Array]'){ arr = parsed.cards; }
       }catch(e){}
-      if(!ok){ setMsg('這個檔案讀不出承諾卡資料，請確認是「匯出全部」產生的檔案。', 'warn'); }
+      if(!arr){ setMsg('這個檔案讀不出承諾卡資料，請確認是「匯出全部」產生的檔案。', 'warn'); return; }
+      api('/rooms/' + classCode + '/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + hostToken },
+        body: { cards: arr }
+      }).then(function(res){
+        if(res.ok){
+          setMsg('已匯入 ' + (res.data.imported || arr.length) + ' 份承諾卡，現在共 ' + (res.data.count || 0) + ' 份。', 'ok');
+          refreshTeacherCards();
+        }else{
+          setMsg((res.data && res.data.error) ? res.data.error : '暫時未能匯入，請稍後再試。', 'warn');
+        }
+      }).catch(function(){
+        setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+      });
     };
     reader.readAsText(file);
   }
 
   function clearCards(){
-    var list = loadCards();
-    if(!list.length){ setMsg('收集箱本來就是空的。', 'warn'); return; }
-    if(!window.confirm('確定清空收集箱裏 ' + list.length + ' 份承諾卡嗎？清空後無法復原。')) return;
-    saveCards([]);
-    renderTeacher();
-    setMsg('收集箱已清空。', 'ok');
+    if(!isHost()){
+      setMsg('只有開班的那台電腦可以清空這一班的收集箱。', 'warn');
+      return;
+    }
+    var n = serverCards.length;
+    var q = n ? ('確定清空收集箱裏 ' + n + ' 份承諾卡嗎？清空後，這一班已上傳的作品會從老師的收集箱消失，無法復原。') : '確定清空這一班的收集箱嗎？';
+    if(!window.confirm(q)) return;
+    api('/rooms/' + classCode + '/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + hostToken },
+      body: {}
+    }).then(function(res){
+      if(res.ok){
+        paintTeacherList([]);
+        setMsg('收集箱已清空。課堂編號仍然有效，學生可以繼續上傳。', 'ok');
+      }else{
+        setMsg((res.data && res.data.error) ? res.data.error : '暫時未能清空，請稍後再試。', 'warn');
+      }
+    }).catch(function(){
+      setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+    });
   }
 
-  var wishTimer = null;
+
+    var wishTimer = null;
 
   function makeCard(){
     var nameEl = document.getElementById('childName');
@@ -3034,6 +3351,8 @@
     if(e.target.closest('#qrMake')){ makeQR(); return; }
     if(e.target.closest('#uploadCard')){ uploadCard(); return; }
     if(e.target.closest('#teacherView')){ toggleTeacher(); return; }
+    if(e.target.closest('#joinClass')){ joinClassFromInput(); return; }
+    if(e.target.closest('#newClass')){ startNewClass(); return; }
     if(e.target.closest('#exportCards')){ exportCards(); return; }
     if(e.target.closest('#clearCards')){ clearCards(); return; }
     if(e.target.closest('#importCards')){
@@ -3043,14 +3362,22 @@
     }
   });
 
+  loadClassSession();
   init();
   openFromHash();
+  updateClassUi();
   initQR();
 
   document.addEventListener('change', function(e){
     if(e.target && e.target.id === 'importFile'){
       importCards(e.target.files && e.target.files[0]);
       e.target.value = '';
+    }
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' && e.target && e.target.id === 'classCodeInput'){
+      e.preventDefault();
+      joinClassFromInput();
     }
   });
 })();

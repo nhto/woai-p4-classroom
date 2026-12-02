@@ -1,0 +1,19 @@
+{
+  "name": "xiaoxin-promise-cards",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-02",
+  "account_id": "70929a7fa5a59df7dc6591e1ca9068ae",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "CARDS",
+      "id": "5d8da3c79d964ac8a7fe4c93f3a7b61f"
+    }
+  ]
+}
