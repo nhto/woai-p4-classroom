@@ -329,6 +329,7 @@
 
   /* ===== 掃碼進入與上傳收集 ===== */
   .qr-wrap{display:grid;gap:22px;grid-template-columns:300px 1fr;margin-top:26px;align-items:start;}
+  .qr-wrap.student-upload-only{grid-template-columns:1fr;}
   @media (max-width:820px){.qr-wrap{grid-template-columns:1fr;}}
   .qr-card{text-align:center;}
   .qr-h{font-size:18px;font-weight:700;margin:0 0 8px;font-family:'Songti SC','STSong',serif;color:var(--ink);}
@@ -1127,8 +1128,8 @@
     </div>
 
     <!-- ===== 掃碼進入 + 承諾卡上傳收集 ===== -->
-    <div class="qr-wrap">
-      <div class="card qr-card">
+    <div class="qr-wrap" id="qrWrap">
+      <div class="card qr-card" id="qrCard">
         <h3 class="qr-h">掃碼進入這個遊戲</h3>
         <p class="hint">同學用手機或平板掃描下面的二維碼，就會直接進入「第六關 · 我的孝心承諾卡」，並加入課堂，即時把承諾卡交給老師。</p>
         <div id="qrHolder" class="qr-holder"><span class="qr-loading">正在生成二維碼…</span></div>
@@ -1178,7 +1179,7 @@
       </div>
     </div>
 
-    <div class="mt-8 flex justify-end">
+    <div class="mt-8 flex justify-end" id="finishStageWrap">
       <button class="btn btn-primary" type="button" data-goto="7">完成闖關，看看我的成果 →</button>
     </div>
   </section>
@@ -1308,7 +1309,7 @@
 
 </main>
 
-<footer class="relative z-10 max-w-5xl mx-auto px-4 pb-10 pt-2 text-[13px] text-[var(--ink-soft)]">
+<footer id="usageFooter" class="relative z-10 max-w-5xl mx-auto px-4 pb-10 pt-2 text-[13px] text-[var(--ink-soft)]">
   <p class="m-0">用法：老師投屏全班一起玩，也可以讓學生分組操作。點選答案會即時給出回饋，全部完成後可列印「孝心承諾卡」與「一週孝行打卡單」。</p>
 </footer>
 
@@ -2760,6 +2761,14 @@
     if(btn){ btn.classList.add('hidden'); }
     var panel = document.getElementById('teacherPanel');
     if(panel){ panel.classList.add('hidden'); }
+    var qr = document.getElementById('qrCard');
+    if(qr){ qr.classList.add('hidden'); }
+    var wrap = document.getElementById('qrWrap');
+    if(wrap){ wrap.classList.add('student-upload-only'); }
+    var finish = document.getElementById('finishStageWrap');
+    if(finish){ finish.classList.add('hidden'); }
+    var footer = document.getElementById('usageFooter');
+    if(footer){ footer.classList.add('hidden'); }
   }
 
   function openFromHash(){
