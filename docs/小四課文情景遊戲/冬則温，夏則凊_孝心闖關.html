@@ -361,7 +361,7 @@
   .uc-deeds span{font-size:12px;background:rgba(185,58,47,.09);color:var(--red-deep);border:1px solid rgba(185,58,47,.22);border-radius:999px;padding:2px 9px;}
   .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
   .uc-date{font-size:12px;color:var(--ink-soft);margin:0;}
-  .uc-del{margin-top:10px;padding:7px 12px;font-size:13px;}
+  .uc-del{display:block;width:100%;margin-top:10px;padding:7px 12px;font-size:13px;box-sizing:border-box;}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
   .class-join{margin-top:14px;}
   .class-join-status{font-size:14px;line-height:1.65;color:var(--ink-soft);margin:0 0 8px;}
@@ -2880,6 +2880,12 @@
     return !!(classCode && hostToken && hostCode === classCode);
   }
 
+  function canManageCards(){
+    if(isStudentView()) return false;
+    if(isHost()) return true;
+    return classCode === DEFAULT_CLASS;
+  }
+
   function setActiveClass(code){
     classCode = normalizeCode(code);
     persistClassSession();
@@ -2924,7 +2930,7 @@
     var importBtn = document.getElementById('importCards');
     var clearBtn = document.getElementById('clearCards');
     if(importBtn){ importBtn.style.display = isHost() ? '' : 'none'; }
-    if(clearBtn){ clearBtn.style.display = isHost() ? '' : 'none'; }
+    if(clearBtn){ clearBtn.style.display = canManageCards() ? '' : 'none'; }
   }
 
   function api(path, opts){
@@ -2947,10 +2953,10 @@
 
   function teacherTipText(){
     if(isHost()){
-      return '這是即時共享的收集箱。學生掃描含課堂編號「' + classCode + '」的二維碼並上傳後，作品會出現在這裏，每隔幾秒自動更新。每張作品可以按「刪除作品」單獨刪除。按「新開一班」可開新的課堂編號，舊班作品不會混進來。匯出可下載本班資料；匯入可用作後備。清空會清掉這一班已上傳的作品。只有開班的這台電腦可以刪除或清空。';
+      return '這是即時共享的收集箱。學生掃描含課堂編號「' + classCode + '」的二維碼並上傳後，作品會出現在這裏，每隔幾秒自動更新。每張作品都可以按「刪除作品」單獨刪除（刪除前會再確認一次）。按「新開一班」可開新的課堂編號，舊班作品不會混進來。匯出可下載本班資料；匯入可用作後備。清空會清掉這一班已上傳的作品。';
     }
     if(classCode){
-      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。刪除作品、清空和匯入只有原先開班的那台電腦可以使用。';
+      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。預設課堂的作品可以直接按每張卡上的「刪除作品」刪除。若這是新開的一班，刪除和清空由開班的那台電腦操作。';
     }
     return '預設課堂編號是 ' + DEFAULT_CLASS + '。學生掃描左邊的二維碼，就會加入這個課堂。';
   }
@@ -3052,7 +3058,7 @@
     dt.className = 'uc-date';
     dt.textContent = (c && c.date) ? c.date : '';
     el.appendChild(dt);
-    if(isHost() && !isStudentView()){
+    if(canManageCards()){
       var del = document.createElement('button');
       del.className = 'btn btn-ghost uc-del';
       del.type = 'button';
@@ -3281,8 +3287,8 @@
   }
 
   function deleteOneCard(btn){
-    if(isStudentView() || !isHost()){
-      setMsg('只有開班的那台電腦可以刪除作品。', 'warn');
+    if(isStudentView() || !canManageCards()){
+      setMsg('學生頁面不能刪除同學的承諾卡。', 'warn');
       return;
     }
     if(!classCode){
@@ -3299,9 +3305,11 @@
       ts: tsRaw ? Number(tsRaw) : '',
       index: idxRaw === '' || idxRaw == null ? '' : Number(idxRaw)
     };
+    var headers = { 'Content-Type': 'application/json' };
+    if(isHost() && hostToken){ headers['Authorization'] = 'Bearer ' + hostToken; }
     api('/rooms/' + classCode + '/cards/delete', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + hostToken },
+      headers: headers,
       body: body
     }).then(function(res){
       if(res.ok){
@@ -3318,16 +3326,18 @@
   }
 
   function clearCards(){
-    if(!isHost()){
-      setMsg('只有開班的那台電腦可以清空這一班的收集箱。', 'warn');
+    if(isStudentView() || !canManageCards()){
+      setMsg('學生頁面不能清空收集箱。', 'warn');
       return;
     }
     var n = serverCards.length;
     var q = n ? ('確定清空收集箱裏 ' + n + ' 份承諾卡嗎？清空後，這一班已上傳的作品會從老師的收集箱消失，無法復原。') : '確定清空這一班的收集箱嗎？';
     if(!window.confirm(q)) return;
+    var headers = { 'Content-Type': 'application/json' };
+    if(isHost() && hostToken){ headers['Authorization'] = 'Bearer ' + hostToken; }
     api('/rooms/' + classCode + '/clear', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + hostToken },
+      headers: headers,
       body: {}
     }).then(function(res){
       if(res.ok){

@@ -343,6 +343,18 @@ async function requireHost(request, env, code, body, cors) {
   return { room };
 }
 
+async function loadManagedRoom(request, env, code, body, cors) {
+  // Default class XIAOXIN can be managed from a teacher computer without a prior bind.
+  if (isReservedCode(code)) {
+    const room = await ensureRoom(env, code);
+    if (!room) {
+      return { error: json({ ok: false, error: "找不到這個課堂編號。" }, 404, cors) };
+    }
+    return { room };
+  }
+  return requireHost(request, env, code, body, cors);
+}
+
 async function createRoom(request, env, cors) {
   const ip = clientIp(request);
   if (!(await rateLimit(env, "create:" + ip, 10, 3600))) {
@@ -485,7 +497,7 @@ async function deleteCard(request, env, rawCode, cors) {
   const parsed = await readJson(request);
   if (parsed.error) return json({ ok: false, error: parsed.error }, parsed.status, cors);
 
-  const host = await requireHost(request, env, code, parsed.data, cors);
+  const host = await loadManagedRoom(request, env, code, parsed.data, cors);
   if (host.error) return host.error;
 
   const index = findCardIndex(host.room.cards, parsed.data);
@@ -508,7 +520,7 @@ async function clearRoom(request, env, rawCode, cors) {
   const parsed = await readJson(request);
   if (parsed.error) return json({ ok: false, error: parsed.error }, parsed.status, cors);
 
-  const host = await requireHost(request, env, code, parsed.data, cors);
+  const host = await loadManagedRoom(request, env, code, parsed.data, cors);
   if (host.error) return host.error;
 
   host.room.cards = [];
