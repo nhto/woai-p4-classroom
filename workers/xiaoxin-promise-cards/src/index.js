@@ -5,6 +5,8 @@
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 const CODE_LEN = 6;
+const DEFAULT_CODE = "XIAOXIN";
+const RESERVED_CODES = new Set([DEFAULT_CODE]);
 const ROOM_TTL = 60 * 24 * 60 * 60; // 60 days
 const MAX_BODY = 8 * 1024;
 const MAX_CARDS = 200;
@@ -48,6 +50,12 @@ export default {
       if (parts[0] === "rooms" && parts[1] && parts[2] === "import" && !parts[3]) {
         if (request.method === "POST") {
           return await importCards(request, env, parts[1], cors);
+        }
+      }
+
+      if (parts[0] === "rooms" && parts[1] && parts[2] === "claim" && !parts[3]) {
+        if (request.method === "POST") {
+          return await claimRoom(request, env, parts[1], cors);
         }
       }
 
@@ -98,11 +106,31 @@ function normalizeCode(raw) {
     .trim()
     .toUpperCase()
     .replace(/[^0-9A-Z]/g, "");
+  if (RESERVED_CODES.has(code)) return code;
   if (code.length !== CODE_LEN) return "";
   for (let i = 0; i < code.length; i++) {
     if (ALPHABET.indexOf(code[i]) === -1) return "";
   }
   return code;
+}
+
+function isReservedCode(code) {
+  return RESERVED_CODES.has(code);
+}
+
+async function ensureRoom(env, code) {
+  let room = await loadRoom(env, code);
+  if (room) return room;
+  if (!isReservedCode(code)) return null;
+  room = {
+    hostTokenHash: "",
+    createdAt: Date.now(),
+    cards: [],
+    reserved: true,
+  };
+  await saveRoom(env, code, room);
+  const again = await loadRoom(env, code);
+  return again || room;
 }
 
 function roomKey(code) {
@@ -309,7 +337,7 @@ async function getRoom(request, env, rawCode, cors) {
   }
   const code = normalizeCode(rawCode);
   if (!code) return json({ ok: false, error: "課堂編號不正確。" }, 400, cors);
-  const room = await loadRoom(env, code);
+  const room = await ensureRoom(env, code);
   if (!room) return json({ ok: false, error: "找不到這個課堂編號。" }, 404, cors);
   return json({ ok: true, code, cards: room.cards, count: room.cards.length }, 200, cors);
 }
@@ -328,7 +356,7 @@ async function postCard(request, env, rawCode, cors) {
   const checked = validateCard(parsed.data);
   if (checked.error) return json({ ok: false, error: checked.error }, 400, cors);
 
-  const room = await loadRoom(env, code);
+  const room = await ensureRoom(env, code);
   if (!room) return json({ ok: false, error: "找不到這個課堂編號，請再輸入一次，或請老師重新開班。" }, 404, cors);
   if (room.cards.length >= MAX_CARDS) {
     return json({ ok: false, error: "這一班已收滿承諾卡。" }, 400, cors);
@@ -375,6 +403,28 @@ async function importCards(request, env, rawCode, cors) {
   room.cards = room.cards.concat(added);
   await saveRoom(env, code, room);
   return json({ ok: true, imported: added.length, count: room.cards.length }, 200, cors);
+}
+
+async function claimRoom(request, env, rawCode, cors) {
+  const ip = clientIp(request);
+  if (!(await rateLimit(env, "claim:" + ip, 10, 3600))) {
+    return json({ ok: false, error: "操作太頻密，請稍後再試。" }, 429, cors);
+  }
+  const code = normalizeCode(rawCode);
+  if (!code) return json({ ok: false, error: "課堂編號不正確。" }, 400, cors);
+  if (!isReservedCode(code)) {
+    return json({ ok: false, error: "只有預設課堂可以在老師電腦綁定。" }, 400, cors);
+  }
+  const room = await ensureRoom(env, code);
+  if (!room) return json({ ok: false, error: "找不到這個課堂編號。" }, 404, cors);
+  if (room.hostTokenHash) {
+    return json({ ok: false, error: "這個預設課堂已經由另一台老師電腦綁定。你仍然可以查看作品，或按「新開一班」。", claimed: true }, 409, cors);
+  }
+  const hostToken = randomToken();
+  room.hostTokenHash = await sha256hex(hostToken);
+  room.reserved = true;
+  await saveRoom(env, code, room);
+  return json({ ok: true, code, hostToken }, 200, cors);
 }
 
 async function clearRoom(request, env, rawCode, cors) {

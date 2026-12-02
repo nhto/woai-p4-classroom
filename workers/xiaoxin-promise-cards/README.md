@@ -5,12 +5,14 @@ Cloudflare Worker + KV，讓學生在 iPad 上傳「孝心承諾卡」，老師�
 - 生產網址：https://xiaoxin-promise-cards.tommyto-bots.workers.dev
 - KV namespace：`xiaoxin-promise-cards`（id `5d8da3c79d964ac8a7fe4c93f3a7b61f`），binding `CARDS`
 - 課堂資料約 60 天後自動過期
+- 預設課堂編號：`XIAOXIN`（保留編號，GET/POST 會自動建立房間，無需先 `POST /rooms`）
 
 ## API
 
 - `POST /rooms` → `{ ok, code, hostToken }`
-- `GET /rooms/:code` → `{ ok, code, cards, count }`
+- `GET /rooms/:code` → `{ ok, code, cards, count }`（`XIAOXIN` 若不存在會自動建立）
 - `POST /rooms/:code/cards` body `{ name, deeds, wish, date, illus, ts }`
+- `POST /rooms/:code/claim`（僅預設課堂，老師電腦首次綁定後可清空／匯入）
 - `POST /rooms/:code/import`（老師，`Authorization: Bearer <hostToken>`）
 - `POST /rooms/:code/clear`（老師，同樣需要 host token）
 

@@ -1130,7 +1130,7 @@
     <div class="qr-wrap">
       <div class="card qr-card">
         <h3 class="qr-h">掃碼進入這個遊戲</h3>
-        <p class="hint">同學用手機或平板掃描下面的二維碼，就能直接打開這一頁，自己做承諾卡。</p>
+        <p class="hint">同學用手機或平板掃描下面的二維碼，就會直接進入「第六關 · 我的孝心承諾卡」，並加入課堂，即時把承諾卡交給老師。</p>
         <div id="qrHolder" class="qr-holder"><span class="qr-loading">正在生成二維碼…</span></div>
         <p class="qr-url" id="qrUrlText"></p>
         <div class="qr-edit">
@@ -1142,15 +1142,15 @@
 
       <div class="card">
         <h3 class="qr-h">交回我的承諾卡</h3>
-        <p class="hint">做好承諾卡後按「上傳我的承諾卡」，卡片會即時送到老師這一堂課的收集箱。請先掃描老師的二維碼，或輸入老師出示的課堂編號；老師按「老師查看全部上傳」，就能在電腦上看到全班作品。</p>
+        <p class="hint">做好承諾卡後按「上傳我的承諾卡」，卡片會即時送到老師的收集箱（預設課堂編號：XIAOXIN）。老師在電腦打開這一頁，按「老師查看全部上傳」，就能看到全班作品。</p>
         <div class="qr-btns">
           <button id="uploadCard" class="btn btn-primary" type="button">上傳我的承諾卡</button>
           <button id="teacherView" class="btn btn-ghost" type="button">老師查看全部上傳</button>
         </div>
         <div class="class-join" id="classJoin">
-          <p id="classJoinStatus" class="class-join-status">還沒有加入課堂。請掃描老師的二維碼，或輸入課堂編號。</p>
-          <div class="qr-edit" id="classJoinForm">
-            <input id="classCodeInput" class="field" type="text" maxlength="8" placeholder="輸入課堂編號，例如：A3K7P2" autocomplete="off" spellcheck="false" autocapitalize="characters">
+          <p id="classJoinStatus" class="class-join-status">已加入預設課堂，編號：<b>XIAOXIN</b>。做好承諾卡後按「上傳我的承諾卡」，就會送到老師的收集箱。</p>
+          <div class="qr-edit" id="classJoinForm" style="display:none;">
+            <input id="classCodeInput" class="field" type="text" maxlength="12" placeholder="輸入課堂編號，例如：XIAOXIN" autocomplete="off" spellcheck="false" autocapitalize="characters">
             <button id="joinClass" class="btn btn-ghost" type="button">加入課堂</button>
           </div>
         </div>
@@ -2705,14 +2705,38 @@
     });
   }
 
-  function promiseCardLink(raw){
+  var DEFAULT_CLASS = 'XIAOXIN';
+  var studentView = false;
+  var classCode = '';
+
+  function sanitizeGameUrl(raw){
     var href = raw || location.href;
-    var base = href.split('#')[0];
+    var base = String(href).split('#')[0].trim();
     var u;
     try{ u = new URL(base, location.href); }
-    catch(e){ return base + '#s6'; }
-    if(classCode){ u.searchParams.set('class', classCode); }
+    catch(e){
+      try{ u = new URL(location.href); }
+      catch(e2){ return null; }
+    }
+    var path = u.pathname || '';
+    var lower = path.toLowerCase();
+    var htmlAt = lower.lastIndexOf('.html');
+    if(htmlAt !== -1){
+      u.pathname = path.slice(0, htmlAt + 5);
+    }
+    return u;
+  }
+
+  function promiseCardLink(raw){
+    var u = sanitizeGameUrl(raw);
+    var code = classCode || DEFAULT_CLASS;
+    if(!u){
+      return '?class=' + encodeURIComponent(code) + '&stage=s6&view=student#s6';
+    }
+    u.searchParams.delete('class');
+    u.searchParams.set('class', code);
     u.searchParams.set('stage', 's6');
+    u.searchParams.set('view', 'student');
     return u.toString() + '#s6';
   }
 
@@ -2720,8 +2744,22 @@
     try{
       var u = new URL(v, location.href);
       var path = decodeURIComponent(u.pathname || '');
-      return /nhto\.github\.io$/i.test(u.hostname) || path.indexOf('冬則温，夏則凊_孝心闖關') !== -1;
+      if(/nhto\.github\.io$/i.test(u.hostname) && path.indexOf('woai-p4-classroom') !== -1) return true;
+      if(path.indexOf('冬則温，夏則凊_孝心闖關') !== -1) return true;
+      return false;
     }catch(e){ return false; }
+  }
+
+  function isStudentView(){
+    return studentView;
+  }
+
+  function applyStudentView(){
+    if(!isStudentView()) return;
+    var btn = document.getElementById('teacherView');
+    if(btn){ btn.classList.add('hidden'); }
+    var panel = document.getElementById('teacherPanel');
+    if(panel){ panel.classList.add('hidden'); }
   }
 
   function openFromHash(){
@@ -2731,6 +2769,8 @@
       stage = (q.get('stage') || '').replace(/^#/, '');
       var cc = normalizeCode(q.get('class'));
       if(cc){ setActiveClass(cc); }
+      var view = (q.get('view') || '').toLowerCase();
+      if(view === 'student'){ studentView = true; }
     }catch(e){}
     if(!stage){ stage = (location.hash || '').replace(/^#/, ''); }
     if(stage === 's6' || stage === '6'){ showStage(6); }
@@ -2745,10 +2785,8 @@
     if(tip){
       if(!/^https?:/i.test(href)){
         tip.textContent = '現在這一頁是本機檔案，二維碼要開着這台電腦才掃得開。要把二維碼交給學生掃，請先把檔案放到學校網頁或雲端硬碟，再把那個網址貼到下面重新生成。';
-      }else if(classCode){
-        tip.textContent = '掃描上面的二維碼，會直接進入「第六關 · 我的孝心承諾卡」，並加入本課堂（編號 ' + classCode + '）。';
       }else{
-        tip.textContent = '現在還沒有課堂編號。老師請先按「老師查看全部上傳」開班，二維碼就會帶上編號；學生掃碼後上傳的承諾卡，才會出現在老師的收集箱。';
+        tip.textContent = '掃描上面的二維碼，會直接進入「第六關 · 我的孝心承諾卡」，並加入本課堂（編號 ' + (classCode || DEFAULT_CLASS) + '）。學生掃碼後可以即時把承諾卡交到老師的收集箱。';
       }
     }
   }
@@ -2764,7 +2802,7 @@
     if(!/^[a-z][a-z0-9+.\-]*:\/\//i.test(v)){ v = 'https://' + v; }
     if(isOwnGameUrl(v)){ v = promiseCardLink(v); }
     renderQR(v);
-    if(tip){ tip.textContent = '已用你輸入的網址生成二維碼；若網址太長，會自動換成短網址。'; }
+    if(tip){ tip.textContent = '已用你輸入的網址生成二維碼；若網址太長，會自動換成短網址。學生掃碼會進入第六關，並加入課堂（編號 ' + (classCode || DEFAULT_CLASS) + '）。'; }
   }
 
   /* ===== 承諾卡上傳與收集（跨裝置共享） ===== */
@@ -2773,7 +2811,6 @@
   var HOST_CODE_KEY = 'xiaoxin_host_code_v1';
   var HOST_TOKEN_KEY = 'xiaoxin_host_token_v1';
   var CLASS_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-  var classCode = '';
   var hostCode = '';
   var hostToken = '';
   var serverCards = [];
@@ -2782,6 +2819,7 @@
 
   function normalizeCode(raw){
     var code = String(raw || '').trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
+    if(code === DEFAULT_CLASS) return code;
     if(code.length !== 6) return '';
     for(var i = 0; i < code.length; i++){
       if(CLASS_ALPHABET.indexOf(code[i]) === -1) return '';
@@ -2804,6 +2842,7 @@
     hostCode = normalizeCode(readStore(HOST_CODE_KEY));
     hostToken = readStore(HOST_TOKEN_KEY) || '';
     if(hostCode && !classCode){ classCode = hostCode; }
+    if(!classCode){ classCode = DEFAULT_CLASS; }
   }
 
   function persistClassSession(){
@@ -2838,7 +2877,7 @@
       if(classCode){
         status.innerHTML = '已加入課堂，編號：<b>' + classCode + '</b>。做好承諾卡後按「上傳我的承諾卡」，就會送到老師的收集箱。';
       }else{
-        status.textContent = '還沒有加入課堂。請掃描老師的二維碼，或輸入課堂編號。';
+        status.textContent = '請掃描老師的二維碼，或輸入課堂編號，才可以交到老師的收集箱。';
       }
     }
     if(form){ form.style.display = classCode ? 'none' : 'flex'; }
@@ -2888,7 +2927,7 @@
     if(classCode){
       return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。清空和匯入只有原先開班的那台電腦可以使用。';
     }
-    return '請先開班，取得課堂編號，再請學生掃描左邊的二維碼。';
+    return '預設課堂編號是 ' + DEFAULT_CLASS + '。學生掃描左邊的二維碼，就會加入這個課堂。';
   }
 
   function gatherCard(){
@@ -3050,14 +3089,25 @@
     }, 4000);
   }
 
+  function claimDefaultClass(){
+    if(isStudentView()) return Promise.resolve();
+    if(!classCode || classCode !== DEFAULT_CLASS || isHost()) return Promise.resolve();
+    return api('/rooms/' + classCode + '/claim', { method: 'POST', body: {} }).then(function(res){
+      if(res.ok && res.data && res.data.hostToken){
+        setHostSession(res.data.code || classCode, res.data.hostToken);
+      }
+    }).catch(function(){});
+  }
+
   function ensureTeacherRoom(){
+    if(!classCode){ classCode = DEFAULT_CLASS; persistClassSession(); }
     updateClassUi();
-    if(isHost()){
-      return refreshTeacherCards();
+    var after = function(){ return refreshTeacherCards(); };
+    if(isHost()){ return after(); }
+    if(classCode === DEFAULT_CLASS){
+      return claimDefaultClass().then(after);
     }
-    if(classCode){
-      return refreshTeacherCards();
-    }
+    if(classCode){ return after(); }
     var tip = document.getElementById('teacherTip');
     if(tip){ tip.textContent = '正在開班，請稍候…'; }
     return createClassRoom().then(function(){
@@ -3069,6 +3119,7 @@
   }
 
   function toggleTeacher(){
+    if(isStudentView()) return;
     var panel = document.getElementById('teacherPanel');
     if(!panel) return;
     panel.classList.toggle('hidden');
@@ -3097,7 +3148,7 @@
     var inp = document.getElementById('classCodeInput');
     var code = normalizeCode(inp && inp.value);
     if(!code){
-      setMsg('請輸入老師出示的 6 位課堂編號，或掃描老師的二維碼。', 'warn');
+      setMsg('請輸入老師出示的課堂編號（預設是 XIAOXIN），或掃描老師的二維碼。', 'warn');
       return;
     }
     setMsg('正在加入課堂…', '');
@@ -3365,7 +3416,9 @@
   loadClassSession();
   init();
   openFromHash();
+  if(!classCode){ classCode = DEFAULT_CLASS; }
   updateClassUi();
+  applyStudentView();
   initQR();
 
   document.addEventListener('change', function(e){
