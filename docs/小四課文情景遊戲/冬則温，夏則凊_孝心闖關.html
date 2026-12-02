@@ -2685,10 +2685,21 @@
     });
   }
 
+  function promiseCardLink(raw){
+    var href = raw || location.href;
+    var base = href.split('#')[0];
+    return base + '#s6';
+  }
+
+  function openFromHash(){
+    var h = (location.hash || '').replace(/^#/, '');
+    if(h === 's6' || h === '6'){ showStage(6); }
+  }
+
   function initQR(){
     var holder = document.getElementById('qrHolder');
     if(!holder) return;
-    var href = location.href;
+    var href = promiseCardLink();
     renderQR(href);
     var tip = document.getElementById('qrTip');
     if(tip){
@@ -2709,6 +2720,7 @@
       return;
     }
     if(!/^[a-z][a-z0-9+.\-]*:\/\//i.test(v)){ v = 'https://' + v; }
+    if(v.indexOf('#') === -1){ v = promiseCardLink(v); }
     renderQR(v);
     if(tip){ tip.textContent = '已用你輸入的網址生成二維碼；若網址太長，會自動換成短網址。'; }
   }
@@ -3032,6 +3044,7 @@
   });
 
   init();
+  openFromHash();
   initQR();
 
   document.addEventListener('change', function(e){
