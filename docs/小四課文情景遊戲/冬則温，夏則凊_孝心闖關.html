@@ -2625,6 +2625,7 @@
     if(best){
       return {
         img: best.img ? best.img : sceneDataURI(best.act),
+        key: best.img ? best.img : ('scene:' + best.act),
         cap: best.cap,
         word: bestWord,
         from: bestFrom,
@@ -2633,11 +2634,25 @@
     }
     return {
       img: sceneDataURI(SCENE_FALLBACK.act),
+      key: 'scene:' + SCENE_FALLBACK.act,
       cap: SCENE_FALLBACK.cap,
       word: '',
       from: '',
       tip: SCENE_FALLBACK.tip
     };
+  }
+
+  function resolveIllus(illus){
+    var src = String(illus || '').trim();
+    if(!src) return '';
+    if(/^scene:[a-z][a-z0-9]{0,31}$/i.test(src)){
+      return sceneDataURI(src.slice(6));
+    }
+    if(/^https?:\/\//i.test(src) && src.toLowerCase().indexOf('data:') === -1){
+      return src;
+    }
+    if(/^data:image\/svg\+xml/i.test(src)) return src;
+    return '';
   }
 
   /* ===== 掃碼進入 ===== */
@@ -2948,12 +2963,22 @@
     for(var i = 0; i < checked.length; i++){ deeds.push(checked[i].value); }
     var ill = document.getElementById('pcIllus');
     var d = new Date();
+    var illus = '';
+    if(ill && ill.style.display !== 'none'){
+      illus = (ill.getAttribute('data-illus-key') || '').trim();
+      if(!illus){
+        var src = (ill.getAttribute('src') || '').trim();
+        if(/^https?:\/\//i.test(src) && src.toLowerCase().indexOf('data:') === -1){
+          illus = src;
+        }
+      }
+    }
     return {
       name: (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : '（沒有寫名字）',
       deeds: deeds,
       wish: (wishEl && wishEl.value.trim()) ? wishEl.value.trim() : '',
       date: d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日',
-      illus: (ill && ill.style.display !== 'none' && ill.getAttribute('src')) ? ill.getAttribute('src') : '',
+      illus: illus,
       ts: d.getTime()
     };
   }
@@ -3001,11 +3026,12 @@
     h.className = 'uc-name';
     h.textContent = no + '. ' + ((c && c.name) ? c.name : '（沒有寫名字）');
     el.appendChild(h);
-    if(c && c.illus){
+    var illusSrc = c ? resolveIllus(c.illus) : '';
+    if(illusSrc){
       var img = document.createElement('img');
       img.className = 'uc-illus';
       img.alt = '孝心承諾卡配圖';
-      img.src = c.illus;
+      img.src = illusSrc;
       el.appendChild(img);
     }
     if(c && c.deeds && c.deeds.length){
@@ -3368,6 +3394,8 @@
       if(wishTimer){ clearTimeout(wishTimer); }
       wishTimer = setTimeout(function(){
         ill.setAttribute('src', hit.img);
+        if(hit.key){ ill.setAttribute('data-illus-key', hit.key); }
+        else { ill.removeAttribute('data-illus-key'); }
         ill.setAttribute('alt', 'AI 依你的孝行小目標畫出的插畫：' + hit.cap);
         ill.style.display = 'block';
         if(load){ load.style.display = 'none'; }
@@ -3422,7 +3450,7 @@
     var illWrap = document.getElementById('pcIllusWrap');
     if(illWrap){ illWrap.classList.add('hidden'); }
     var illImg = document.getElementById('pcIllus');
-    if(illImg){ illImg.style.display = 'none'; illImg.removeAttribute('src'); }
+    if(illImg){ illImg.style.display = 'none'; illImg.removeAttribute('src'); illImg.removeAttribute('data-illus-key'); }
     var illCap = document.getElementById('pcIllusCap');
     if(illCap){ illCap.innerHTML = ''; }
 

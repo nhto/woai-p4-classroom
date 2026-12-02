@@ -280,9 +280,14 @@ function validateCard(raw) {
 
   const illus = String(raw.illus == null ? "" : raw.illus).trim();
   if (illus) {
-    if (illus.length > 2000) return { error: "圖片網址太長。" };
-    if (/^\s*data:/i.test(illus) || !/^https?:\/\//i.test(illus)) {
-      return { error: "插圖必須是普通的網址，不能上傳相片檔案。" };
+    if (/^scene:[a-z][a-z0-9]{0,31}$/i.test(illus)) {
+      // built-in scene key, e.g. scene:heart — keep as-is
+    } else if (/^https?:\/\//i.test(illus) && !/^\s*data:/i.test(illus) && illus.toLowerCase().indexOf("data:") === -1) {
+      if (illus.length > 2000) return { error: "圖片網址太長。" };
+    } else if (/^\s*data:/i.test(illus)) {
+      return { error: "插圖請使用課堂內的畫面，不能直接上傳圖片檔案。" };
+    } else {
+      return { error: "插圖必須是普通的網址，或課堂內的畫面編號。" };
     }
   }
 
