@@ -1,0 +1,3046 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冬則温，夏則凊｜孝心闖關互動遊戲</title>
+<script src="https://aisearch-task.bj.bcebos.com/static/tailwindcss-3.4.17.js"></script>
+<style>
+  :root{
+    --ink:#33261a;
+    --ink-soft:#6b5a48;
+    --red:#b93a2f;
+    --red-deep:#8f2b22;
+    --gold:#c08a2e;
+    --blue:#2f4a72;
+    --paper:#fdf7ec;
+    --line:#e7d9c3;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:'PingFang SC','HarmonyOS Sans SC','Microsoft YaHei','Heiti SC',sans-serif;
+    font-size:16px;
+    line-height:1.7;
+    background:
+      radial-gradient(1100px 560px at 8% -6%, rgba(201,162,39,.14), transparent 62%),
+      radial-gradient(980px 520px at 102% 2%, rgba(185,58,47,.12), transparent 64%),
+      linear-gradient(180deg,#fdf9f1 0%, #fbf4e7 46%, #f7eddd 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  .serif{font-family:'Songti SC','STSong','SimSun','Noto Serif TC',serif;}
+
+  /* ===== 裝飾背景紋樣 ===== */
+  .paper-grain{
+    position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(120,90,50,.035) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(120,90,50,.03) 0 1px, transparent 1px 5px);
+    opacity:.6;
+  }
+
+  /* ===== 進度條 ===== */
+  .progress-track{height:10px;border-radius:999px;background:#efe4d1;overflow:hidden;}
+  #bar{transition:width .55s cubic-bezier(.2,.8,.2,1);}
+
+  /* ===== 舞台切換 ===== */
+  .stage{display:none;}
+  .stage.active{display:block;animation:rise .45s cubic-bezier(.2,.8,.2,1) both;}
+  @keyframes rise{from{transform:translateY(16px);}to{transform:translateY(0);}}
+
+  /* ===== 卡片 ===== */
+  .card{
+    background:rgba(255,255,255,.88);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:20px;
+    box-shadow:0 8px 26px rgba(120,90,50,.08);
+  }
+  .qcard{
+    background:#fffdf9;
+    border:1px solid var(--line);
+    border-left:5px solid var(--red);
+    border-radius:16px;
+    padding:18px 20px;
+    box-shadow:0 6px 20px rgba(120,90,50,.06);
+  }
+  .qtext{font-size:17px;font-weight:600;line-height:1.6;margin:0 0 14px;}
+  .qno{
+    display:inline-block;font-size:13px;font-weight:700;letter-spacing:.05em;
+    color:#fff;background:var(--red);border-radius:999px;padding:2px 11px;
+    margin-right:9px;vertical-align:2px;line-height:1.7;
+  }
+  .opts{display:flex;flex-direction:column;gap:10px;}
+  .opt{
+    display:block;width:100%;text-align:left;font-size:16px;line-height:1.55;
+    padding:12px 16px;border-radius:12px;border:1.5px solid var(--line);
+    background:#fffdf8;color:var(--ink);cursor:pointer;font-family:inherit;
+    transition:border-color .2s, background .2s, transform .2s cubic-bezier(.2,.8,.2,1);
+  }
+  .opt:hover:not(:disabled){border-color:var(--red);background:#fff5ef;transform:translateX(3px);}
+  .opt:focus-visible{outline:3px solid rgba(185,58,47,.35);outline-offset:2px;}
+  .opt:disabled{cursor:default;}
+  .opt.ok{border-color:#2e7d52;background:#eaf7f0;color:#1f5c3b;font-weight:600;}
+  .opt.no{border-color:#c9803a;background:#fdf1e3;color:#8a4b16;}
+  .opt.picked{border-color:var(--gold);background:#fdf6e3;color:#6b4b12;font-weight:600;}
+  .fb{
+    margin:12px 0 0;font-size:15px;line-height:1.68;padding:11px 15px;
+    border-radius:12px;background:#f6f1e6;color:#5c4b37;border-left:3px solid var(--gold);
+  }
+  .hidden{display:none !important;}
+
+  /* ===== 小標籤 ===== */
+  .tag{
+    display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;
+    color:var(--red-deep);background:rgba(185,58,47,.09);
+    border:1px solid rgba(185,58,47,.2);border-radius:999px;padding:3px 13px;
+  }
+  .tag.blue{color:var(--blue);background:rgba(47,74,114,.09);border-color:rgba(47,74,114,.2);}
+
+  /* ===== 對話氣泡 ===== */
+  .bubble{
+    position:relative;background:#fff;border:2px solid var(--gold);
+    border-radius:18px;padding:16px 20px;font-size:16px;line-height:1.75;
+    box-shadow:0 8px 22px rgba(160,120,40,.12);
+  }
+  .bubble::after{
+    content:"";position:absolute;left:34px;bottom:-12px;width:18px;height:18px;
+    background:#fff;border-right:2px solid var(--gold);border-bottom:2px solid var(--gold);
+    transform:rotate(45deg);
+  }
+  .speaking{display:inline-flex;gap:4px;align-items:flex-end;margin-left:8px;vertical-align:middle;}
+  .speaking i{display:block;width:4px;background:var(--gold);border-radius:2px;animation:wave 1.1s infinite ease-in-out;}
+  .speaking i:nth-child(1){height:8px;}
+  .speaking i:nth-child(2){height:14px;animation-delay:.15s;}
+  .speaking i:nth-child(3){height:9px;animation-delay:.3s;}
+  @keyframes wave{0%,100%{transform:scaleY(.5);}50%{transform:scaleY(1.25);}}
+
+  /* ===== 按鈕 ===== */
+  .btn{
+    font-family:inherit;font-size:16px;font-weight:700;border-radius:12px;
+    padding:12px 24px;border:1.5px solid transparent;cursor:pointer;line-height:1.4;
+    transition:transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s, background .2s;
+  }
+  .btn-primary{
+    background:linear-gradient(135deg,#c44a3c,#962c22);color:#fff;
+    box-shadow:0 8px 20px rgba(150,44,34,.28);
+  }
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(150,44,34,.34);}
+  .btn-ghost{background:#fff;border-color:var(--line);color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--red);background:#fff6f1;transform:translateY(-2px);}
+  .btn-gold{background:linear-gradient(135deg,#d9a93f,#b8860b);color:#fff;box-shadow:0 8px 20px rgba(180,130,10,.28);}
+  .btn-gold:hover{transform:translateY(-2px);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none !important;}
+
+  /* ===== 插圖 ===== */
+  .fig-frame{
+    border-radius:16px;overflow:hidden;border:2px solid var(--line);
+    background:#fff;box-shadow:0 10px 24px rgba(120,90,50,.12);
+  }
+  .fig-frame img{display:block;width:100%;height:auto;}
+
+  /* ===== 第一關：故事影片 ===== */
+  .story-wrap{position:relative;background:#f3e2c8;}
+  .story-video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#f3e2c8;}
+  .story-badge{
+    position:absolute;top:10px;left:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;
+    padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.92);
+    border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--red-deep);
+  }
+  .story-badge.done{background:#eaf7f0;border-color:#2e7d52;color:#1f5c3b;}
+  .story-badge::before{content:"▶";font-size:10px;}
+  .story-badge.done::before{content:"✓";}
+  .s1-gate{
+    margin-top:16px;padding:14px 18px;border-radius:14px;border:2px dashed var(--gold);
+    background:#fffaf2;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .s1-gate.done{border-style:solid;border-color:#2e7d52;background:#f1faf5;}
+  .s1-gate .gate-ico{font-size:22px;line-height:1;}
+  .s1-gate p{margin:0;flex:1 1 260px;font-size:15px;line-height:1.7;color:var(--ink);}
+  .s1-gate strong{color:var(--red-deep);}
+  .s1-gate.done strong{color:#1f5c3b;}
+  #s1Questions{transition:opacity .45s ease, filter .45s ease;}
+  #s1Questions.vlocked,#s4Questions.vlocked{opacity:.4;filter:grayscale(.55);pointer-events:none;}
+  @media print{.s1-gate{display:none;}}
+
+  /* ===== 影片字幕：繁體、電影字幕標準（白字描邊．居中下方） ===== */
+  .vwrap{position:relative;display:block;}
+  .vsub{
+    position:absolute;left:5%;right:5%;bottom:5%;z-index:4;
+    text-align:center;font-size:20px;line-height:1.3;font-weight:600;
+    color:#fff;letter-spacing:.03em;pointer-events:none;
+    -webkit-font-smoothing:antialiased;
+    text-shadow:
+      -1px 0 1.5px rgba(0,0,0,.95), 1px 0 1.5px rgba(0,0,0,.95),
+      0 -1px 1.5px rgba(0,0,0,.95), 0 1px 1.5px rgba(0,0,0,.95),
+      0 2px 8px rgba(0,0,0,.7);
+  }
+  @media (max-width:1100px){ .vsub{font-size:17px;} }
+  @media (max-width:720px){ .vsub{font-size:14px;left:6%;right:6%;bottom:6%;} }
+  .vsub:empty{display:none;}
+
+  /* ===== 3D 數字人：小黃香（影片驅動） ===== */
+  .dm-stage{
+    position:relative;border-radius:16px;overflow:hidden;border:2px solid var(--line);
+    background:#fdf4e3;box-shadow:0 10px 24px rgba(120,90,50,.13);
+  }
+  .dm-video,.dm-poster{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#f3e2c8;}
+  .dm-poster[hidden]{display:none;}
+  .dm-badge{
+    position:absolute;top:10px;left:10px;z-index:2;display:inline-flex;align-items:center;gap:6px;
+    padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.9);
+    border:1px solid var(--line);font-size:12px;font-weight:700;color:var(--red-deep);
+  }
+  .dm-badge i{display:block;width:7px;height:7px;border-radius:50%;background:#c4bbaa;transition:background .25s,box-shadow .25s;}
+  .dm-panel.dm-talking .dm-badge i{background:#2e9e63;box-shadow:0 0 0 3px rgba(46,158,99,.2);}
+  .dm-caption{padding:8px 12px;font-size:13px;color:var(--ink-soft);text-align:center;background:#fffaf2;border-top:1px solid var(--line);}
+  .dm-controls{display:flex;gap:8px;margin-top:10px;}
+  .dm-controls .btn{flex:1;padding:11px 14px;font-size:15px;}
+  .dm-tip{margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--ink-soft);}
+  .dm-bubble::after{top:-12px;bottom:auto;left:36px;border-right:none;border-bottom:none;
+    border-left:2px solid var(--gold);border-top:2px solid var(--gold);}
+  .dm-words{letter-spacing:.02em;}
+  .dm-words span{opacity:.3;transition:opacity .18s ease,color .18s ease;}
+  .dm-words span.on{opacity:1;color:var(--red-deep);}
+  .dm-wave{display:none;margin-top:8px;}
+  .dm-panel.dm-talking .dm-wave{display:inline-flex;}
+  @media print{.dm-controls,.dm-tip{display:none;}}
+
+  /* ===== 題目配圖 ===== */
+  .qfig{margin:0 0 13px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;}
+  .qfig img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#fffaf2;}
+  .qfig figcaption{font-size:13px;line-height:1.55;color:var(--ink-soft);padding:6px 11px;background:#fffaf2;text-align:center;}
+  .qfig figcaption b{color:var(--red-deep);}
+
+  /* ===== 繪本圖卡網格 ===== */
+  .pic-grid{display:grid;grid-template-columns:1fr;gap:16px;}
+  @media (min-width:700px){.pic-grid{grid-template-columns:1fr 1fr;}}
+  .pic-card{
+    margin:0;border-radius:16px;overflow:hidden;border:2px solid var(--line);
+    background:#fff;box-shadow:0 10px 24px rgba(120,90,50,.1);display:flex;flex-direction:column;
+  }
+  .pic-card img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#fffaf2;}
+  .pic-card figcaption{padding:11px 15px;background:#fffaf2;font-size:15px;line-height:1.6;margin-top:auto;}
+  .pic-card figcaption b{color:var(--red-deep);}
+  .pic-card figcaption .py{display:block;margin-top:3px;font-size:14px;color:var(--ink-soft);}
+
+  /* ===== 字詞對比 ===== */
+  .char-box{
+    text-align:center;padding:18px 14px;border-radius:16px;border:2px dashed var(--line);
+    background:rgba(255,255,255,.85);
+  }
+  .char-box .big{font-size:56px;line-height:1.1;font-weight:700;color:var(--red);font-family:'Songti SC','STSong','SimSun',serif;}
+  .char-box.cool .big{color:var(--blue);}
+
+  /* ===== 連連看 ===== */
+  .pair-grid{display:grid;grid-template-columns:1fr;gap:10px;}
+  @media (min-width:768px){.pair-grid{grid-template-columns:1fr 1fr;gap:22px;}}
+  .pair-col{display:flex;flex-direction:column;gap:10px;}
+  .pair{
+    font-family:inherit;font-size:16px;text-align:left;padding:13px 16px;border-radius:12px;
+    border:1.5px solid var(--line);background:#fffdf8;color:var(--ink);cursor:pointer;
+    transition:all .2s cubic-bezier(.2,.8,.2,1);line-height:1.5;
+  }
+  .pair:hover:not(:disabled){border-color:var(--red);background:#fff5ef;}
+  .pair.sel{border-color:var(--red);background:#ffece4;box-shadow:0 0 0 3px rgba(185,58,47,.18);}
+  .pair.matched{border-color:#2e7d52;background:#eaf7f0;color:#1f5c3b;font-weight:600;}
+  .pair.wrong{border-color:#c9803a;background:#fdf1e3;animation:shake .42s ease;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-6px);}75%{transform:translateX(6px);}}
+
+  /* ===== 填空 ===== */
+  select.blank{
+    font-family:inherit;font-size:16px;padding:7px 10px;border-radius:10px;
+    border:1.5px solid var(--line);background:#fff;color:var(--ink);min-width:104px;
+    cursor:pointer;
+  }
+  select.blank:focus{outline:3px solid rgba(185,58,47,.28);outline-offset:1px;}
+  select.blank.ok{border-color:#2e7d52;background:#eaf7f0;color:#1f5c3b;font-weight:600;}
+  select.blank.no{border-color:#c9803a;background:#fdf1e3;color:#8a4b16;}
+
+  /* ===== 孝行清單 ===== */
+  .deed{
+    display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border-radius:13px;
+    border:1.5px solid var(--line);background:#fffdf8;cursor:pointer;
+    transition:all .2s cubic-bezier(.2,.8,.2,1);font-size:16px;
+  }
+  .deed:hover{border-color:var(--gold);background:#fffaf0;}
+  .deed input[type="checkbox"]{
+    width:22px;height:22px;margin:2px 0 0;accent-color:var(--red);cursor:pointer;flex:none;
+  }
+  .deed:has(input:checked){border-color:var(--red);background:#fff1ec;}
+
+  /* ===== 輸入框 ===== */
+  .field{
+    width:100%;font-family:inherit;font-size:16px;padding:12px 15px;border-radius:12px;
+    border:1.5px solid var(--line);background:#fff;color:var(--ink);line-height:1.6;
+  }
+  .field:focus{outline:3px solid rgba(185,58,47,.25);outline-offset:1px;border-color:var(--red);}
+
+  /* ===== 承諾卡 ===== */
+  .promise-card{
+    position:relative;overflow:hidden;border-radius:20px;padding:26px 24px;
+    background:
+      radial-gradient(320px 200px at 100% 0%, rgba(201,162,39,.16), transparent 70%),
+      linear-gradient(160deg,#fffdf7,#fdf3e2);
+    border:3px double var(--gold);
+    box-shadow:0 14px 36px rgba(150,110,40,.16);
+  }
+  .pc-title{font-size:26px;font-weight:700;letter-spacing:.22em;color:var(--red-deep);margin:0;text-align:center;}
+  .pc-sub{text-align:center;font-size:14px;color:var(--ink-soft);margin:6px 0 18px;letter-spacing:.06em;}
+  .pc-line{display:flex;gap:12px;padding:10px 0;border-bottom:1px dashed rgba(150,110,40,.35);font-size:16px;}
+  .pc-line .k{flex:none;width:88px;color:var(--gold);font-weight:700;}
+  .pc-line .v{flex:1;color:var(--ink);}
+  .pc-deeds{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+  .pc-deeds span{
+    font-size:15px;background:rgba(185,58,47,.09);color:var(--red-deep);
+    border:1px solid rgba(185,58,47,.22);border-radius:999px;padding:4px 13px;
+  }
+  .pc-seal{
+    position:absolute;right:20px;bottom:18px;width:74px;height:74px;border-radius:14px;
+    border:3px solid rgba(185,58,47,.7);color:rgba(185,58,47,.85);
+    font-family:'Songti SC','STSong',serif;font-size:34px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+    transform:rotate(-9deg);opacity:.9;letter-spacing:0;
+  }
+
+  /* ===== 承諾卡 · 依學生寫的內容配圖 ===== */
+  .pc-illus{margin:14px 0 0;border-radius:14px;overflow:hidden;border:1px solid rgba(150,110,40,.28);background:#fffaf2;}
+  .pc-illus img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#fffaf2;}
+  .pc-illus figcaption{padding:9px 12px;font-size:14px;line-height:1.65;color:var(--ink-soft);}
+  .pc-illus figcaption b{color:var(--red-deep);}
+  .pc-illus .pcl{
+    display:block;padding:26px 12px;text-align:center;font-size:15px;color:var(--gold);letter-spacing:.05em;
+    animation:pcPulse 1s ease-in-out infinite;
+  }
+  @keyframes pcPulse{0%,100%{opacity:.45}50%{opacity:1}}
+
+  /* ===== 打卡單 ===== */
+  .checkin{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;}
+  @media (max-width:640px){.checkin{grid-template-columns:repeat(4,1fr);}}
+  .checkin label{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:#fffdf8;
+    cursor:pointer;font-size:14px;color:var(--ink-soft);
+  }
+  .checkin label:has(input:checked){border-color:var(--red);background:#fff1ec;color:var(--red-deep);font-weight:700;}
+  .checkin input{width:20px;height:20px;accent-color:var(--red);cursor:pointer;}
+
+  /* ===== 掃碼進入與上傳收集 ===== */
+  .qr-wrap{display:grid;gap:22px;grid-template-columns:300px 1fr;margin-top:26px;align-items:start;}
+  @media (max-width:820px){.qr-wrap{grid-template-columns:1fr;}}
+  .qr-card{text-align:center;}
+  .qr-h{font-size:18px;font-weight:700;margin:0 0 8px;font-family:'Songti SC','STSong',serif;color:var(--ink);}
+  .hint{font-size:14px;color:var(--ink-soft);line-height:1.65;margin:0 0 12px;}
+  .qr-holder{
+    display:flex;align-items:center;justify-content:center;
+    padding:12px;border-radius:16px;background:#fff;border:1px solid rgba(150,110,40,.22);min-height:176px;
+  }
+  .qr-holder svg{width:100%;max-width:214px;height:auto;display:block;}
+  .qr-loading{font-size:14px;color:var(--ink-soft);}
+  .qr-url{font-size:12.5px;word-break:break-all;color:var(--ink-soft);margin:10px 0 0;line-height:1.5;text-align:left;white-space:pre-wrap;}
+  .qr-edit{display:flex;gap:8px;margin-top:10px;}
+  .qr-edit .field{margin-bottom:0;font-size:14px;padding:9px 12px;}
+  .qr-edit .btn{flex:none;padding:9px 14px;font-size:14px;}
+  .qr-tip{font-size:13px;line-height:1.65;color:var(--gold);margin:10px 0 0;text-align:left;}
+  .qr-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;}
+  .upload-msg{font-size:14px;line-height:1.6;margin:12px 0 0;}
+  .upload-msg.ok{color:#2b7a3d;}
+  .upload-msg.warn{color:var(--red-deep);}
+  .teacher-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px dashed rgba(150,110,40,.35);padding-top:12px;margin-top:14px;}
+  .teacher-head b{font-size:15px;color:var(--red-deep);}
+  .teacher-tools{display:flex;flex-wrap:wrap;gap:8px;}
+  .teacher-tools .btn{padding:7px 12px;font-size:13px;}
+  .upload-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));margin-top:12px;}
+  .uc{border:1px solid rgba(150,110,40,.28);border-radius:14px;background:#fffdf7;padding:12px 13px;text-align:left;}
+  .uc-name{font-weight:700;color:var(--red-deep);font-size:15px;margin:0 0 6px;}
+  .uc-illus{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid rgba(150,110,40,.2);margin:0 0 8px;background:#fffaf2;display:block;}
+  .uc-deeds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
+  .uc-deeds span{font-size:12px;background:rgba(185,58,47,.09);color:var(--red-deep);border:1px solid rgba(185,58,47,.22);border-radius:999px;padding:2px 9px;}
+  .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
+  .uc-date{font-size:12px;color:var(--ink-soft);margin:0;}
+  .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
+  .hidden{display:none;}
+
+
+  /* ===== 小結區 ===== */
+  .insight{
+    border-radius:16px;padding:18px 20px;background:rgba(47,74,114,.06);
+    border:1px solid rgba(47,74,114,.2);border-left:5px solid var(--blue);
+  }
+  .insight h3{margin:0 0 8px;font-size:17px;color:var(--blue);}
+
+  .lead{font-size:16px;color:var(--ink-soft);line-height:1.75;margin:8px 0 0;}
+  .stage-head{margin-bottom:4px;}
+
+  /* ===== 全文概念圖 ===== */
+  .cmap{max-width:900px;margin:30px auto 0;}
+  .cmap-title{font-size:14px;letter-spacing:.24em;color:var(--gold);font-weight:700;margin:0 0 16px;}
+  .cmap-core{
+    display:inline-flex;align-items:center;gap:16px;padding:10px 26px 10px 10px;
+    border-radius:999px;background:linear-gradient(150deg,#fffdf7,#fdeede);
+    border:2px solid var(--gold);box-shadow:0 10px 26px rgba(150,110,40,.16);
+  }
+  .cmap-pic{
+    width:74px;height:94px;flex:none;border-radius:14px;overflow:hidden;
+    background:#fffaf2;border:1px solid rgba(150,110,40,.3);
+  }
+  .cmap-pic img{display:block;width:100%;height:100%;object-fit:contain;}
+  .cmap-txt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;}
+  .cmap-big{
+    font-family:'Songti SC','STSong',serif;font-size:38px;font-weight:700;
+    color:var(--red);line-height:1;letter-spacing:.1em;
+  }
+  .cmap-sub{font-size:14px;color:var(--ink-soft);letter-spacing:.08em;}
+
+  .cmap-trunk{width:3px;height:22px;margin:0 auto;background:rgba(201,162,39,.55);}
+  .cmap-bar{height:3px;margin:0 calc((100% - 42px)/8);background:rgba(201,162,39,.55);border-radius:2px;}
+
+  .cmap-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+  .cmap-branch{position:relative;padding-top:22px;}
+  .cmap-branch::before{
+    content:'';position:absolute;top:0;left:50%;width:3px;height:22px;
+    background:rgba(201,162,39,.55);transform:translateX(-50%);
+  }
+  .cmcard{
+    height:100%;border-radius:16px;padding:14px 12px 12px;
+    background:#fffdf8;border:1.5px solid var(--line);
+    box-shadow:0 8px 20px rgba(120,90,50,.08);
+  }
+  .cmseg{
+    font-family:'Songti SC','STSong',serif;font-size:21px;font-weight:700;
+    color:var(--red);letter-spacing:.06em;margin:0;
+  }
+  .cmmean{font-size:13px;color:var(--ink-soft);line-height:1.5;margin:6px 0 10px;}
+  .cmpair{display:grid;gap:8px;}
+  .cmpair figure{
+    margin:0;border-radius:12px;overflow:hidden;background:#fffaf2;
+    border:1px solid rgba(150,110,40,.25);
+  }
+  .cmpair img{
+    display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#fffaf2;
+  }
+  .cmpair figcaption{padding:5px 6px;font-size:12.5px;line-height:1.4;color:var(--ink-soft);}
+  .cmend{
+    margin-top:24px;border-radius:16px;padding:16px 20px;
+    background:rgba(185,58,47,.07);border:1px solid rgba(185,58,47,.22);
+  }
+  .cmend p{margin:0;font-size:16px;line-height:1.8;color:var(--red-deep);font-weight:600;letter-spacing:.02em;}
+
+  @media (max-width:860px){
+    .cmap-grid{grid-template-columns:repeat(2,1fr);}
+    .cmap-trunk{height:14px;}
+    .cmap-bar,.cmap-branch::before{display:none;}
+    .cmap-branch{padding-top:0;}
+    .cmpair{grid-template-columns:1fr 1fr;}
+  }
+  @media (max-width:460px){
+    .cmap-grid{grid-template-columns:1fr;}
+    .cmap-core{flex-direction:column;padding:14px 20px;border-radius:22px;gap:10px;}
+    .cmap-txt{align-items:center;}
+    .cmap-sub{text-align:center;}
+  }
+
+  /* ===== 列印 ===== */
+  @media print{
+    body *{visibility:hidden;}
+    #promiseCard, #promiseCard *{visibility:visible;}
+    #promiseCard{position:absolute;left:0;top:0;width:100%;box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+<div class="paper-grain"></div>
+
+<header class="relative z-10 border-b border-[var(--line)] bg-[rgba(253,247,236,.9)] backdrop-blur">
+  <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+    <div class="flex items-center gap-2 shrink-0">
+      <svg class="w-[22px] h-[22px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="#b93a2f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v18M5 8l7-5 7 5"/><path d="M4 21h16"/>
+      </svg>
+      <span class="serif text-[17px] font-bold tracking-wide">冬則温，夏則凊 · 孝心闖關</span>
+    </div>
+
+    <div class="flex-1 min-w-[160px]">
+      <div class="progress-track">
+        <div id="bar" class="h-full bg-gradient-to-r from-[#d9a93f] to-[#b93a2f]" style="width:0%"></div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4 text-[14px] shrink-0">
+      <span id="stageName" class="text-[var(--ink-soft)]">第一幕 · 穿越到東漢</span>
+      <span class="font-bold">孝心值
+        <span id="score" class="text-[var(--red)] text-[18px]">0</span>
+        <span class="text-[var(--ink-soft)] font-normal">/ <span id="maxScore">26</span></span>
+      </span>
+    </div>
+  </div>
+</header>
+
+<main class="relative z-10 max-w-5xl mx-auto px-4 py-6 md:py-8">
+
+  <!-- ================= 第一幕：穿越到東漢 ================= -->
+  <section id="s0" class="stage active">
+    <div class="grid md:grid-cols-[340px_1fr] gap-6 md:gap-9 items-start">
+      <div class="md:sticky md:top-6">
+        <div class="dm-panel" id="dmPanel">
+          <div class="dm-stage" id="dmStage">
+            <span class="dm-badge"><i></i>3D 數字人 · 小黃香</span>
+            <div class="vwrap">
+            <video id="dmVideo" class="dm-video" poster="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" preload="auto" playsinline webkit-playsinline muted loop autoplay>
+              <source src="https://skillagent.bj.bcebos.com/sandbox_exports/20261201/c4ea1fe_284035240_video_1796112101875.mp4" type="video/mp4">
+            </video>
+            <img id="dmPoster" class="dm-poster" src="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" alt="3D 古風卡通立體風格的東漢九歲孩童黃香" hidden>
+            </div>
+            <div class="dm-caption">東漢 · 九歲的黃香（3D 數字人）</div>
+          </div>
+
+          <div class="bubble dm-bubble mt-4">
+            <p id="dmWords" class="dm-words m-0">大家好，我是黃香，今年九歲，來自東漢。聽說你們都是懂事的好孩子，今天我來和大家比一比，誰更會關心爸爸媽媽！</p>
+            <span class="speaking dm-wave" aria-hidden="true"><i></i><i></i><i></i></span>
+          </div>
+        </div>
+
+        <div class="dm-controls">
+          <button id="dmBtn" class="btn btn-gold" type="button">🔊 聽小黃香說說話</button>
+        </div>
+        <p class="dm-tip" id="dmTip">小黃香是 3D 古風卡通數字人，會用普通話童聲跟你打招呼。畫面自動播放他的動作和表情，按下按鈕就會開口說話。</p>
+      </div>
+
+      <div>
+        <span class="tag">第一幕 · 穿越到東漢（5 分鐘）</span>
+        <h2 class="serif text-[27px] md:text-[36px] font-bold leading-tight mt-3">小黃香來跟你比一比</h2>
+        <p class="lead mt-4">小黃香從東漢穿越來，聽完他打招呼，他有兩個問題想先聽聽你的答案（點一點選項就好）：</p>
+
+        <div class="space-y-4 mt-3">
+          <article class="qcard">
+            <p class="qtext"><span class="qno">問 1</span>冬天冷風一吹，你第一個會想到讓誰先暖和？</p>
+            <div class="opts">
+              <button class="opt" data-open="1" data-fb="真暖心！第一時間就想到爸爸媽媽，黃香也想為你鼓掌。">爸爸媽媽</button>
+              <button class="opt" data-open="1" data-fb="你想到家中的長輩，這份心意也很珍貴呢！">爺爺嫲嫲</button>
+              <button class="opt" data-open="1" data-fb="懂得照顧自己，也是懂事的孩子。再想一想：爸爸媽媽這時候冷不冷呢？">自己先穿上外套</button>
+              <button class="opt" data-open="1" data-fb="哈哈，你是個温柔的孩子！不如也分一點温暖給爸爸媽媽吧。">家裏的小貓小狗</button>
+            </div>
+            <p class="fb hidden"></p>
+          </article>
+
+          <article class="qcard">
+            <p class="qtext"><span class="qno">問 2</span>夏天滿頭大汗的時候，你會先把扇子給誰扇？</p>
+            <div class="opts">
+              <button class="opt" data-open="1" data-fb="太棒了！汗還沒擦，就把扇子遞給爸爸媽媽，這份心意真了不起。">爸爸媽媽</button>
+              <button class="opt" data-open="1" data-fb="你是好哥哥、好姐姐呢！會關心弟妹，父母也會很欣慰。">弟弟妹妹</button>
+              <button class="opt" data-open="1" data-fb="重情重義！回到家裏，也記得把清涼分給爸爸媽媽呀。">一起玩的朋友</button>
+              <button class="opt" data-open="1" data-fb="先照顧自己沒問題，不過想一想：爸爸媽媽是不是也滿頭大汗呢？">先給自己扇</button>
+            </div>
+            <p class="fb hidden"></p>
+          </article>
+        </div>
+
+        <article class="card mt-6 text-center bg-[rgba(255,253,247,.95)]">
+          <span class="tag blue">揭示課題</span>
+          <p class="serif text-[32px] md:text-[46px] font-bold tracking-[0.14em] mt-4 mb-1">冬則温，夏則凊</p>
+          <p class="text-[14px] text-[var(--ink-soft)] mb-4">（節選自《弟子規》）</p>
+          <button id="qingBtn" class="btn btn-gold" type="button">點一點「凊」字，看看它是甚麼意思</button>
+          <div id="qingNote" class="hidden mt-5 text-left max-w-2xl mx-auto">
+            <div class="insight">
+              <h3>「凊」是甚麼字？</h3>
+              <p class="m-0">「凊」讀 <strong>qìng</strong>，是<strong>涼爽</strong>的意思。它左邊是<strong>兩點水（冫）</strong>，和「清」（三點水，水清澈）不同，寫的時候不要寫錯呀！</p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="1">前往第一關 · 故事小偵探 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 第一關 ================= -->
+  <section id="s1" class="stage">
+    <div class="stage-head">
+      <span class="tag">第二幕 · 任務闖關（8 分鐘）</span>
+      <h2 class="serif text-[25px] md:text-[33px] font-bold leading-tight mt-3">第一關 · 故事小偵探：解密黃香的孝心</h2>
+      <p class="lead">先完整看完「冬則温」「夏則凊」兩段故事影片（夏天扇枕、冬天温衾），影片播完，小黃香的三個問題才會亮起來。</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5 mt-6">
+      <figure class="fig-frame">
+        <div class="story-wrap">
+          <span class="story-badge" id="storyBadge1">① 夏天 · 未播放</span>
+          <video id="storyVideo1" class="story-video" poster="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" preload="metadata" playsinline controls>
+            <source src="https://skillagent.bj.bcebos.com/sandbox_exports/20261201/fc14db2_284148871_video_1796130889941.mp4" type="video/mp4">
+            你的瀏覽器不支援影片播放。
+          </video>
+          <div class="vsub" data-cues='[[0,3.8,"夏天天氣很熱，父親辛苦了一整天。"],[3.8,6.4,"我站在牀邊，拿起扇子，"],[6.4,11.2,"一下一下把枕頭和竹蓆都扇得涼涼的，"],[11.2,15,"讓父親睡得舒服一點。"]]'></div>
+        </div>
+        <figcaption class="px-4 py-3 text-[15px] leading-relaxed bg-[#fffaf2]">
+          <strong class="text-[var(--red-deep)]">夏天</strong>：黃香拿着扇子，把父親的枕頭和蓆子扇得清涼。
+        </figcaption>
+      </figure>
+      <figure class="fig-frame">
+        <div class="story-wrap">
+          <span class="story-badge" id="storyBadge2">② 冬天 · 未播放</span>
+          <video id="storyVideo2" class="story-video" poster="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" preload="metadata" playsinline controls>
+            <source src="https://skillagent.bj.bcebos.com/sandbox_exports/20261201/5ba83dd_284148872_video_1796130895129.mp4" type="video/mp4">
+            你的瀏覽器不支援影片播放。
+          </video>
+          <div class="vsub" data-cues='[[0,4.2,"冬天天氣很冷，被窩冷冰冰的。"],[4.2,7.6,"我先鑽進被窩，"],[7.6,12,"用自己的身體把被褥暖熱，"],[12,15,"再請父親好好安睡。"]]'></div>
+        </div>
+        <figcaption class="px-4 py-3 text-[15px] leading-relaxed bg-[#fffaf2]">
+          <strong class="text-[var(--blue)]">冬天</strong>：黃香鑽進父親的被窩，把被褥暖熱，才請父親就寢。
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="s1-gate" id="s1Gate">
+      <span class="gate-ico">🎬</span>
+      <p id="s1GateText">先看「<strong>冬則温</strong>」、「<strong>夏則凊</strong>」兩段故事影片，兩段都播完，下面的問題就會亮起來，可以作答。</p>
+      <button class="btn btn-ghost" type="button" id="s1Skip" hidden>影片載入不到？直接作答</button>
+    </div>
+
+    <div class="space-y-4 mt-6" id="s1Questions" data-video-lock="1">
+      <article class="qcard">
+        <p class="qtext"><span class="qno">問 1</span>看完故事，夏天裏黃香做了甚麼？</p>
+        <div class="opts">
+          <button class="opt" data-ok="1" data-score="1" data-fb="答對了！他用扇子把父親的枕頭和蓆子扇得清涼。">用扇子把父親的枕頭和蓆子扇涼</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：黃香沒有只顧着自己乘涼呀。">自己躲在樹下乘涼</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：故事裏的黃香一直在照顧父親。">跑到河邊玩水</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <p class="qtext"><span class="qno">問 2</span>冬天裏，黃香又做了甚麼？</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：他只蓋暖自己，父親還是會冷的。">自己先蓋上厚厚的被子</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="答對了！他鑽進被窩，用自己的身體把父親的被褥暖熱。">用自己的身體把父親的被褥暖熱</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：古代窮苦人家，黃香是靠自己幫父親的。">生一盆炭火取暖</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard" data-reveal="insight1">
+        <p class="qtext"><span class="qno">問 3</span>黃香當時才九歲，和你們差不多大。他為甚麼要這樣做呢？</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：故事裏沒有人吩咐黃香，是他自己想到的呀。">因為父親叫他這樣做</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：黃香沒有想過要獎勵，他只是心疼父親。">因為他想得到獎勵</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="答對了！他心裏想着父親白天工作辛苦，所以主動去做。這份「主動」，就是孝心。">因為他心裏想着父親辛苦，主動去做</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+    </div>
+
+    <div id="insight1" class="insight hidden mt-5">
+      <h3>小偵探報告</h3>
+      <p class="m-0">黃香不是被別人要求才做的，是他心裏想着父親辛苦，<strong>主動去做</strong>——這就是孝心。</p>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="2">前往第二關 · 早晚問安 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 第二關 ================= -->
+  <section id="s2" class="stage">
+    <div class="stage-head">
+      <span class="tag">第二幕 · 任務闖關</span>
+      <h2 class="serif text-[25px] md:text-[33px] font-bold leading-tight mt-3">第二關 · 早晚問安</h2>
+      <p class="lead">先完整看完「晨則省」和「昏則定」兩段故事影片，影片播完，小黃香的問題才會亮起來。</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5 mt-6">
+      <figure class="fig-frame">
+        <div class="story-wrap">
+          <span class="story-badge" id="storyBadge3">③ 早晨 · 未播放</span>
+          <video id="storyVideo3" class="story-video" poster="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" preload="metadata" playsinline controls>
+            <source src="https://skillagent.bj.bcebos.com/sandbox_exports/20261201/8f1376e_284107132_video_1796125380662.mp4" type="video/mp4">
+            你的瀏覽器不支援影片播放。
+          </video>
+          <div class="vsub" data-cues='[[0,3.6,"早晨起牀，我先走到父母房裏，"],[3.6,7,"向他們請安問好，"],[7,11.4,"看看他們睡得夠不夠、精神好不好。"],[11.4,15,"父母開心，我這一天也特別有勁。"]]'></div>
+        </div>
+        <figcaption class="px-4 py-3 text-[15px] leading-relaxed bg-[#fffaf2]">
+          <strong class="text-[var(--red-deep)]">早晨</strong>：黃香一早就到父母房裏，向他們請安問好。
+        </figcaption>
+      </figure>
+      <figure class="fig-frame">
+        <div class="story-wrap">
+          <span class="story-badge" id="storyBadge4">④ 傍晚 · 未播放</span>
+          <video id="storyVideo4" class="story-video" poster="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" preload="metadata" playsinline controls>
+            <source src="https://skillagent.bj.bcebos.com/sandbox_exports/20261201/74dfa07_284114258_video_1796126355890.mp4" type="video/mp4">
+            你的瀏覽器不支援影片播放。
+          </video>
+          <div class="vsub" data-cues='[[0,3.4,"傍晚回到家，我先向父母請安問好，"],[3.4,7.2,"再跟他們聊聊我今天讀了甚麼書、"],[7.2,10.8,"遇到了甚麼事。"],[10.8,15,"父母知道我用心，他們就安心了。"]]'></div>
+        </div>
+        <figcaption class="px-4 py-3 text-[15px] leading-relaxed bg-[#fffaf2]">
+          <strong class="text-[var(--blue)]">傍晚</strong>：黃香回家先向父母請安問好，再聊聊自己讀書的情況，讓父母安心。
+        </figcaption>
+      </figure>
+    </div>
+
+    <div class="s1-gate" id="s4Gate">
+      <span class="gate-ico">🎬</span>
+      <p id="s4GateText">先看「晨則省」、「昏則定」兩段故事影片，兩段都播完，下面的問題就會亮起來，可以作答。</p>
+      <button class="btn btn-ghost" type="button" id="s4Skip" hidden>影片載入不到？直接作答</button>
+    </div>
+
+    <div class="space-y-4 mt-6" id="s4Questions" data-video-lock="1">
+      <article class="qcard">
+        <p class="qtext"><span class="qno">問 1</span>看完早晨的故事，黃香一早起來先做甚麼？</p>
+        <div class="opts">
+          <button class="opt" data-ok="1" data-score="1" data-fb="答對了！他一早就走到父母房裏，向他們請安問好，看看他們睡得夠不夠。">到父母房裏請安問好</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：故事裏的黃香先想到的是父母呀。">自己先跑出去玩</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：他心裏牽掛着父母，不會不聞不問。">只顧吃自己的早餐</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <p class="qtext"><span class="qno">問 2</span>看完傍晚的故事，黃香為父母做了甚麼？</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：故事裏的黃香一回到家就先想到父母呀。">回到家只顧自己玩，不理父母</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="答對了！他回到家用先向父母請安問好，再和他們聊聊自己讀書的情況，讓父母安心。">先向父母請安問好，再聊聊自己讀書的情況</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：父母辛苦了一天，最需要的是安心休息呀。">硬要父母陪自己玩，不讓他們休息</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard" data-reveal="insight4">
+        <p class="qtext"><span class="qno">問 3</span>黃香為甚麼一早一晚都要向父母問候？</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：故事裏沒有人吩咐黃香，是他自己想到的。">因為父母規定他要這樣做</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：黃香只是心疼父母，沒有想過要獎勵。">因為他想得到禮物</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="答對了！他心裏一直想着父母，早上問安、傍晚讓他們安心，這份心意一早一晚都不缺席。">因為他心裏一直想着父母，想讓他們安心</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+    </div>
+
+    <div id="insight4" class="insight hidden mt-5">
+      <h3>早晚問安小報告</h3>
+      <p class="m-0">早上向父母<strong>請安問好</strong>，傍晚讓父母<strong>安心</strong>——這份「心裏想着父母」的心意，一早一晚都不缺席。</p>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="3">前往第三關 · 古今大對比 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 第三關 ================= -->
+  <section id="s3" class="stage">
+    <div class="stage-head">
+      <span class="tag">第二幕 · 任務闖關</span>
+      <h2 class="serif text-[25px] md:text-[33px] font-bold leading-tight mt-3">第三關 · 古今大對比</h2>
+      <p class="lead">古時候沒有空調、暖爐，問安的方式也和現在不同。下面八個做法，是「古時候的做法」還是「現在的做法」？</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4 mt-6">
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips0.baidu.com/it/u=1324559578,3002123800&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="冬日的臥室，孩子已經鑽進木牀上的粗布被窩，用自己的身體把冰冷的被褥一點一點暖熱，父親穿着深衣站在牀邊">
+          <figcaption><b>冬日</b>：屋裏沒有暖爐，孩子只能鑽進被窩，用自己的身體把冰冷的被褥一點一點暖熱。</figcaption>
+        </figure>
+        <p class="qtext">① 用身體把父親的被褥暖熱</p>
+        <div class="opts">
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！古代沒有暖爐，黃香只能用自己的身體來取暖。">古時候的做法</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：夏天太熱、冬天太冷，古人沒有機器幫忙呢。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips3.baidu.com/it/u=2949820264,3150276838&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="家居客廳，掛牆冷氣正在向下吹風，角落的立式電風扇也在轉動，一家人穿着便服坐在沙發上涼爽舒適">
+          <figcaption><b>夏天</b>：按一下遙控，冷氣和電風扇就把涼風送來。</figcaption>
+        </figure>
+        <p class="qtext">② 開空調、開風扇</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：古代還沒有電力，哪有空調和風扇呢？">古時候的做法</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！這是我們今天才有的方便。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips0.baidu.com/it/u=3263625590,3484981624&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="夏夜的臥室，父親躺在木牀的竹蓆上安睡，孩子坐在牀邊用蒲扇把枕頭和竹蓆一下一下扇涼">
+          <figcaption><b>夏夜</b>：只有竹蓆和粗布被褥，要涼快就得用扇子一下一下扇。</figcaption>
+        </figure>
+        <p class="qtext">③ 用扇子把父親的枕席扇涼</p>
+        <div class="opts">
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！這就是課文裏「夏則凊」的畫面。">古時候的做法</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：那不正是《黃香扇枕温衾》裏的夏天嗎？">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips0.baidu.com/it/u=2723493582,1007006352&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="臥室的冬夜，爸爸和媽媽坐在牀邊的矮凳上笑着聊天，孩子站在他們旁邊，一家人圍着暖融融的牀；牀上鋪着電熱毯、電線連到牀頭控温器，被褥被烘得鼓起並冒着暖氣，旁邊電暖爐散發橙紅暖光，窗外飄雪">
+          <figcaption><b>冬天</b>：一家人在暖融融的房裏，電熱毯和電暖爐把被窩烘得暖暖的。</figcaption>
+        </figure>
+        <p class="qtext">④ 開暖爐、蓋電熱毯</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：電熱毯是今天才有的東西呀。">古時候的做法</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！這是現代才會有的保暖方法。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips2.baidu.com/it/u=371968777,3039993212&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="清晨的宅院，孩子梳好頭髮、整理好衣襟，走到父母面前躬身請安問好">
+          <figcaption><b>早晨</b>：天一亮，孩子就梳好頭髮、整理好衣襟，走到父母面前躬身請安。</figcaption>
+        </figure>
+        <p class="qtext">⑤ 一早向父母躬身請安</p>
+        <div class="opts">
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！古時候一早就要向父母請安問好，這就是課文裏「晨則省」的意思。">古時候的做法</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：躬身請安是古時候的禮儀呀。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="早餐桌上，一家人吃早餐，孩子笑着跟爸爸媽媽說早安">
+          <figcaption><b>早晨</b>：一家人吃早餐，孩子笑着跟爸爸媽媽說「早晨！」，出門前還會傳個訊息問候公公婆婆。</figcaption>
+        </figure>
+        <p class="qtext">⑥ 笑着說「早晨」、傳訊息問候長輩</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：電話和訊息都是現代才有的東西呀。">古時候的做法</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！現在問安的方法多了，一聲「早晨」、一個訊息都是心意。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips2.baidu.com/it/u=3809151468,2456103737&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="晚飯後，孩子替父母鋪好牀鋪，坐在牀邊陪父母聊天">
+          <figcaption><b>傍晚</b>：晚飯後，孩子先替父母把牀鋪鋪好，坐在牀邊陪他們聊聊天。</figcaption>
+        </figure>
+        <p class="qtext">⑦ 替父母鋪牀、陪他們聊天</p>
+        <div class="opts">
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！古時候孩子傍晚要為父母安頓牀鋪，這就是課文裏「昏則定」的意思。">古時候的做法</button>
+          <button class="opt" data-ok="0" data-fb="再想一想：這正是課文裏「昏則定」的畫面呀。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+
+      <article class="qcard">
+        <figure class="qfig">
+          <img src="https://gips3.baidu.com/it/u=3337716181,3248318677&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="客廳裏，一家人吃過晚飯，坐在沙發上一邊看電視、一邊聊天">
+          <figcaption><b>晚上</b>：吃過晚飯，一家人坐在沙發上一邊看電視、一邊聊聊天。</figcaption>
+        </figure>
+        <p class="qtext">⑧ 晚上和父母一起看電視、聊天</p>
+        <div class="opts">
+          <button class="opt" data-ok="0" data-fb="再想一想：一家人一起看看電視、聊聊天，是我們今天很容易做到的事呢。">古時候的做法</button>
+          <button class="opt" data-ok="1" data-score="1" data-fb="對！一家人一起看看電視、聊聊天，父母知道你一天的事，心裏就踏實了。">現在的做法</button>
+        </div>
+        <p class="fb hidden"></p>
+      </article>
+    </div>
+
+    <article class="qcard mt-5" data-reveal="insight2">
+      <p class="qtext"><span class="qno">動動腦</span>時代改變了，為甚麼我們現在還要學習《弟子規》的內容？</p>
+      <div class="opts">
+        <button class="opt" data-ok="1" data-score="1" data-fb="說得真好！時代會變，可是《弟子規》裏那份「心裏想着父母」的心意，永遠都不會過時。">因為書裏孝順父母、把父母放在心上的心意，永遠不會過時</button>
+        <button class="opt" data-ok="0" data-fb="再想一想：我們學的是那份心意，不是把古時的規矩一字不漏照搬。">因為古時候的規矩一定比現在好，要全部照做</button>
+        <button class="opt" data-ok="0" data-fb="再想一想：孝順不是背出來的，是要實實在在做出來的。">因為只要把《弟子規》背熟，就自然會孝順父母</button>
+      </div>
+      <p class="fb hidden"></p>
+    </article>
+
+    <div id="insight2" class="insight hidden mt-5">
+      <h3>古今對比小結</h3>
+      <p class="m-0">冷氣、電熱毯能讓父母舒服，一聲「早晨」、一起看看電視聊聊天，也能讓父母安心。時代在變、工具在變，真正不變的，是<strong>「心裏想着父母」</strong>的那份心意。</p>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="4">前往第四關 · 字詞小教室 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 第四關 ================= -->
+  <section id="s4" class="stage">
+    <div class="stage-head">
+      <span class="tag">第二幕 · 任務闖關</span>
+      <h2 class="serif text-[25px] md:text-[33px] font-bold leading-tight mt-3">第四關 · 字詞小教室</h2>
+      <p class="lead">先認清「凊、清、省、定」四個字，再挑戰注釋連連看。</p>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5 mt-6">
+      <div class="char-box">
+        <p class="big m-0">凊</p>
+        <p class="m-0 mt-2 font-bold">兩點水（冫）</p>
+        <p class="m-0 text-[15px] text-[var(--ink-soft)]">讀音 qìng · 意思是涼爽</p>
+      </div>
+      <div class="char-box cool">
+        <p class="big m-0">清</p>
+        <p class="m-0 mt-2 font-bold">三點水（氵）</p>
+        <p class="m-0 text-[15px] text-[var(--ink-soft)]">讀音 qīng · 意思是水清澈</p>
+      </div>
+    </div>
+
+    <div class="pic-grid mt-5">
+      <figure class="pic-card">
+        <img src="https://gips1.baidu.com/it/u=2198690069,607894148&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="仲夏夜晚，竹蓆鋪在木牀上，蒲扇扇出陣陣涼風，周圍飄着涼意風紋，給人涼快舒爽的感覺">
+        <figcaption><b>凊 · 兩點水（冫）</b>　涼快、涼爽。<span class="py">讀音 qìng</span></figcaption>
+      </figure>
+      <figure class="pic-card">
+        <img src="https://gips3.baidu.com/it/u=4268095151,3834946785&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="清澈見底的溪水，能看清溪底的小石子和游動的小魚，用來記住三點水的「清」">
+        <figcaption><b>清 · 三點水（氵）</b>　水清澈。<span class="py">讀音 qīng</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-5 mt-5">
+      <div class="char-box">
+        <p class="big m-0">省</p>
+        <p class="m-0 mt-2 font-bold">讀音 xǐng</p>
+        <p class="m-0 text-[15px] text-[var(--ink-soft)]">意思是請安、問好</p>
+      </div>
+      <div class="char-box cool">
+        <p class="big m-0">定</p>
+        <p class="m-0 mt-2 font-bold">讀音 dìng</p>
+        <p class="m-0 text-[15px] text-[var(--ink-soft)]">本意為鋪牀，引申為向長輩問安，讓他們安心</p>
+      </div>
+    </div>
+
+    <div class="pic-grid mt-5">
+      <figure class="pic-card">
+        <img src="https://gips2.baidu.com/it/u=2739692645,2257997807&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="清晨孩子向父母拱手躬身請安問好的古代場景">
+        <figcaption><b>省 · xǐng</b>　早上向父母請安、問好。</figcaption>
+      </figure>
+      <figure class="pic-card">
+        <img src="https://gips3.baidu.com/it/u=3224452443,1406532819&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="傍晚孩子替父母鋪好牀鋪、整理被褥的古代臥室場景">
+        <figcaption><b>定 · dìng</b>　傍晚替父母鋪牀問安，讓他們安心。</figcaption>
+      </figure>
+    </div>
+
+    <article class="qcard mt-5">
+      <p class="qtext"><span class="qno">選字</span>「夏天天氣悶熱，就想辦法讓父母感到涼快。」課文用哪一個字？</p>
+      <div class="opts">
+        <button class="opt" data-ok="0" data-fb="再想一想：「清」是三點水，指水清澈，不是涼快的意思。">清（三點水）</button>
+        <button class="opt" data-ok="1" data-score="1" data-fb="答對了！「冬則温，夏則凊」用的是兩點水的「凊」，讀 qìng，就是涼爽。">凊（兩點水）</button>
+      </div>
+      <p class="fb hidden"></p>
+    </article>
+
+    <div class="card mt-6">
+      <h3 class="serif text-[19px] font-bold m-0 mb-1">注釋連連看</h3>
+      <p class="text-[15px] text-[var(--ink-soft)] m-0 mb-4">先點左邊的詞語，再點右邊的意思，配對成功就會亮起綠燈。</p>
+      <div class="pair-grid">
+        <div class="pair-col">
+          <button class="pair" data-side="left" data-key="wen" type="button">温</button>
+          <button class="pair" data-side="left" data-key="qing" type="button">凊</button>
+          <button class="pair" data-side="left" data-key="xing" type="button">省</button>
+          <button class="pair" data-side="left" data-key="ding" type="button">定</button>
+        </div>
+        <div class="pair-col">
+          <button class="pair" data-side="right" data-key="qing" type="button">涼快</button>
+          <button class="pair" data-side="right" data-key="ding" type="button">本意為鋪牀，後泛指向長輩問安，讓他們安心</button>
+          <button class="pair" data-side="right" data-key="wen" type="button">温暖</button>
+          <button class="pair" data-side="right" data-key="xing" type="button">請安、問好</button>
+        </div>
+      </div>
+      <div id="pairDone" class="insight hidden mt-5">
+        <h3>四個字都認得了！</h3>
+        <p class="m-0">温：温暖。凊：涼快。省：請安、問好。定：本意為鋪牀，後泛指向長輩問安，讓他們安心。</p>
+      </div>
+    </div>
+
+    <div class="card mt-6">
+      <h3 class="serif text-[19px] font-bold m-0 mb-1">看圖記住課文四句話</h3>
+      <p class="text-[15px] text-[var(--ink-soft)] m-0 mb-4">四幅水彩小圖，分別畫出「温、凊、省、定」的意思。看圖想一想，課文是怎麼說的？</p>
+      <div class="pic-grid">
+        <figure class="pic-card">
+          <img src="https://gips3.baidu.com/it/u=216964167,3436515495&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="冬天孩子為熟睡的父母蓋上厚棉被">
+          <figcaption><b>冬則温</b>　冬天把父母的被褥弄得暖暖的。<span class="py">温：温暖</span></figcaption>
+        </figure>
+        <figure class="pic-card">
+          <img src="https://gips0.baidu.com/it/u=3588862967,2143486481&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="夏天孩子在樹蔭下為父母扇風，並端上一杯涼茶">
+          <figcaption><b>夏則凊</b>　夏天為父母扇風，送上清涼。<span class="py">凊：涼快</span></figcaption>
+        </figure>
+        <figure class="pic-card">
+          <img src="https://gips2.baidu.com/it/u=371968777,3039993212&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="清晨孩子向父母鞠躬請安問好">
+          <figcaption><b>晨則省</b>　早上起來，向父母請安問好。<span class="py">省：請安、問好</span></figcaption>
+        </figure>
+        <figure class="pic-card">
+          <img src="https://gips2.baidu.com/it/u=3809151468,2456103737&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="傍晚孩子幫父母鋪好牀鋪，坐在牀邊與父母聊天">
+          <figcaption><b>昏則定</b>　黃昏向父母問安，讓他們安心。<span class="py">定：本意為鋪牀，後泛指向長輩問安</span></figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="5">前往第五關 · 課文填空 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 第五關 ================= -->
+  <section id="s5" class="stage">
+    <div class="stage-head">
+      <span class="tag">第二幕 · 任務闖關</span>
+      <h2 class="serif text-[25px] md:text-[33px] font-bold leading-tight mt-3">第五關 · 課文填空</h2>
+      <p class="lead">課文提示我們可以從哪些方面孝順父母？借助注釋，把空格填一填。</p>
+    </div>
+
+    <article class="card mt-6">
+      <h3 class="serif text-[19px] font-bold m-0 mb-3">課文原文</h3>
+      <p class="serif text-[19px] md:text-[22px] font-bold tracking-[0.14em] m-0" style="color:var(--red-deep);">冬則温，夏則凊。晨則省，昏則定。</p>
+      <p class="text-[14px] text-[var(--ink-soft)] mt-2 mb-0">（節選自《弟子規》）</p>
+    </article>
+
+    <article class="card mt-6">
+      <p class="text-[17px] leading-[2.1] m-0">
+        在天氣寒冷的
+        <select class="blank" data-slot="1" data-a="冬天" aria-label="第一空"></select>
+        ，就讓父母感覺
+        <select class="blank" data-slot="2" data-a="温暖" aria-label="第二空"></select>
+        。
+      </p>
+      <p class="text-[17px] leading-[2.1] mt-4 mb-0">
+        <select class="blank" data-slot="3" data-a="夏天" aria-label="第三空"></select>
+        天氣悶熱時，就想辦法讓父母感到
+        <select class="blank" data-slot="4" data-a="涼快" aria-label="第四空"></select>
+        。
+      </p>
+      <p class="text-[17px] leading-[2.1] mt-4 mb-0">
+        早上，就向父母
+        <select class="blank" data-slot="5" data-a="請安" aria-label="第五空"></select>
+        、
+        <select class="blank" data-slot="6" data-a="問好" aria-label="第六空"></select>
+        。黃昏，就跟父母聊一聊自己讀書或工作的情況，讓他們安心。
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center gap-3">
+        <button id="checkBlanks" class="btn btn-primary" type="button">檢查答案</button>
+        <button id="resetBlanks" class="btn btn-ghost" type="button">重新填寫</button>
+      </div>
+      <p id="blankMsg" class="fb hidden"></p>
+    </article>
+
+    <div class="insight mt-5">
+      <h3>小提示</h3>
+      <p class="m-0">温＝温暖 ｜ 凊＝涼快 ｜ 省＝請安、問好 ｜ 定＝鋪牀，引申為向長輩問安，讓他們安心。</p>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="6">前往第六關 · 孝心承諾卡 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 第六關 ================= -->
+  <section id="s6" class="stage">
+    <div class="stage-head">
+      <span class="tag">第三幕 · AI 創意拓展（7 分鐘）</span>
+      <h2 class="serif text-[25px] md:text-[33px] font-bold leading-tight mt-3">第六關 · 我的孝心承諾卡</h2>
+      <p class="lead">你學會了關心父母的冷暖，早晚讓父母安心。現在，為自己挑幾項做得到的孝行，再寫下這星期的小目標。</p>
+    </div>
+
+    <div class="grid gap-4 mt-6 sm:grid-cols-2 lg:grid-cols-3">
+      <figure class="pic-card">
+        <img src="https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子給下班回家的媽媽遞上一杯熱水">
+        <figcaption><b>遞一杯熱水</b>　媽媽下班回家，馬上遞上一杯熱水。</figcaption>
+      </figure>
+      <figure class="pic-card">
+        <img src="https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="早餐桌上孩子笑着向爸爸媽媽說早安">
+        <figcaption><b>笑着說早晨</b>　早上笑着跟爸爸媽媽說「早晨！」</figcaption>
+      </figure>
+      <figure class="pic-card">
+        <img src="https://gips0.baidu.com/it/u=344835302,2999679031&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子自己整理房間、疊好被子，又掃地擦桌分擔家務">
+        <figcaption><b>自己收拾、分擔家務</b>　自己疊被、掃地擦桌，為家裏出一分力。</figcaption>
+      </figure>
+    </div>
+
+    <div class="grid md:grid-cols-[1fr_1fr] gap-6 mt-6 items-start">
+      <div>
+        <h3 class="serif text-[19px] font-bold mt-0 mb-3">一、六項孝順父母的行為，我做得到嗎？</h3>
+        <div class="space-y-3">
+          <label class="deed"><input type="checkbox" name="deed" value="自己收拾房間"><span>自己收拾房間</span></label>
+          <label class="deed"><input type="checkbox" name="deed" value="幫忙做家務"><span>幫忙做家務</span></label>
+          <label class="deed"><input type="checkbox" name="deed" value="幫忙照顧弟妹"><span>幫忙照顧弟妹</span></label>
+          <label class="deed"><input type="checkbox" name="deed" value="照顧生病的父母"><span>照顧生病的父母</span></label>
+          <label class="deed"><input type="checkbox" name="deed" value="努力讀書"><span>努力讀書</span></label>
+          <label class="deed"><input type="checkbox" name="deed" value="聽父母的教導"><span>聽父母的教導</span></label>
+        </div>
+
+        <h3 class="serif text-[19px] font-bold mt-6 mb-3">二、寫下你的孝行小目標</h3>
+        <label class="block text-[15px] text-[var(--ink-soft)] mb-2" for="childName">我的名字（可留空）</label>
+        <input id="childName" class="field mb-4" type="text" placeholder="例如：陳小晴" maxlength="20">
+
+        <label class="block text-[15px] text-[var(--ink-soft)] mb-2" for="wish">這星期，我最想為爸爸媽媽做的一件小事是……</label>
+        <textarea id="wish" class="field" rows="3" maxlength="60" placeholder="例如：我想給下班回家的媽媽遞一杯熱水"></textarea>
+
+        <div class="mt-4 flex flex-wrap gap-3">
+          <button id="makeCard" class="btn btn-primary" type="button">製作我的孝心承諾卡</button>
+          <button id="printCard" class="btn btn-ghost" type="button">列印承諾卡</button>
+        </div>
+      </div>
+
+      <div>
+        <div id="promiseCard" class="promise-card hidden">
+          <p class="pc-title serif">孝心承諾卡</p>
+          <p class="pc-sub">我要做一個心裏想着父母的孩子</p>
+
+          <div class="pc-line"><span class="k">承諾人</span><span class="v" id="pcName">—</span></div>
+          <div class="pc-line">
+            <span class="k">我會做到</span>
+            <span class="v"><span class="pc-deeds" id="pcDeeds"><span>還沒有挑選呢</span></span></span>
+          </div>
+          <div class="pc-line" style="border-bottom:none;">
+            <span class="k">本週目標</span>
+            <span class="v" id="pcWish">—</span>
+          </div>
+
+          <figure class="pc-illus hidden" id="pcIllusWrap">
+            <span class="pcl" id="pcIllusLoading">🎨 AI 正在為你畫出這個畫面…</span>
+            <img id="pcIllus" alt="" style="display:none;">
+            <figcaption id="pcIllusCap"></figcaption>
+          </figure>
+
+          <p class="text-[14px] text-[var(--ink-soft)] mt-3 mb-0">簽名日期：<span id="pcDate">—</span></p>
+          <div class="pc-seal" aria-hidden="true">孝</div>
+        </div>
+
+        <div class="card mt-5">
+          <h3 class="serif text-[18px] font-bold m-0 mb-1">一週孝行打卡單</h3>
+          <p class="text-[15px] text-[var(--ink-soft)] m-0 mb-4">做到的這一天，就給自己打一個勾。</p>
+          <div class="checkin">
+            <label><input type="checkbox" name="checkin"><span>週一</span></label>
+            <label><input type="checkbox" name="checkin"><span>週二</span></label>
+            <label><input type="checkbox" name="checkin"><span>週三</span></label>
+            <label><input type="checkbox" name="checkin"><span>週四</span></label>
+            <label><input type="checkbox" name="checkin"><span>週五</span></label>
+            <label><input type="checkbox" name="checkin"><span>週六</span></label>
+            <label><input type="checkbox" name="checkin"><span>週日</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 掃碼進入 + 承諾卡上傳收集 ===== -->
+    <div class="qr-wrap">
+      <div class="card qr-card">
+        <h3 class="qr-h">掃碼進入這個遊戲</h3>
+        <p class="hint">同學用手機或平板掃描下面的二維碼，就能直接打開這一頁，自己做承諾卡。</p>
+        <div id="qrHolder" class="qr-holder"><span class="qr-loading">正在生成二維碼…</span></div>
+        <p class="qr-url" id="qrUrlText"></p>
+        <div class="qr-edit">
+          <input id="qrInput" class="field" type="text" placeholder="貼上這一頁在網絡上的網址">
+          <button id="qrMake" class="btn btn-ghost" type="button">生成</button>
+        </div>
+        <p class="qr-tip" id="qrTip"></p>
+      </div>
+
+      <div class="card">
+        <h3 class="qr-h">交回我的承諾卡</h3>
+        <p class="hint">做好承諾卡後按「上傳我的承諾卡」；老師按「老師查看全部上傳」，就看到小朋友交上來的作品。</p>
+        <div class="qr-btns">
+          <button id="uploadCard" class="btn btn-primary" type="button">上傳我的承諾卡</button>
+          <button id="teacherView" class="btn btn-ghost" type="button">老師查看全部上傳</button>
+        </div>
+        <p id="uploadMsg" class="upload-msg"></p>
+
+        <div id="teacherPanel" class="hidden">
+          <div class="teacher-head">
+            <b id="teacherCount">已上傳 0 份</b>
+            <span class="teacher-tools">
+              <button id="exportCards" class="btn btn-ghost" type="button">匯出全部</button>
+              <button id="importCards" class="btn btn-ghost" type="button">匯入檔案</button>
+              <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+              <button id="clearCards" class="btn btn-ghost" type="button">清空</button>
+            </span>
+          </div>
+          <div id="uploadList" class="upload-list"></div>
+          <p class="teacher-tip" id="teacherTip"></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-8 flex justify-end">
+      <button class="btn btn-primary" type="button" data-goto="7">完成闖關，看看我的成果 →</button>
+    </div>
+  </section>
+
+  <!-- ================= 結算 ================= -->
+  <section id="s7" class="stage">
+    <article class="card text-center">
+      <span class="tag blue">闖關完成</span>
+      <h2 class="serif text-[27px] md:text-[36px] font-bold mt-4 mb-2">你是「孝心小達人」！</h2>
+      <p class="text-[16px] text-[var(--ink-soft)] m-0">這一趟東漢之旅，你已經學會了照顧父母的冷暖，也懂得早晚讓父母安心。</p>
+
+      <div class="grid sm:grid-cols-3 gap-4 mt-7 max-w-2xl mx-auto">
+        <div class="card" style="box-shadow:none;">
+          <p class="text-[13px] text-[var(--ink-soft)] m-0">孝心值</p>
+          <p class="serif text-[34px] font-bold m-0 text-[var(--red)]"><span id="finalScore">0</span></p>
+        </div>
+        <div class="card" style="box-shadow:none;">
+          <p class="text-[13px] text-[var(--ink-soft)] m-0">答對率</p>
+          <p class="serif text-[34px] font-bold m-0 text-[var(--gold)]"><span id="finalRate">0</span>%</p>
+        </div>
+        <div class="card" style="box-shadow:none;">
+          <p class="text-[13px] text-[var(--ink-soft)] m-0">滿分</p>
+          <p class="serif text-[34px] font-bold m-0"><span id="finalMax">26</span></p>
+        </div>
+      </div>
+
+      <figure class="fig-frame mt-7 max-w-2xl mx-auto">
+        <img src="https://gips0.baidu.com/it/u=1831937436,11331824&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="一家人手牽手微笑的水彩繪本插畫">
+        <figcaption class="px-4 py-2 text-[14px] text-[var(--ink-soft)] bg-[#fffaf2] text-center">關心父母的冷暖，一年四季，家裏都暖和。</figcaption>
+      </figure>
+
+      <div class="cmap">
+        <p class="cmap-title">全文概念圖</p>
+
+        <div class="cmap-core">
+          <span class="cmap-pic"><img src="https://gips3.baidu.com/it/u=947812335,3352464235&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=864&h=1152" alt="東漢九歲的黃香，古風卡通立體形象"></span>
+          <span class="cmap-txt">
+            <span class="cmap-big">孝</span>
+            <span class="cmap-sub">心裏想着父母</span>
+          </span>
+        </div>
+
+        <div class="cmap-trunk" aria-hidden="true"></div>
+        <div class="cmap-bar" aria-hidden="true"></div>
+
+        <div class="cmap-grid">
+          <div class="cmap-branch">
+            <div class="cmcard">
+              <p class="cmseg">冬則温</p>
+              <p class="cmmean">冬天，讓牀鋪温暖</p>
+              <div class="cmpair">
+                <figure>
+                  <img src="https://gips0.baidu.com/it/u=1324559578,3002123800&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="黃香先鑽進被窩，用自己的身體把父親的被褥暖熱">
+                  <figcaption>先鑽進被窩暖熱</figcaption>
+                </figure>
+                <figure>
+                  <img src="https://gips0.baidu.com/it/u=2723493582,1007006352&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="一家人在房裏，電熱毯和電暖爐把被窩烘得暖暖的">
+                  <figcaption>電熱毯、暖爐烘暖</figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmap-branch">
+            <div class="cmcard">
+              <p class="cmseg">夏則凊</p>
+              <p class="cmmean">夏天，讓牀鋪涼爽</p>
+              <div class="cmpair">
+                <figure>
+                  <img src="https://gips0.baidu.com/it/u=3263625590,3484981624&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="黃香坐在牀邊，用蒲扇把父親的枕頭和竹蓆扇涼">
+                  <figcaption>扇涼枕頭竹蓆</figcaption>
+                </figure>
+                <figure>
+                  <img src="https://gips3.baidu.com/it/u=2949820264,3150276838&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="一家人坐在客廳，冷氣和電風扇送來清涼">
+                  <figcaption>開冷氣、開風扇</figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmap-branch">
+            <div class="cmcard">
+              <p class="cmseg">晨則省</p>
+              <p class="cmmean">早上，向父母請安</p>
+              <div class="cmpair">
+                <figure>
+                  <img src="https://gips2.baidu.com/it/u=371968777,3039993212&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="清晨，孩子向父母鞠躬請安">
+                  <figcaption>一早向父母請安</figcaption>
+                </figure>
+                <figure>
+                  <img src="https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="早餐桌上，孩子笑着向爸爸媽媽說早安">
+                  <figcaption>笑着說聲早晨</figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+
+          <div class="cmap-branch">
+            <div class="cmcard">
+              <p class="cmseg">昏則定</p>
+              <p class="cmmean">傍晚，讓父母安心</p>
+              <div class="cmpair">
+                <figure>
+                  <img src="https://gips2.baidu.com/it/u=3809151468,2456103737&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子替父母鋪好牀鋪，坐在牀邊聊聊天">
+                  <figcaption>鋪好牀，聊聊天</figcaption>
+                </figure>
+                <figure>
+                  <img src="https://gips3.baidu.com/it/u=3337716181,3248318677&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="晚上一家人坐在沙發上一邊看電視、一邊聊天">
+                  <figcaption>一起看電視，聊聊天</figcaption>
+                </figure>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cmend">
+          <p>啟發：孝，不是照做動作，是那份「心裏想着父母」的心意。</p>
+        </div>
+      </div>
+
+      <p class="serif text-[19px] md:text-[22px] font-bold tracking-[0.16em] mt-8 mb-0">冬則温，夏則凊。晨則省，昏則定。</p>
+      <p class="text-[14px] text-[var(--ink-soft)] mt-1">（節選自《弟子規》）</p>
+
+      <button id="restart" class="btn btn-ghost mt-6" type="button">再玩一次</button>
+    </article>
+  </section>
+
+</main>
+
+<footer class="relative z-10 max-w-5xl mx-auto px-4 pb-10 pt-2 text-[13px] text-[var(--ink-soft)]">
+  <p class="m-0">用法：老師投屏全班一起玩，也可以讓學生分組操作。點選答案會即時給出回饋，全部完成後可列印「孝心承諾卡」與「一週孝行打卡單」。</p>
+</footer>
+
+<script>
+/* 二維碼生成（離線可用，無外部依賴） */
+(function (global) {
+  'use strict';
+
+  var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  (function () {
+    var x = 1;
+    for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11D; }
+    for (var j = 255; j < 512; j++) EXP[j] = EXP[j - 255];
+  })();
+
+  function gmul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+
+  function genPoly(n) {
+    var g = [1];
+    for (var i = 0; i < n; i++) {
+      var c = EXP[i];
+      var ng = new Array(g.length + 1).fill(0);
+      for (var j = 0; j < g.length; j++) { ng[j] ^= g[j]; ng[j + 1] ^= gmul(g[j], c); }
+      g = ng;
+    }
+    return g;
+  }
+
+  function rsEncode(data, n) {
+    var g = genPoly(n);
+    var res = data.concat(new Array(n).fill(0));
+    for (var i = 0; i < data.length; i++) {
+      var coef = res[i];
+      if (coef !== 0) { for (var j = 0; j < g.length; j++) res[i + j] ^= gmul(g[j], coef); }
+    }
+    return res.slice(data.length);
+  }
+
+  function utf8(str) {
+    var out = [];
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      if (c < 0x80) out.push(c);
+      else if (c < 0x800) out.push(0xC0 | (c >> 6), 0x80 | (c & 0x3F));
+      else if (c >= 0xD800 && c <= 0xDBFF) {
+        var c2 = str.charCodeAt(++i);
+        var cp = 0x10000 + ((c - 0xD800) << 10) + (c2 - 0xDC00);
+        out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3F), 0x80 | ((cp >> 6) & 0x3F), 0x80 | (cp & 0x3F));
+      } else out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 0x3F), 0x80 | (c & 0x3F));
+    }
+    return out;
+  }
+
+  // [ecPerBlock, n1, dc1, n2, dc2]  order: L, M, Q, H
+  var RS_BLOCKS = {
+    1:  [[7, 1, 19, 0, 0], [10, 1, 16, 0, 0], [13, 1, 13, 0, 0], [17, 1, 9, 0, 0]],
+    2:  [[10, 1, 34, 0, 0], [16, 1, 28, 0, 0], [22, 1, 22, 0, 0], [28, 1, 16, 0, 0]],
+    3:  [[15, 1, 55, 0, 0], [26, 1, 44, 0, 0], [18, 2, 17, 0, 0], [22, 2, 13, 0, 0]],
+    4:  [[20, 1, 80, 0, 0], [18, 2, 32, 0, 0], [26, 2, 24, 0, 0], [16, 4, 9, 0, 0]],
+    5:  [[26, 1, 108, 0, 0], [24, 2, 43, 0, 0], [18, 2, 15, 2, 16], [22, 2, 11, 2, 12]],
+    6:  [[18, 2, 68, 0, 0], [16, 4, 27, 0, 0], [24, 4, 19, 0, 0], [28, 4, 15, 0, 0]],
+    7:  [[20, 2, 78, 0, 0], [18, 4, 31, 0, 0], [18, 2, 14, 4, 15], [26, 4, 13, 1, 14]],
+    8:  [[24, 2, 97, 0, 0], [22, 2, 38, 2, 39], [22, 4, 18, 2, 19], [26, 4, 14, 2, 15]],
+    9:  [[30, 2, 116, 0, 0], [22, 3, 36, 2, 37], [20, 4, 16, 4, 17], [24, 4, 12, 4, 13]],
+    10: [[18, 2, 68, 2, 69], [26, 4, 43, 1, 44], [24, 6, 19, 2, 20], [28, 6, 15, 2, 16]]
+  };
+
+  var ALIGN = {
+    1: [], 2: [6, 18], 3: [6, 22], 4: [6, 26], 5: [6, 30],
+    6: [6, 34], 7: [6, 22, 38], 8: [6, 24, 42], 9: [6, 26, 46], 10: [6, 28, 50]
+  };
+
+  var ECL_FORMAT = { L: 1, M: 0, Q: 3, H: 2 };
+
+  function bchFormat(data) {
+    var d = data << 10;
+    for (var i = 14; i >= 10; i--) { if ((d >> i) & 1) d ^= 0x537 << (i - 10); }
+    return ((data << 10) | (d & 0x3FF)) ^ 0x5412;
+  }
+
+  function bchVersion(v) {
+    var d = v << 12;
+    for (var i = 17; i >= 12; i--) { if ((d >> i) & 1) d ^= 0x1F25 << (i - 12); }
+    return (v << 12) | (d & 0xFFF);
+  }
+
+  function makeMatrix(version, eclName, codewords) {
+    var size = version * 4 + 17;
+    var m = [], reserved = [];
+    for (var r = 0; r < size; r++) {
+      m.push(new Array(size).fill(0));
+      reserved.push(new Array(size).fill(false));
+    }
+
+    function placeFinder(r0, c0) {
+      for (var dr = -1; dr <= 7; dr++) {
+        for (var dc = -1; dc <= 7; dc++) {
+          var rr = r0 + dr, cc = c0 + dc;
+          if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+          reserved[rr][cc] = true;
+          if (dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6) {
+            m[rr][cc] = (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) ? 1 : 0;
+          } else m[rr][cc] = 0;
+        }
+      }
+    }
+    placeFinder(0, 0); placeFinder(0, size - 7); placeFinder(size - 7, 0);
+
+    var centers = ALIGN[version];
+    for (var a = 0; a < centers.length; a++) {
+      for (var b = 0; b < centers.length; b++) {
+        var cr = centers[a], cc2 = centers[b];
+        if ((cr === 6 && cc2 === 6) || (cr === 6 && cc2 === size - 7) || (cr === size - 7 && cc2 === 6)) continue;
+        for (var dr2 = -2; dr2 <= 2; dr2++) {
+          for (var dc2 = -2; dc2 <= 2; dc2++) {
+            var rr2 = cr + dr2, cc3 = cc2 + dc2;
+            reserved[rr2][cc3] = true;
+            var v = (Math.abs(dr2) === 2 || Math.abs(dc2) === 2) ? 1 : ((dr2 === 0 && dc2 === 0) ? 1 : 0);
+            m[rr2][cc3] = v;
+          }
+        }
+      }
+    }
+
+    for (var i2 = 8; i2 <= size - 9; i2++) {
+      reserved[6][i2] = true; m[6][i2] = (i2 % 2 === 0) ? 1 : 0;
+      reserved[i2][6] = true; m[i2][6] = (i2 % 2 === 0) ? 1 : 0;
+    }
+
+    reserved[size - 8][8] = true; m[size - 8][8] = 1;
+
+    var fmtPos = [];
+    for (var k = 0; k <= 5; k++) fmtPos.push([8, k]);
+    fmtPos.push([8, 7]); fmtPos.push([8, 8]); fmtPos.push([7, 8]);
+    for (var k2 = 9; k2 <= 14; k2++) fmtPos.push([14 - k2, 8]);
+    for (var p = 0; p < fmtPos.length; p++) reserved[fmtPos[p][0]][fmtPos[p][1]] = true;
+
+    var fmtPos2 = [];
+    for (var k3 = 0; k3 <= 6; k3++) fmtPos2.push([size - 1 - k3, 8]);
+    for (var k4 = 7; k4 <= 14; k4++) fmtPos2.push([8, size - 15 + k4]);
+    for (var p2 = 0; p2 < fmtPos2.length; p2++) reserved[fmtPos2[p2][0]][fmtPos2[p2][1]] = true;
+
+    if (version >= 7) {
+      for (var vi = 0; vi < 18; vi++) {
+        var vr = Math.floor(vi / 3), vc = size - 11 + (vi % 3);
+        reserved[vr][vc] = true;
+        reserved[size - 11 + (vi % 3)][vr] = true;
+      }
+    }
+
+    var allBits = [];
+    for (var w = 0; w < codewords.length; w++) {
+      for (var bit = 7; bit >= 0; bit--) allBits.push((codewords[w] >> bit) & 1);
+    }
+
+    var used = reserved.map(function (row) { return row.slice(); });
+    var idx = 0, upward = true;
+    for (var col = size - 1; col > 0; col -= 2) {
+      if (col === 6) col = 5;
+      for (var s = 0; s < size; s++) {
+        var row = upward ? (size - 1 - s) : s;
+        for (var kk = 0; kk < 2; kk++) {
+          var cc4 = col - kk;
+          if (!used[row][cc4]) {
+            m[row][cc4] = (idx < allBits.length) ? allBits[idx] : 0;
+            used[row][cc4] = true;
+            idx++;
+          }
+        }
+      }
+      upward = !upward;
+    }
+
+    var base = [];
+    for (var r3 = 0; r3 < size; r3++) base.push(m[r3].slice());
+
+    if (version >= 7) {
+      var vinfo = bchVersion(version);
+      for (var vq = 0; vq < 18; vq++) {
+        var vb = (vinfo >> vq) & 1;
+        base[Math.floor(vq / 3)][size - 11 + (vq % 3)] = vb;
+        base[size - 11 + (vq % 3)][Math.floor(vq / 3)] = vb;
+      }
+    }
+
+    function applyMask(mm, maskId) {
+      for (var r4 = 0; r4 < size; r4++) {
+        for (var c4 = 0; c4 < size; c4++) {
+          if (reserved[r4][c4]) continue;
+          var inv = false;
+          switch (maskId) {
+            case 0: inv = ((r4 + c4) % 2 === 0); break;
+            case 1: inv = (r4 % 2 === 0); break;
+            case 2: inv = (c4 % 3 === 0); break;
+            case 3: inv = ((r4 + c4) % 3 === 0); break;
+            case 4: inv = ((Math.floor(r4 / 2) + Math.floor(c4 / 3)) % 2 === 0); break;
+            case 5: inv = ((r4 * c4) % 2 + (r4 * c4) % 3 === 0); break;
+            case 6: inv = (((r4 * c4) % 2 + (r4 * c4) % 3) % 2 === 0); break;
+            case 7: inv = (((r4 + c4) % 2 + (r4 * c4) % 3) % 2 === 0); break;
+          }
+          if (inv) mm[r4][c4] ^= 1;
+        }
+      }
+    }
+
+    function writeFormat(mm, maskId) {
+      var fmt = bchFormat((ECL_FORMAT[eclName] << 3) | maskId);
+      for (var q = 0; q < 15; q++) {
+        var bitv = (fmt >> (14 - q)) & 1;
+        if (q < 6) mm[8][q] = bitv;
+        else if (q === 6) mm[8][7] = bitv;
+        else if (q === 7) mm[8][8] = bitv;
+        else if (q === 8) mm[7][8] = bitv;
+        else mm[14 - q][8] = bitv;
+      }
+      for (var q2 = 0; q2 < 15; q2++) {
+        var bv = (fmt >> (14 - q2)) & 1;
+        if (q2 < 7) mm[size - 1 - q2][8] = bv;
+        else mm[8][size - 15 + q2] = bv;
+      }
+    }
+
+    function score(mm) {
+      var sc = 0, i, j, k;
+      for (i = 0; i < size; i++) {
+        for (var dir = 0; dir < 2; dir++) {
+          var run = 1;
+          for (j = 1; j < size; j++) {
+            var a2 = dir === 0 ? mm[i][j] : mm[j][i];
+            var b2 = dir === 0 ? mm[i][j - 1] : mm[j - 1][i];
+            if (a2 === b2) run++;
+            else { if (run >= 5) sc += 3 + (run - 5); run = 1; }
+          }
+          if (run >= 5) sc += 3 + (run - 5);
+        }
+      }
+      for (i = 0; i < size - 1; i++) for (j = 0; j < size - 1; j++) {
+        var v2 = mm[i][j];
+        if (v2 === mm[i][j + 1] && v2 === mm[i + 1][j] && v2 === mm[i + 1][j + 1]) sc += 3;
+      }
+      var p1 = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], p2 = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+      for (i = 0; i < size; i++) {
+        var rowArr = [], colArr = [];
+        for (j = 0; j < size; j++) { rowArr.push(mm[i][j]); colArr.push(mm[j][i]); }
+        for (var arrI = 0; arrI < 2; arrI++) {
+          var arr = arrI === 0 ? rowArr : colArr;
+          for (var s2 = 0; s2 <= size - 11; s2++) {
+            var ok1 = true, ok2 = true;
+            for (k = 0; k < 11; k++) { if (arr[s2 + k] !== p1[k]) ok1 = false; if (arr[s2 + k] !== p2[k]) ok2 = false; }
+            if (ok1) sc += 40;
+            if (ok2) sc += 40;
+          }
+        }
+      }
+      var dark = 0;
+      for (i = 0; i < size; i++) for (j = 0; j < size; j++) if (mm[i][j]) dark++;
+      sc += Math.floor(Math.abs(dark * 100 / (size * size) - 50) / 5) * 10;
+      return sc;
+    }
+
+    var bestScore = Infinity, bestMatrix = null, bestMask = 0;
+    for (var mask = 0; mask < 8; mask++) {
+      var cand = base.map(function (row) { return row.slice(); });
+      applyMask(cand, mask);
+      writeFormat(cand, mask);
+      var sc2 = score(cand);
+      if (sc2 < bestScore) { bestScore = sc2; bestMatrix = cand; bestMask = mask; }
+    }
+    return { size: size, matrix: bestMatrix, mask: bestMask };
+  }
+
+  function encode(text, eclName) {
+    eclName = eclName || 'M';
+    var eclIdx = { L: 0, M: 1, Q: 2, H: 3 }[eclName];
+    var bytes = utf8(text);
+    var version = -1, blocks = null, dataCw = 0;
+    for (var v = 1; v <= 10; v++) {
+      var b = RS_BLOCKS[v][eclIdx];
+      var total = b[1] * b[2] + b[3] * b[4];
+      var countBits = v <= 9 ? 8 : 16;
+      var need = Math.ceil((4 + countBits + bytes.length * 8) / 8);
+      if (need <= total) { version = v; blocks = b; dataCw = total; break; }
+    }
+    if (version < 0) throw new Error('QR: data too long');
+
+    var bits = [];
+    function push(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+    push(4, 4);
+    push(bytes.length, version <= 9 ? 8 : 16);
+    for (var i = 0; i < bytes.length; i++) push(bytes[i], 8);
+    var capBits = dataCw * 8;
+    var term = Math.min(4, capBits - bits.length);
+    for (var t = 0; t < term; t++) bits.push(0);
+    while (bits.length % 8 !== 0) bits.push(0);
+    var dataWords = [];
+    for (var q = 0; q < bits.length; q += 8) {
+      var val2 = 0;
+      for (var q2 = 0; q2 < 8; q2++) val2 = (val2 << 1) | bits[q + q2];
+      dataWords.push(val2);
+    }
+    var padBytes = [0xEC, 0x11], pi = 0;
+    while (dataWords.length < dataCw) dataWords.push(padBytes[pi++ % 2]);
+
+    var ecPer = blocks[0], b1n = blocks[1], b1dc = blocks[2], b2n = blocks[3], b2dc = blocks[4];
+    var dBlocks = [], eBlocks = [], pos = 0;
+    for (var a = 0; a < b1n; a++) { var d1 = dataWords.slice(pos, pos + b1dc); pos += b1dc; dBlocks.push(d1); eBlocks.push(rsEncode(d1, ecPer)); }
+    for (var a2 = 0; a2 < b2n; a2++) { var d2 = dataWords.slice(pos, pos + b2dc); pos += b2dc; dBlocks.push(d2); eBlocks.push(rsEncode(d2, ecPer)); }
+    var allCw = [], maxD = Math.max(b1dc, b2dc);
+    for (var s3 = 0; s3 < maxD; s3++) for (var bi = 0; bi < dBlocks.length; bi++) if (s3 < dBlocks[bi].length) allCw.push(dBlocks[bi][s3]);
+    for (var s4 = 0; s4 < ecPer; s4++) for (var bi2 = 0; bi2 < eBlocks.length; bi2++) allCw.push(eBlocks[bi2][s4]);
+
+    var out = makeMatrix(version, eclName, allCw);
+    out.version = version;
+    out.dataWords = dataWords;
+    out.allCw = allCw;
+    return out;
+  }
+
+  function svg(text, opts) {
+    opts = opts || {};
+    var ecl = opts.ecl || 'M';
+    var quiet = (opts.quiet === undefined) ? 4 : opts.quiet;
+    var px = opts.size || 200;
+    var dark = opts.dark || '#1b1b1b';
+    var light = opts.light || '#ffffff';
+    var res = encode(text, ecl);
+    var n = res.size + quiet * 2;
+    var d = '';
+    for (var r = 0; r < res.size; r++) {
+      for (var c = 0; c < res.size; c++) {
+        if (res.matrix[r][c]) d += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h1v1h-1z';
+      }
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" width="' + px + '" height="' + px + '" shape-rendering="crispEdges" role="img" aria-label="二維碼">' +
+      '<rect width="' + n + '" height="' + n + '" fill="' + light + '"/>' +
+      '<path d="' + d + '" fill="' + dark + '"/></svg>';
+  }
+
+  global.QRLib = { encode: encode, svg: svg };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+(function(){
+  'use strict';
+
+  var STAGE_NAMES = [
+    '第一幕 · 穿越到東漢',
+    '第一關 · 故事小偵探',
+    '第二關 · 早晚問安',
+    '第三關 · 古今大對比',
+    '第四關 · 字詞小教室',
+    '第五關 · 課文填空',
+    '第六關 · 孝心承諾卡',
+    '闖關成功'
+  ];
+
+  var current = 0;
+  var quizScore = 0;
+  var blankScore = 0;
+  var maxScore = 0;
+  var pairSelected = null;
+
+  var FILL_OPTIONS = ['冬天','夏天','温暖','涼快','請安','問好'];
+
+  function init(){
+    // 填空下拉選單
+    var blanks = document.querySelectorAll('select.blank');
+    for(var i = 0; i < blanks.length; i++){
+      var sel = blanks[i];
+      var ph = document.createElement('option');
+      ph.value = '';
+      ph.textContent = '請選擇…';
+      sel.appendChild(ph);
+      for(var j = 0; j < FILL_OPTIONS.length; j++){
+        var op = document.createElement('option');
+        op.value = FILL_OPTIONS[j];
+        op.textContent = FILL_OPTIONS[j];
+        sel.appendChild(op);
+      }
+    }
+
+    maxScore = document.querySelectorAll('[data-score="1"]').length
+             + document.querySelectorAll('.pair[data-side="left"]').length
+             + blanks.length;
+
+    var maxEl = document.getElementById('maxScore');
+    if(maxEl){ maxEl.textContent = maxScore; }
+    var fmEl = document.getElementById('finalMax');
+    if(fmEl){ fmEl.textContent = maxScore; }
+
+    renderChrome();
+    dmInit();
+    s1Init();
+    s4Init();
+    subsInit();
+  }
+
+  /* ========== 影片繁體字幕（電影字幕標準：白字描邊、居中下方） ========== */
+  function subsInit(){
+    var subs = document.querySelectorAll('.vsub[data-cues]');
+    for(var i = 0; i < subs.length; i++){
+      (function(sub){
+        var host = sub.parentNode;
+        var v = host ? host.querySelector('video') : null;
+        if(!v){ return; }
+        var cues = [];
+        try{ cues = JSON.parse(sub.getAttribute('data-cues')) || []; }catch(e){ cues = []; }
+        var paint = function(){
+          var t = v.currentTime || 0;
+          var txt = '';
+          for(var k = 0; k < cues.length; k++){
+            if(t >= cues[k][0] && t < cues[k][1]){ txt = cues[k][2]; break; }
+          }
+          if(sub.textContent !== txt){ sub.textContent = txt; }
+        };
+        v.addEventListener('timeupdate', paint);
+        v.addEventListener('seeked', paint);
+        v.addEventListener('play', paint);
+        v.addEventListener('pause', paint);
+        v.addEventListener('loadedmetadata', paint);
+        paint();
+      })(subs[i]);
+    }
+  }
+
+  /* ========== 第一關：故事影片．播完才可作答 ========== */
+  var s1Seen = [false, false];
+
+  function s1GateUpdate(){
+    if(s1Seen[0] && s1Seen[1]){ s1Unlock(); }
+  }
+
+  function s1Unlock(){
+    var box = document.getElementById('s1Questions');
+    var gate = document.getElementById('s1Gate');
+    var txt = document.getElementById('s1GateText');
+    var skip = document.getElementById('s1Skip');
+    if(box && box.getAttribute('data-video-lock') === '1'){
+      box.setAttribute('data-video-lock', '0');
+      box.classList.remove('vlocked');
+      var opts = box.querySelectorAll('.opt');
+      for(var i = 0; i < opts.length; i++){
+        var card = opts[i].closest('.qcard');
+        if(!card || card.getAttribute('data-locked') !== '1'){ opts[i].disabled = false; }
+      }
+    }
+    if(gate){ gate.classList.add('done'); }
+    if(txt){ txt.innerHTML = '兩段故事影片都看完啦，<strong>可以回答下面的問題了</strong>！'; }
+    if(skip){ skip.hidden = true; }
+  }
+
+  function s1Mark(idx){
+    if(s1Seen[idx - 1]){ return; }
+    s1Seen[idx - 1] = true;
+    var badge = document.getElementById('storyBadge' + idx);
+    if(badge){
+      badge.textContent = (idx === 1 ? '① 夏天' : '② 冬天') + ' · 已看完';
+      badge.classList.add('done');
+    }
+    s1GateUpdate();
+  }
+
+  function s1Init(){
+    var box = document.getElementById('s1Questions');
+    if(box){
+      box.classList.add('vlocked');
+      var opts = box.querySelectorAll('.opt');
+      for(var i = 0; i < opts.length; i++){ opts[i].disabled = true; }
+    }
+    var v1 = document.getElementById('storyVideo1');
+    var v2 = document.getElementById('storyVideo2');
+    var skip = document.getElementById('s1Skip');
+    if(v1){
+      v1.addEventListener('ended', function(){
+        s1Mark(1);
+        if(v2){
+          var p = v2.play();
+          if(p && p.catch){ p.catch(function(){}); }
+        }
+      });
+      v1.addEventListener('error', function(){ if(skip){ skip.hidden = false; } });
+    }
+    if(v2){
+      v2.addEventListener('ended', function(){ s1Mark(2); });
+      v2.addEventListener('error', function(){ if(skip){ skip.hidden = false; } });
+    }
+    if(skip){
+      skip.addEventListener('click', function(){
+        s1Seen = [true, true];
+        var b1 = document.getElementById('storyBadge1');
+        var b2 = document.getElementById('storyBadge2');
+        if(b1){ b1.textContent = '① 夏天 · 略過'; b1.classList.add('done'); }
+        if(b2){ b2.textContent = '② 冬天 · 略過'; b2.classList.add('done'); }
+        s1Unlock();
+      });
+    }
+  }
+
+  function s1Reset(){
+    s1Seen = [false, false];
+    var box = document.getElementById('s1Questions');
+    var gate = document.getElementById('s1Gate');
+    var txt = document.getElementById('s1GateText');
+    var skip = document.getElementById('s1Skip');
+    if(box){
+      box.setAttribute('data-video-lock', '1');
+      box.classList.add('vlocked');
+      var opts = box.querySelectorAll('.opt');
+      for(var i = 0; i < opts.length; i++){ opts[i].disabled = true; }
+    }
+    if(gate){ gate.classList.remove('done'); }
+    if(txt){ txt.innerHTML = '先看「<strong>冬則温</strong>」、「<strong>夏則凊</strong>」兩段故事影片，兩段都播完，下面的問題就會亮起來，可以作答。'; }
+    if(skip){ skip.hidden = true; }
+    var b1 = document.getElementById('storyBadge1');
+    var b2 = document.getElementById('storyBadge2');
+    if(b1){ b1.textContent = '① 夏天 · 未播放'; b1.classList.remove('done'); }
+    if(b2){ b2.textContent = '② 冬天 · 未播放'; b2.classList.remove('done'); }
+    for(var k = 1; k <= 2; k++){
+      var v = document.getElementById('storyVideo' + k);
+      if(v){ try{ v.pause(); v.currentTime = 0; }catch(e){} }
+    }
+  }
+
+  /* ========== 第二關：早晚問安影片．播完才可作答 ========== */
+  var s4Seen = [false, false];
+
+  function s4GateUpdate(){
+    if(s4Seen[0] && s4Seen[1]){ s4Unlock(); }
+  }
+
+  function s4Unlock(){
+    var box = document.getElementById('s4Questions');
+    var gate = document.getElementById('s4Gate');
+    var txt = document.getElementById('s4GateText');
+    var skip = document.getElementById('s4Skip');
+    if(box && box.getAttribute('data-video-lock') === '1'){
+      box.setAttribute('data-video-lock', '0');
+      box.classList.remove('vlocked');
+      var opts = box.querySelectorAll('.opt');
+      for(var i = 0; i < opts.length; i++){
+        var card = opts[i].closest('.qcard');
+        if(!card || card.getAttribute('data-locked') !== '1'){ opts[i].disabled = false; }
+      }
+    }
+    if(gate){ gate.classList.add('done'); }
+    if(txt){ txt.innerHTML = '兩段影片都看完啦，<strong>可以回答下面的問題了</strong>！'; }
+    if(skip){ skip.hidden = true; }
+  }
+
+  function s4Mark(idx){
+    if(s4Seen[idx - 3]){ return; }
+    s4Seen[idx - 3] = true;
+    var badge = document.getElementById('storyBadge' + idx);
+    if(badge){
+      badge.textContent = (idx === 3 ? '③ 早晨' : '④ 傍晚') + ' · 已看完';
+      badge.classList.add('done');
+    }
+    s4GateUpdate();
+  }
+
+  function s4Init(){
+    var box = document.getElementById('s4Questions');
+    if(box){
+      box.classList.add('vlocked');
+      var opts = box.querySelectorAll('.opt');
+      for(var i = 0; i < opts.length; i++){ opts[i].disabled = true; }
+    }
+    var v3 = document.getElementById('storyVideo3');
+    var v4 = document.getElementById('storyVideo4');
+    var skip = document.getElementById('s4Skip');
+    if(v3){
+      v3.addEventListener('ended', function(){
+        s4Mark(3);
+        if(v4){
+          var p = v4.play();
+          if(p && p.catch){ p.catch(function(){}); }
+        }
+      });
+      v3.addEventListener('error', function(){ if(skip){ skip.hidden = false; } });
+    }
+    if(v4){
+      v4.addEventListener('ended', function(){ s4Mark(4); });
+      v4.addEventListener('error', function(){ if(skip){ skip.hidden = false; } });
+    }
+    if(skip){
+      skip.addEventListener('click', function(){
+        s4Seen = [true, true];
+        var b3 = document.getElementById('storyBadge3');
+        var b4 = document.getElementById('storyBadge4');
+        if(b3){ b3.textContent = '③ 早晨 · 略過'; b3.classList.add('done'); }
+        if(b4){ b4.textContent = '④ 傍晚 · 略過'; b4.classList.add('done'); }
+        s4Unlock();
+      });
+    }
+  }
+
+  function s4Reset(){
+    s4Seen = [false, false];
+    var box = document.getElementById('s4Questions');
+    var gate = document.getElementById('s4Gate');
+    var txt = document.getElementById('s4GateText');
+    var skip = document.getElementById('s4Skip');
+    if(box){
+      box.setAttribute('data-video-lock', '1');
+      box.classList.add('vlocked');
+      var opts = box.querySelectorAll('.opt');
+      for(var i = 0; i < opts.length; i++){ opts[i].disabled = true; }
+    }
+    if(gate){ gate.classList.remove('done'); }
+    if(txt){ txt.innerHTML = '先看「晨則省」、「昏則定」兩段故事影片，兩段都播完，下面的問題就會亮起來，可以作答。'; }
+    if(skip){ skip.hidden = true; }
+    var b3 = document.getElementById('storyBadge3');
+    var b4 = document.getElementById('storyBadge4');
+    if(b3){ b3.textContent = '③ 早晨 · 未播放'; b3.classList.remove('done'); }
+    if(b4){ b4.textContent = '④ 傍晚 · 未播放'; b4.classList.remove('done'); }
+    for(var k = 3; k <= 4; k++){
+      var v = document.getElementById('storyVideo' + k);
+      if(v){ try{ v.pause(); v.currentTime = 0; }catch(e){} }
+    }
+  }
+
+  /* ========== 3D 數字人：小黃香（影片配音．普通話童聲） ========== */
+  var DM_TEXT = '大家好，我是黃香，今年九歲，來自東漢。聽說你們都是懂事的好孩子，今天我來和大家比一比，誰更會關心爸爸媽媽！';
+  var dmVideo = null;
+  var dmSpeaking = false;
+  var dmAutoDone = false;
+  var dmFail = false;
+  var dmWordTimer = null;
+  var dmEndTimer = null;
+  var dmLen = 0;
+
+  function dmBuildWords(){
+    var el = document.getElementById('dmWords');
+    if(!el || el.getAttribute('data-built') === '1'){ return; }
+    var text = (el.textContent || DM_TEXT).replace(/\s+/g, '');
+    if(!text){ text = DM_TEXT; }
+    el.textContent = '';
+    var frag = document.createDocumentFragment();
+    for(var i = 0; i < text.length; i++){
+      var sp = document.createElement('span');
+      sp.textContent = text.charAt(i);
+      frag.appendChild(sp);
+    }
+    el.appendChild(frag);
+    el.setAttribute('data-built', '1');
+    DM_TEXT = text;
+    dmLen = text.length;
+  }
+
+  function dmSpans(){
+    var el = document.getElementById('dmWords');
+    return el ? el.children : [];
+  }
+
+  function dmLight(k){
+    var kids = dmSpans();
+    for(var i = 0; i < kids.length; i++){
+      if(i < k){ kids[i].classList.add('on'); } else { kids[i].classList.remove('on'); }
+    }
+  }
+
+  function dmLightIdle(){
+    var kids = dmSpans();
+    for(var i = 0; i < kids.length; i++){ kids[i].classList.remove('on'); }
+    if(kids.length){ kids[0].classList.add('on'); }
+  }
+
+  function dmLightAll(){
+    var kids = dmSpans();
+    for(var i = 0; i < kids.length; i++){ kids[i].classList.add('on'); }
+  }
+
+  function dmFace(on){
+    var panel = document.getElementById('dmPanel');
+    if(panel){
+      if(on){ panel.classList.add('dm-talking'); } else { panel.classList.remove('dm-talking'); }
+    }
+  }
+
+  function dmBtnLabel(txt){
+    var btn = document.getElementById('dmBtn');
+    if(btn){ btn.textContent = txt; }
+  }
+
+  function dmTipText(txt){
+    var tip = document.getElementById('dmTip');
+    if(tip){ tip.textContent = txt; }
+  }
+
+  function dmClearTimers(){
+    if(dmWordTimer){ clearInterval(dmWordTimer); dmWordTimer = null; }
+    if(dmEndTimer){ clearTimeout(dmEndTimer); dmEndTimer = null; }
+  }
+
+  function dmIdleLoop(){
+    if(!dmVideo || dmFail){ return; }
+    try{
+      dmVideo.pause();
+      dmVideo.muted = true;
+      dmVideo.loop = true;
+      dmVideo.currentTime = 0;
+      var p = dmVideo.play();
+      if(p && p.catch){ p.catch(function(){}); }
+    }catch(e){}
+  }
+
+  function dmTickWords(){
+    if(!dmVideo){ return; }
+    var d = dmVideo.duration;
+    if(!d || !isFinite(d) || d <= 0){ return; }
+    var k = Math.round(dmLen * Math.min(1, dmVideo.currentTime / d));
+    dmLight(k);
+  }
+
+  function dmStartTalk(){
+    if(dmSpeaking || !dmVideo){ return; }
+    dmSpeaking = true;
+    dmLight(0);
+    dmFace(true);
+    dmBtnLabel('⏹ 停一停');
+    dmTipText('小黃香正在跟你說話……');
+    dmWordTimer = setInterval(dmTickWords, 90);
+    var dur = (dmVideo.duration && isFinite(dmVideo.duration) && dmVideo.duration > 0) ? dmVideo.duration : 15;
+    dmEndTimer = setTimeout(function(){
+      dmEndTimer = null;
+      if(dmSpeaking){
+        if(dmWordTimer){ clearInterval(dmWordTimer); dmWordTimer = null; }
+        dmFinish(true);
+      }
+    }, dur * 1000 + 700);
+  }
+
+  function dmFinish(spoken){
+    if(!dmSpeaking){ return; }
+    dmSpeaking = false;
+    dmClearTimers();
+    dmFace(false);
+    dmIdleLoop();
+    if(spoken){
+      dmLightAll();
+      dmBtnLabel('🔁 再聽小黃香說一次');
+      dmTipText('小黃香說完了。接下來，他有兩個問題想聽聽你的答案。');
+    }else{
+      dmLightIdle();
+      dmBtnLabel('🔊 聽小黃香說說話');
+      dmTipText('小黃香是 3D 古風卡通數字人，會用普通話童聲跟你打招呼。');
+    }
+  }
+
+  function dmHalt(){
+    if(!dmSpeaking){ return; }
+    dmSpeaking = false;
+    dmClearTimers();
+    dmFace(false);
+    dmIdleLoop();
+    dmLightAll();
+    dmBtnLabel('🔁 再聽小黃香說一次');
+    dmTipText('已經停了。想再聽，隨時按一下按鈕。');
+  }
+
+  function dmFailPoster(){
+    dmFail = true;
+    var v = document.getElementById('dmVideo');
+    if(v){ v.style.display = 'none'; }
+    var img = document.getElementById('dmPoster');
+    if(img){ img.hidden = false; }
+    dmFace(false);
+    dmBtnLabel('🔊 聽小黃香說說話');
+    dmTipText('這段數字人影片暫時載入不了。可以先看看小黃香的形象，再跟着老師一起讀這段話。');
+  }
+
+  function dmPlay(){
+    dmBuildWords();
+    if(dmSpeaking){ dmHalt(); return; }
+    if(!dmVideo || dmFail){ dmFailPoster(); return; }
+
+    try{
+      dmVideo.pause();
+      dmVideo.loop = false;
+      dmVideo.muted = false;
+      dmVideo.volume = 1;
+      dmVideo.currentTime = 0;
+    }catch(e){}
+
+    var pr = null;
+    try{ pr = dmVideo.play(); }catch(e){ pr = null; }
+
+    if(pr && pr.then){
+      pr.then(function(){
+        dmStartTalk();
+      }).catch(function(){
+        dmFace(false);
+        dmIdleLoop();
+        dmBtnLabel('🔊 聽小黃香說說話');
+        dmTipText('瀏覽器暫時擋住了自動發聲。按一下按鈕，小黃香馬上就用普通話童聲跟你打招呼。');
+      });
+    }else{
+      dmStartTalk();
+    }
+  }
+
+  function dmInit(){
+    dmVideo = document.getElementById('dmVideo');
+    dmBuildWords();
+    dmLightIdle();
+
+    if(dmVideo){
+      dmVideo.muted = true;
+      dmVideo.loop = true;
+      var ph = null;
+      try{ ph = dmVideo.play(); }catch(e){ ph = null; }
+      if(ph && ph.catch){ ph.catch(function(){}); }
+      dmVideo.addEventListener('ended', function(){ if(dmSpeaking){ dmFinish(true); } });
+      dmVideo.addEventListener('error', function(){ if(!dmSpeaking){ dmFailPoster(); } });
+      setTimeout(function(){
+        if(!dmSpeaking && dmVideo && dmVideo.readyState < 2){ dmFailPoster(); }
+      }, 6000);
+    }else{
+      dmFailPoster();
+    }
+
+    var btn = document.getElementById('dmBtn');
+    if(btn){ btn.addEventListener('click', dmPlay); }
+
+    setTimeout(function(){
+      if(dmAutoDone || dmSpeaking || dmFail){ return; }
+      dmAutoDone = true;
+      dmPlay();
+    }, 1400);
+  }
+
+  function totalScore(){ return quizScore + blankScore; }
+
+  function renderChrome(){
+    var pct = Math.round(current / 7 * 100);
+    if(pct > 100){ pct = 100; }
+    var bar = document.getElementById('bar');
+    if(bar){ bar.style.width = pct + '%'; }
+    var nameEl = document.getElementById('stageName');
+    if(nameEl){ nameEl.textContent = STAGE_NAMES[current]; }
+    var scoreEl = document.getElementById('score');
+    if(scoreEl){ scoreEl.textContent = totalScore(); }
+  }
+
+  function showStage(idx){
+    var target = document.getElementById('s' + idx);
+    if(!target){ return; }
+    var all = document.querySelectorAll('.stage');
+    for(var i = 0; i < all.length; i++){ all[i].classList.remove('active'); }
+    target.classList.add('active');
+    current = idx;
+    if(idx === 7){
+      var fs = document.getElementById('finalScore');
+      if(fs){ fs.textContent = totalScore(); }
+      var fr = document.getElementById('finalRate');
+      if(fr){
+        var rate = maxScore > 0 ? Math.round(totalScore() / maxScore * 100) : 0;
+        fr.textContent = rate;
+      }
+    }
+    renderChrome();
+    if(window.scrollTo){ window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  }
+
+  function handleOpt(opt){
+    var card = opt.closest('.qcard');
+    if(!card || card.getAttribute('data-locked') === '1'){ return; }
+    card.setAttribute('data-locked', '1');
+
+    var opts = card.querySelectorAll('.opt');
+    var isOpen = opt.hasAttribute('data-open');
+    var ok = opt.getAttribute('data-ok') === '1';
+
+    for(var i = 0; i < opts.length; i++){
+      opts[i].disabled = true;
+      if(!isOpen && opts[i].getAttribute('data-ok') === '1'){
+        opts[i].classList.add('ok');
+      }
+    }
+
+    if(isOpen){
+      opt.classList.add('picked');
+      if(!opt.classList.contains('ok')){ opt.classList.remove('ok'); }
+    }else if(ok){
+      opt.classList.add('ok');
+    }else{
+      opt.classList.add('no');
+    }
+
+    if(!isOpen && ok && opt.getAttribute('data-score') === '1'){
+      quizScore++;
+    }
+
+    var fb = card.querySelector('.fb');
+    if(fb){
+      fb.textContent = opt.getAttribute('data-fb') || '';
+      fb.classList.remove('hidden');
+    }
+
+    var revealId = card.getAttribute('data-reveal');
+    if(revealId){
+      var rel = document.getElementById(revealId);
+      if(rel){ rel.classList.remove('hidden'); }
+    }
+    renderChrome();
+  }
+
+  function handlePair(btn){
+    if(btn.classList.contains('matched')){ return; }
+    var side = btn.getAttribute('data-side');
+
+    if(side === 'left'){
+      if(pairSelected && pairSelected !== btn){ pairSelected.classList.remove('sel'); }
+      if(pairSelected === btn){
+        btn.classList.remove('sel');
+        pairSelected = null;
+        return;
+      }
+      pairSelected = btn;
+      btn.classList.add('sel');
+      return;
+    }
+
+    if(!pairSelected){ return; }
+    var leftBtn = pairSelected;
+
+    if(leftBtn.getAttribute('data-key') === btn.getAttribute('data-key')){
+      leftBtn.classList.remove('sel');
+      leftBtn.classList.add('matched');
+      btn.classList.add('matched');
+      leftBtn.disabled = true;
+      btn.disabled = true;
+      quizScore++;
+      pairSelected = null;
+      renderChrome();
+      if(document.querySelectorAll('.pair.matched').length ===
+         document.querySelectorAll('.pair[data-side="left"]').length){
+        var done = document.getElementById('pairDone');
+        if(done){ done.classList.remove('hidden'); }
+      }
+    }else{
+      btn.classList.add('wrong');
+      btn.addEventListener('animationend', function onEnd(){
+        btn.classList.remove('wrong');
+        btn.removeEventListener('animationend', onEnd);
+      });
+    }
+  }
+
+  function checkBlanks(){
+    var blanks = document.querySelectorAll('select.blank');
+    var got = 0;
+    for(var i = 0; i < blanks.length; i++){
+      var sel = blanks[i];
+      sel.classList.remove('ok','no');
+      if(sel.value && sel.value === sel.getAttribute('data-a')){
+        sel.classList.add('ok');
+        got++;
+      }else if(sel.value){
+        sel.classList.add('no');
+      }
+    }
+
+    // 第 5、6 空：請安、問好 可互換
+    var b5 = document.querySelector('select.blank[data-slot="5"]');
+    var b6 = document.querySelector('select.blank[data-slot="6"]');
+    if(b5 && b6){
+      var v5 = b5.value, v6 = b6.value;
+      var flexible = (v5 === '請安' && v6 === '問好') || (v5 === '問好' && v6 === '請安');
+      if(flexible){
+        if(!(b5.classList.contains('ok') && b6.classList.contains('ok'))){
+          var needFix = 0;
+          if(!b5.classList.contains('ok')){ needFix++; }
+          if(!b6.classList.contains('ok')){ needFix++; }
+          got += needFix;
+        }
+        b5.classList.remove('no');
+        b6.classList.remove('no');
+        b5.classList.add('ok');
+        b6.classList.add('ok');
+      }
+    }
+
+    blankScore = got;
+
+    var msg = document.getElementById('blankMsg');
+    if(msg){
+      if(got === blanks.length){
+        msg.textContent = '全部答對！你已經讀懂了課文：冬天讓父母温暖，夏天讓父母涼快，早晚問安，讓父母安心。';
+      }else{
+        msg.textContent = '已經答對 ' + got + ' 個，還有 ' + (blanks.length - got) + ' 個要再看看注釋喔。';
+      }
+      msg.classList.remove('hidden');
+    }
+    renderChrome();
+  }
+
+  function resetBlanks(){
+    var blanks = document.querySelectorAll('select.blank');
+    for(var i = 0; i < blanks.length; i++){
+      blanks[i].value = '';
+      blanks[i].classList.remove('ok','no');
+    }
+    blankScore = 0;
+    var msg = document.getElementById('blankMsg');
+    if(msg){ msg.classList.add('hidden'); }
+    renderChrome();
+  }
+
+  /* ===== 孝行小目標 → 為學生配一幅對應的插畫 =====
+     一、常見孝行：直接用已備好的水彩繪本插畫
+     二、其他寫法：由程式即時畫出一幅專屬插畫，畫面中央的圖示跟着學生寫的內容改變
+     即時圖示庫共 100 種，涵蓋家務、飲食、身體照顧、學習自律、陪伴活動、情感表達、寵物等常見孝行 */
+  var WISH_LIB = [
+    /* —— 一、已有水彩插畫的常見孝行 —— */
+    {kw:['捶背','搥背','捶肩','按摩','按肩','捏肩','揉肩','肩膀'],img:'https://gips3.baidu.com/it/u=2130531624,4029062252&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'替爸爸媽媽捶捶背、鬆一鬆肩膀'},
+    {kw:['洗碗','洗碟','洗盤','碗筷','擦桌','擦桌子','抹桌'],img:'https://gips2.baidu.com/it/u=92702349,1959175967&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'飯後幫媽媽洗碗擦碟'},
+    {kw:['拖鞋','鞋子','拿鞋','放鞋','擺鞋'],img:'https://gips0.baidu.com/it/u=1105395187,1437491866&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'爸爸回家，把拖鞋擺好遞上去'},
+    {kw:['購物袋','買菜','提菜','提東西','提袋','幫手拿','買東西'],img:'https://gips1.baidu.com/it/u=1159043719,1375232613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'替媽媽提着購物袋，分擔重量'},
+    {kw:['心意卡','卡片','字條','紙條','寫信','寫卡','畫卡','小卡'],img:'https://gips2.baidu.com/it/u=1945014599,2527487613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'親手寫一張心意卡送給媽媽'},
+    {kw:['生病','不舒服','感冒','發燒','吃藥','吃藥','探熱'],img:'https://gips1.baidu.com/it/u=2814796392,830331818&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'父母生病時，端水拿藥在身邊照顧'},
+    {kw:['晾衣','收衣','摺衣','曬衣','洗衣服','衣服'],img:'https://gips2.baidu.com/it/u=3881796912,1811283781&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'幫媽媽一起晾衣服、收衣服'},
+    {kw:['澆花','淋花','種花','盆栽','植物','花草'],img:'https://gips0.baidu.com/it/u=619124800,2785794389&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'替媽媽心愛的花草澆水'},
+    {kw:['煮飯','做飯','廚房','備菜','洗菜','煮菜','準備晚飯','做菜'],img:'https://gips2.baidu.com/it/u=1239672467,3397951551&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'在廚房幫媽媽洗菜備菜，一起準備晚飯'},
+    {kw:['晚安','睡前','蓋被','掖被','關燈','擁抱','抱抱'],img:'https://gips3.baidu.com/it/u=3767627867,872457019&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'睡前替父母掖好被角，輕輕說晚安'},
+    {kw:['弟妹','弟弟','妹妹','小寶','小朋友'],img:'https://gips1.baidu.com/it/u=1609668650,2276408347&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'照顧弟妹，讓父母少操心'},
+    {kw:['書包','功課','作業','讀書','温習','成績','專心'],img:'https://gips2.baidu.com/it/u=1576763659,1785772818&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'自己整理書包、做好功課，不用父母操心'},
+    {kw:['教導','談心','聊天','傾訴','說話','心事','分享'],img:'https://gips1.baidu.com/it/u=642586603,2261446430&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'坐在父母身邊用心聆聽、一起談心'},
+    {kw:['熱水','熱茶','茶水','倒水','端水','遞水','一杯水','涼茶','喝水'],img:'https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'給下班回家的媽媽遞上一杯熱水'},
+    {kw:['早晨','早安','早上','問早','問好','起床'],img:'https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'早上笑着跟爸爸媽媽說「早晨！」'},
+    {kw:['收拾','整理','疊被','掃地','家務','打掃','執拾','清潔','拖地','分擔'],img:'https://gips0.baidu.com/it/u=344835302,2999679031&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'自己收拾房間、分擔家務'},
+    {kw:['散步','公園','陪走','走路','運動','郊遊'],img:'https://gips1.baidu.com/it/u=630366996,1843861132&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'一家人牽着手到公園散步'},
+    {kw:['鋪牀','鋪床','陪伴','陪'],img:'https://gips2.baidu.com/it/u=3809151468,2456103737&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'幫父母鋪好牀鋪，坐在牀邊聊聊天'},
+    {kw:['寵物','小狗','小貓','餵魚','餵狗','遛狗','金魚'],act:'pet',w:0.9,cap:'照顧小寵物，為家裏添温暖'},
+    /* —— 二、其他常見寫法：即時畫出專屬插畫 —— */
+    {kw:['洗腳','泡腳','腳趾','剪趾甲'],act:'foot',cap:'替爸爸媽媽洗洗腳，為他們鬆一鬆'},
+    {kw:['唱歌','跳舞','表演','彈琴','才藝','唱一首','唱'],act:'music',cap:'為爸爸媽媽唱首歌、表演一下'},
+    {kw:['講故事','故事','說故事','講述'],act:'story',cap:'講故事給爸爸媽媽聽'},
+    {kw:['畫畫','繪畫','圖畫','畫','勞作','手工'],act:'paint',cap:'畫一張畫送給爸爸媽媽'},
+    {kw:['報紙','雜誌','眼鏡','遙控','拿東西','遞東西','遞'],act:'newspaper',cap:'幫爸爸媽媽拿報紙、遞東西'},
+    {kw:['梳頭','綁頭髮','頭髮','剪髮','儀容'],act:'comb',cap:'替媽媽梳梳頭、整理儀容'},
+    {kw:['拍照','照相','相片','照片','合照','自拍'],act:'photo',cap:'和家人拍一張温馨合照'},
+    {kw:['電熱毯','暖爐','暖氣','開空調','風扇','冷氣'],act:'pot',cap:'為爸爸媽媽調好房間的冷暖'},
+    {kw:['摺被','鋪牀褥','暖被','蓋被子'],act:'night',cap:'替父母把被褥弄得暖暖的'},
+    /* —— 三、家務分擔 —— */
+    {kw:['拖地','拖地板','抹地','擦地','地板'],act:'mop',cap:'幫媽媽拖地，把地板擦得亮亮的'},
+    {kw:['抹桌','抹枱','擦枱','抹桌子'],act:'cloth',cap:'拿抹布把桌子擦得乾乾淨淨'},
+    {kw:['倒垃圾','丟垃圾','垃圾'],act:'trash',cap:'主動把家裏的垃圾拿去倒掉'},
+    {kw:['洗衣','洗衫','洗衣機'],act:'laundry',cap:'幫媽媽洗衣服，分擔家務'},
+    {kw:['疊被','疊被子','整理牀鋪','整理牀'],act:'bed',cap:'自己疊好被褥、整理牀鋪'},
+    {kw:['擦窗','抹窗','窗戶','玻璃窗'],act:'window',cap:'幫爸媽把窗子抹乾淨，家裏亮堂堂'},
+    {kw:['擺碗筷','擺枱','開飯','餐桌'],act:'table',cap:'開飯前幫爸媽擺好碗筷'},
+    {kw:['冰箱','雪櫃','整理冰箱'],act:'fridge',cap:'幫媽媽把食物分類放進冰箱'},
+    {kw:['澆水','淋水','灑水','花灑'],act:'watercan',cap:'用灑水壺替花草澆水'},
+    {kw:['洗手','肥皂','洗手液'],act:'soap',cap:'飯前洗手，不讓爸媽擔心我的健康'},
+    {kw:['買菜','菜籃','街市','去街市'],act:'basket',cap:'陪媽媽去街市買菜，幫手提着菜籃'},
+    {kw:['盛飯','添飯','裝飯','米飯'],act:'rice',cap:'替爸媽盛一碗熱騰騰的飯'},
+    {kw:['煲湯','煮湯','湯水','喝湯'],act:'soup',cap:'為爸媽煲一鍋暖暖的湯水'},
+    {kw:['水果','切水果','生果','果盤'],act:'fruit',cap:'把水果洗好切好，端給爸媽吃'},
+    {kw:['蛋糕','生日蛋糕','生日'],act:'cake',cap:'爸媽生日時，親手送上一個蛋糕'},
+    {kw:['泡茶','沏茶','茶壺','奉茶'],act:'teapot',cap:'為爸媽泡一壺茶，端到他們面前'},
+    {kw:['牛奶','熱牛奶','鮮奶'],act:'milk',cap:'為爸媽倒一杯熱牛奶'},
+    {kw:['雞蛋','煎蛋','煮蛋'],act:'egg',cap:'早起為爸媽煎一隻蛋做早餐'},
+    {kw:['點心','餅乾','小吃','零食'],act:'snack',cap:'把好吃的點心留給爸媽'},
+    {kw:['飯盒','便當','帶飯'],act:'lunchbox',cap:'為爸媽準備好午餐飯盒'},
+    /* —— 四、身體照顧 —— */
+    {kw:['外套','大褸','披衣','添衣'],act:'jacket',cap:'天冷了，為爸媽披上外套'},
+    {kw:['圍巾','頸巾','圍脖'],act:'scarf',cap:'冬天為爸媽圍上圍巾，送上一份暖意'},
+    {kw:['帽子','冷帽','戴帽'],act:'hat',cap:'出門前提醒爸媽戴帽子，別着涼'},
+    {kw:['雨傘','撐傘','遮雨','下雨'],act:'umbrella',cap:'下雨天為爸媽撐傘，不要他們淋濕'},
+    {kw:['毛巾','抹手','擦汗','遞毛巾'],act:'towel',cap:'爸媽流汗時，遞上一條乾淨毛巾'},
+    {kw:['配眼鏡','擦眼鏡'],act:'glasses',cap:'幫爸媽把眼鏡擦乾淨、遞過來'},
+    {kw:['枕頭','睡得好','睡得香'],act:'pillow',cap:'為爸媽擺好枕頭，讓他們睡得香甜'},
+    {kw:['刷牙','牙刷','漱口'],act:'toothbrush',cap:'自己好好刷牙，健康長大不讓爸媽擔心'},
+    {kw:['膠布','傷口','包紮','貼膠布'],act:'bandage',cap:'爸媽受傷時，細心為他們貼上膠布'},
+    {kw:['體温','量體温'],act:'thermometer',cap:'爸媽不舒服時，為他們量一量體温'},
+    {kw:['紙巾','抽紙','抹紙'],act:'tissue',cap:'爸媽需要時，遞上一張紙巾'},
+    {kw:['口罩','戴口罩','防疫'],act:'mask',cap:'提醒爸媽戴口罩，注意身體'},
+    {kw:['開風扇','吹風','吹涼'],act:'fan',cap:'為爸媽開好風扇，送上陣陣涼風'},
+    {kw:['電暖爐','取暖','開暖爐'],act:'heater',cap:'為爸媽開好暖爐，讓房間暖烘烘'},
+    {kw:['換鞋','鞋架','放好鞋'],act:'slipper',cap:'爸媽回家，把拖鞋擺好遞上去'},
+    /* —— 五、學習自律 —— */
+    {kw:['看書','閱讀','講書'],act:'book',cap:'陪爸媽一起看書、讀報'},
+    {kw:['寫字','練字','鉛筆'],act:'pencil',cap:'用心寫好字，讓爸媽歡喜'},
+    {kw:['時鐘','守時','早睡早起','早睡'],act:'clock',cap:'早睡早起、守時自律，不讓爸媽操心'},
+    {kw:['整理書包','背書包'],act:'schoolbag',cap:'每天自己整理書包，不用媽媽提醒'},
+    {kw:['尺子','直尺','文具'],act:'ruler',cap:'收好自己的文具，做個整齊的孩子'},
+    {kw:['筆記本','寫筆記','筆記'],act:'notebook',cap:'記下爸媽的喜好，記下要做的事'},
+    {kw:['儲蓄','儲錢','不亂花錢','省錢'],act:'money',cap:'不亂花錢、學會儲蓄，體貼爸媽的辛勞'},
+    /* —— 六、陪伴活動 —— */
+    {kw:['打球','拍球','球'],act:'ball',cap:'陪爸媽一起打球、做運動'},
+    {kw:['下棋','象棋','圍棋','棋'],act:'chess',cap:'陪爸爸下一盤棋，聊聊心事'},
+    {kw:['風箏','放風箏'],act:'kite',cap:'假日陪爸媽去放風箏'},
+    {kw:['看電視','電視','看劇'],act:'tv',cap:'陪爸媽一起看電視，聊聊劇情'},
+    {kw:['拼圖','砌圖'],act:'puzzle',cap:'和爸媽一起砌拼圖，動動腦筋'},
+    {kw:['剪紙','剪貼','做勞作'],act:'craft',cap:'親手做一份小勞作送給爸媽'},
+    {kw:['跳繩','跳繩運動'],act:'skip',cap:'多做運動、身體好，讓爸媽放心'},
+    {kw:['單車','踏單車','騎車'],act:'bike',cap:'和爸媽一起踏單車，開開心心'},
+    {kw:['旅行','旅遊','出遊'],act:'suitcase',cap:'一家人去旅行，共度歡樂時光'},
+    {kw:['氣球','吹氣球'],act:'balloon',cap:'用氣球把家佈置得喜氣洋洋'},
+    {kw:['禮物','送禮','禮物盒'],act:'gift',cap:'把一份小禮物親手送給爸媽'},
+    {kw:['花束','送花','一束花'],act:'bouquet',cap:'送一束花給媽媽，謝謝她的辛勞'},
+    {kw:['種菜','花園','菜園'],act:'garden',cap:'和爸媽一起打理家裏的小花園'},
+    {kw:['蝴蝶','賞蝶'],act:'butterfly',cap:'陪爸媽到大自然賞賞花草蝴蝶'},
+    {kw:['跳舞','舞蹈'],act:'dance',cap:'為爸媽獻上一段舞，把歡笑帶回家'},
+    /* —— 七、情感表達 —— */
+    {kw:['攬住','攬','抱一抱'],act:'hug',cap:'給爸媽一個大大的擁抱'},
+    {kw:['親親','錫啖','吻'],act:'kiss',cap:'親親爸媽的臉頰，說聲我愛您'},
+    {kw:['打電話','致電','視訊','視像'],act:'phone',cap:'出門在外，打電話向爸媽報平安'},
+    {kw:['短訊','訊息','發信息','問候'],act:'message',cap:'傳個訊息問候爸媽，提醒他們休息'},
+    {kw:['寫信','書信','寫一封信'],act:'letter',cap:'寫一封信，把心裏話告訴爸媽'},
+    {kw:['微笑','笑容','不發脾氣','好脾氣'],act:'smile',cap:'每天笑着面對爸媽，家裏更温暖'},
+    {kw:['打氣','加油','讚賞','豎拇指'],act:'thumbup',cap:'為辛勞的爸媽打氣加油'},
+    {kw:['牽手','拖手','攙扶','扶着'],act:'handshake',cap:'牽着爸媽的手，慢慢走一段路'},
+    {kw:['星星','夜空','許願'],act:'star',cap:'許一個願：希望爸媽健康快樂'},
+    {kw:['彩虹','好天氣'],act:'rainbow',cap:'雨過天青，陪爸媽看看美麗的彩虹'},
+    {kw:['燈籠','掛燈','過節','節日'],act:'lantern',cap:'過節時掛起燈籠，一家人團圓'},
+    {kw:['抱枕','靠墊','墊背'],act:'cushion',cap:'為爸媽放好靠墊，讓他們坐得舒服'},
+    {kw:['手錶','看錶'],act:'watch',cap:'提醒爸媽準時休息，別太操勞'},
+    {kw:['鑰匙','鎖匙','開門','鎖門'],act:'key',cap:'幫爸媽開門、鎖好門，家裏更安全'},
+    {kw:['回家','家裏','小屋'],act:'home',cap:'把家打理得整齊温馨，讓爸媽回家放鬆'},
+    /* —— 八、小寵物 —— */
+    {kw:['餵貓','養貓'],act:'cat',cap:'照顧小貓，陪着爸媽一起玩'},
+    {kw:['小鳥','養鳥'],act:'bird',cap:'照顧小鳥，讓家裏添生氣'},
+    {kw:['養魚','觀賞魚'],act:'fish',cap:'照顧金魚，和爸媽一起觀賞'}
+  ];
+
+  /* ===== 即時插畫：中央圖示以 (0,0) 為中心，人物為簡筆身影 ===== */
+  var SCENE_PROP = {
+    heart:'<path d="M0 46 C-23 31 -38 19 -38 2 A19 19 0 0 1 0 -7 A19 19 0 0 1 38 2 C38 19 23 31 0 46 Z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/>',
+    cup:'<rect x="-32" y="-34" width="64" height="80" rx="14" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/><path d="M32 -14 q24 14 0 32" fill="none" stroke="#b93a2f" stroke-width="5" stroke-linecap="round"/><path d="M-14 -48 q7 -14 0 -24" fill="none" stroke="#c9a227" stroke-width="4" stroke-linecap="round" opacity=".85"/><path d="M0 -52 q7 -14 0 -24" fill="none" stroke="#c9a227" stroke-width="4" stroke-linecap="round" opacity=".85"/><path d="M14 -48 q7 -14 0 -24" fill="none" stroke="#c9a227" stroke-width="4" stroke-linecap="round" opacity=".85"/>',
+    sweep:'<rect x="-6" y="-86" width="12" height="96" rx="6" fill="#b98b5a" transform="rotate(14)"/><path d="M-40 -4 l84 -16 l14 52 l-88 18 z" fill="#e3c07a" stroke="#b08a3a" stroke-width="4"/><circle cx="-62" cy="34" r="6" fill="#c9a227" opacity=".6"/><circle cx="-46" cy="44" r="4" fill="#c9a227" opacity=".6"/>',
+    dishes:'<path d="M-54 0 h108 v6 a54 46 0 0 1 -108 0 z" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><circle cx="-26" cy="-18" r="12" fill="#fffdf7" stroke="#7fa3c8" stroke-width="3"/><circle cx="0" cy="-30" r="9" fill="#fffdf7" stroke="#7fa3c8" stroke-width="3"/><circle cx="26" cy="-18" r="11" fill="#fffdf7" stroke="#7fa3c8" stroke-width="3"/>',
+    clothes:'<rect x="-58" y="8" width="116" height="26" rx="9" fill="#e2665a"/><rect x="-52" y="-14" width="104" height="24" rx="9" fill="#7fa3c8"/><rect x="-46" y="-36" width="92" height="24" rx="9" fill="#f3d79c"/>',
+    shoes:'<ellipse cx="-30" cy="18" rx="34" ry="16" fill="#7fa3c8"/><path d="M-56 10 q26 -18 52 0" fill="none" stroke="#2f4a72" stroke-width="6" stroke-linecap="round"/><ellipse cx="34" cy="18" rx="34" ry="16" fill="#7fa3c8"/><path d="M8 10 q26 -18 52 0" fill="none" stroke="#2f4a72" stroke-width="6" stroke-linecap="round"/>',
+    flowers:'<path d="M-32 48 l10 -46 h44 l10 46 z" fill="#c98a5a" stroke="#8a5a34" stroke-width="4"/><path d="M0 2 v-52" stroke="#6f9c56" stroke-width="6" stroke-linecap="round"/><ellipse cx="-20" cy="-26" rx="16" ry="10" fill="#8fbf7a" transform="rotate(-20 -20 -26)"/><ellipse cx="20" cy="-34" rx="16" ry="10" fill="#8fbf7a" transform="rotate(20 20 -34)"/><circle cx="0" cy="-62" r="16" fill="#e0819c"/><circle cx="0" cy="-62" r="6" fill="#f3d79c"/>',
+    bag:'<path d="M-46 -16 h92 l-8 62 a10 10 0 0 1 -10 8 h-56 a10 10 0 0 1 -10 -8 z" fill="#e8c15c" stroke="#b08a3a" stroke-width="4"/><path d="M-22 -16 v-14 a22 22 0 0 1 44 0 v14" fill="none" stroke="#b08a3a" stroke-width="6" stroke-linecap="round"/><circle cx="-16" cy="14" r="10" fill="#8fbf7a"/><circle cx="16" cy="18" r="10" fill="#e2665a"/>',
+    newspaper:'<path d="M-48 -34 h84 a8 8 0 0 1 8 8 v70 a10 10 0 0 1 -10 10 h-84 a8 8 0 0 1 -8 -8 v-70 a8 8 0 0 1 8 -8 z" fill="#fffdf7" stroke="#8a6a3a" stroke-width="4"/><rect x="-44" y="-22" width="36" height="26" rx="4" fill="#c9a227" opacity=".7"/><path d="M0 -16 h36 M0 -2 h36 M-44 20 h80 M-44 34 h80 M-44 48 h56" stroke="#8a6a3a" stroke-width="3.4" stroke-linecap="round"/>',
+    card:'<rect x="-52" y="-40" width="104" height="80" rx="10" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/><path d="M0 26 C-24 12 -38 1 -38 -13 A19 19 0 0 1 0 -22 A19 19 0 0 1 38 -13 C38 1 24 12 0 26 Z" fill="#e2665a"/>',
+    study:'<rect x="-60" y="0" width="120" height="72" rx="8" fill="#2f4a72"/><rect x="-50" y="-10" width="100" height="72" rx="8" fill="#3f5f8c"/><path d="M0 -10 v72" stroke="#c9a227" stroke-width="4"/><path d="M-34 10 h28 M-34 26 h28 M6 10 h28 M6 26 h28" stroke="#f3d79c" stroke-width="4" stroke-linecap="round"/>',
+    medicine:'<circle cx="-18" cy="4" r="34" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/><path d="M-18 -14 v36 M-36 4 h36" stroke="#b93a2f" stroke-width="8" stroke-linecap="round"/><ellipse cx="40" cy="16" rx="24" ry="14" fill="#f3d79c" stroke="#b08a3a" stroke-width="4" transform="rotate(-18 40 16)"/>',
+    talk:'<rect x="-60" y="-46" width="100" height="66" rx="18" fill="#7fa3c8"/><path d="M-34 20 l-4 24 l24 -24 z" fill="#7fa3c8"/><path d="M-38 -22 h56 M-38 -4 h40" stroke="#fff" stroke-width="6" stroke-linecap="round"/><rect x="-4" y="-14" width="90" height="58" rx="16" fill="#e2665a"/><path d="M64 44 l6 22 l-24 -22 z" fill="#e2665a"/><path d="M14 6 h54 M14 22 h36" stroke="#fff" stroke-width="6" stroke-linecap="round"/>',
+    music:'<ellipse cx="-24" cy="36" rx="19" ry="14" fill="#b93a2f"/><rect x="-10" y="-56" width="8" height="94" rx="4" fill="#b93a2f"/><path d="M-2 -56 q36 6 36 32 q-22 -16 -36 -14 z" fill="#b93a2f"/><ellipse cx="52" cy="4" rx="19" ry="14" fill="#c9a227"/><rect x="66" y="-80" width="8" height="86" rx="4" fill="#c9a227"/>',
+    story:'<path d="M-60 -30 h54 v84 h-54 a8 8 0 0 1 -8 -8 v-68 a8 8 0 0 1 8 -8 z" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><path d="M-6 -30 h54 a8 8 0 0 1 8 8 v68 a8 8 0 0 1 -8 8 h-54 z" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><path d="M-6 -30 v84" stroke="#2f4a72" stroke-width="3"/><path d="M-46 -4 h26 M-46 12 h26 M6 -4 h26 M6 12 h26" stroke="#c9a227" stroke-width="3.4" stroke-linecap="round"/><rect x="6" y="-92" width="86" height="52" rx="14" fill="#e2665a"/><path d="M24 -40 l-4 20 l20 -20 z" fill="#e2665a"/><path d="M22 -74 h50 M22 -58 h32" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',
+    paint:'<rect x="-58" y="-22" width="104" height="84" rx="10" fill="#fffdf7" stroke="#8a6a3a" stroke-width="4"/><path d="M-58 62 l-20 24" stroke="#8a6a3a" stroke-width="6" stroke-linecap="round"/><circle cx="-28" cy="6" r="18" fill="#e2665a" opacity=".85"/><circle cx="4" cy="2" r="14" fill="#c9a227" opacity=".85"/><circle cx="-14" cy="34" r="12" fill="#7fa3c8" opacity=".85"/><path d="M26 -46 l28 28 l-44 44 l-28 -28 z" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/>',
+    comb:'<rect x="-54" y="-6" width="108" height="22" rx="11" fill="#c9a227"/><path d="M-42 16 v22 M-24 16 v22 M-6 16 v22 M12 16 v22 M30 16 v22" stroke="#c9a227" stroke-width="7" stroke-linecap="round"/><circle cx="-26" cy="-40" r="16" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/><circle cx="12" cy="-52" r="11" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/><circle cx="36" cy="-32" r="9" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/>',
+    photo:'<rect x="-56" y="-16" width="112" height="76" rx="14" fill="#3b4a63"/><rect x="-24" y="-30" width="34" height="20" rx="6" fill="#3b4a63"/><circle cx="0" cy="22" r="26" fill="#fffdf7"/><circle cx="0" cy="22" r="14" fill="#7fa3c8"/><circle cx="32" cy="0" r="6" fill="#f3d79c"/>',
+    foot:'<path d="M-56 -4 h112 l-14 46 a12 12 0 0 1 -12 10 h-60 a12 12 0 0 1 -12 -10 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M-52 -2 q52 -14 104 0" fill="#cfe3ee" opacity=".9"/><circle cx="-24" cy="-18" r="9" fill="#fffdf7" opacity=".95"/><circle cx="12" cy="-24" r="7" fill="#fffdf7" opacity=".95"/>',
+    pet:'<ellipse cx="10" cy="16" rx="46" ry="34" fill="#e3b98a"/><circle cx="-40" cy="-16" r="28" fill="#edd0a8"/><path d="M-62 -36 l-6 -30 l26 12 z" fill="#b98b5a"/><path d="M-18 -36 l6 -30 l-26 12 z" fill="#b98b5a"/><circle cx="-50" cy="-18" r="4" fill="#3b2f2a"/><circle cx="-30" cy="-18" r="4" fill="#3b2f2a"/><ellipse cx="-40" cy="-4" rx="7" ry="5" fill="#3b2f2a"/><path d="M42 -6 q24 -18 14 -40" fill="none" stroke="#e3b98a" stroke-width="12" stroke-linecap="round"/>',
+    morning:'<circle cx="0" cy="0" r="40" fill="#f2b544"/><path d="M0 -64 v-22 M0 64 v22 M-64 0 h-22 M64 0 h22 M-45 -45 l-16 -16 M45 -45 l16 -16 M-45 45 l-16 16 M45 45 l16 16" stroke="#f2b544" stroke-width="8" stroke-linecap="round"/><circle cx="-13" cy="-6" r="4" fill="#3b2f2a"/><circle cx="13" cy="-6" r="4" fill="#3b2f2a"/><path d="M-13 12 q13 13 26 0" fill="none" stroke="#3b2f2a" stroke-width="4" stroke-linecap="round"/>',
+    night:'<path d="M36 -46 A46 46 0 1 0 36 46 A36 36 0 1 1 36 -46 Z" fill="#e8c15c"/><path d="M-40 -46 l5 12 l12 2 l-9 9 l2 13 l-10 -6 l-11 6 l3 -13 l-10 -9 l13 -2 z" fill="#f3d79c"/>',
+    baby:'<rect x="-24" y="-16" width="48" height="76" rx="14" fill="#fffdf7" stroke="#b93a2f" stroke-width="4"/><rect x="-16" y="-36" width="32" height="24" rx="8" fill="#f3d79c" stroke="#b08a3a" stroke-width="3"/><rect x="-12" y="-46" width="24" height="12" rx="6" fill="#e2665a"/><path d="M-24 14 h48" stroke="#cfe3ee" stroke-width="6"/>',
+    tree:'<rect x="-9" y="0" width="18" height="60" rx="8" fill="#b98b5a"/><circle cx="0" cy="-22" r="42" fill="#8fbf7a"/><circle cx="-31" cy="-6" r="26" fill="#a5cf90"/><circle cx="31" cy="-6" r="26" fill="#a5cf90"/>',
+    pot:'<path d="M-60 0 h120 v34 a16 16 0 0 1 -16 16 h-88 a16 16 0 0 1 -16 -16 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><rect x="-70" y="-12" width="140" height="16" rx="8" fill="#5b7fa6"/><path d="M-30 -26 q8 -16 0 -28 M0 -30 q8 -16 0 -28 M30 -26 q8 -16 0 -28" stroke="#c9a227" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8"/>',
+    mop:'<rect x="-6" y="-92" width="12" height="100" rx="6" fill="#b98b5a"/><path d="M-44 6 h88 l-10 42 h-68 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M-30 18 h60 M-24 32 h48" stroke="#cfe3ee" stroke-width="4" stroke-linecap="round"/>',
+    cloth:'<rect x="-56" y="0" width="112" height="12" rx="6" fill="#b98b5a"/><path d="M-44 0 q44 -36 88 0 z" fill="#e2665a"/><path d="M-18 -12 q18 -14 36 0" fill="none" stroke="#f3d79c" stroke-width="4"/><circle cx="34" cy="30" r="10" fill="#7fa3c8" opacity=".8"/>',
+    trash:'<path d="M-40 -22 h80 l-8 74 a12 12 0 0 1 -12 10 h-40 a12 12 0 0 1 -12 -10 z" fill="#7f8a99" stroke="#4a5666" stroke-width="4"/><path d="M-28 -22 q6 -18 0 -28 M0 -22 q6 -18 0 -28 M28 -22 q6 -18 0 -28" stroke="#4a5666" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-14 8 h28 M-14 24 h20" stroke="#dfe6ee" stroke-width="4" stroke-linecap="round"/>',
+    laundry:'<rect x="-52" y="-60" width="104" height="120" rx="14" fill="#fffdf7" stroke="#2f4a72" stroke-width="5"/><rect x="-36" y="-48" width="72" height="30" rx="8" fill="#cfe3ee"/><circle cx="0" cy="20" r="30" fill="#cfe3ee" stroke="#2f4a72" stroke-width="4"/><circle cx="0" cy="20" r="14" fill="#7fa3c8"/><circle cx="34" cy="-48" r="5" fill="#e2665a"/><circle cx="16" cy="-48" r="5" fill="#c9a227"/>',
+    bed:'<rect x="-62" y="6" width="124" height="34" rx="10" fill="#b98b5a"/><rect x="-58" y="-18" width="116" height="28" rx="10" fill="#7fa3c8"/><rect x="-52" y="-36" width="46" height="20" rx="8" fill="#fffdf7"/><rect x="-64" y="-62" width="12" height="68" rx="6" fill="#8a6a3a"/><rect x="52" y="-34" width="12" height="40" rx="6" fill="#8a6a3a"/>',
+    window:'<rect x="-56" y="-54" width="112" height="104" rx="8" fill="#cfe3ee" stroke="#8a6a3a" stroke-width="6"/><path d="M0 -54 v104 M-56 0 h112" stroke="#8a6a3a" stroke-width="6"/><circle cx="26" cy="-28" r="14" fill="#f2b544"/><path d="M-40 28 q14 -20 28 0 q14 20 28 0" stroke="#7fa3c8" stroke-width="5" fill="none"/>',
+    table:'<rect x="-64" y="-18" width="128" height="14" rx="7" fill="#b98b5a"/><rect x="-54" y="-4" width="12" height="58" rx="5" fill="#8a6a3a"/><rect x="42" y="-4" width="12" height="58" rx="5" fill="#8a6a3a"/><path d="M-30 -18 a16 12 0 0 0 32 0 z" fill="#fffdf7" stroke="#2f4a72" stroke-width="3"/><rect x="16" y="-32" width="10" height="14" rx="3" fill="#e2665a"/><rect x="-6" y="-30" width="8" height="12" rx="3" fill="#8fbf7a"/>',
+    fridge:'<rect x="-44" y="-72" width="88" height="134" rx="12" fill="#fffdf7" stroke="#2f4a72" stroke-width="5"/><path d="M-44 -18 h88" stroke="#2f4a72" stroke-width="4"/><rect x="28" y="-60" width="8" height="32" rx="4" fill="#7fa3c8"/><rect x="28" y="-6" width="8" height="40" rx="4" fill="#7fa3c8"/><circle cx="-22" cy="-42" r="8" fill="#e2665a" opacity=".85"/>',
+    watercan:'<path d="M-40 -2 h64 l-8 56 a12 12 0 0 1 -12 10 h-24 a12 12 0 0 1 -12 -10 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M24 -2 l30 -28 l12 16 l-30 24 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M-18 -2 q10 -26 0 -44" stroke="#2f4a72" stroke-width="6" fill="none"/><path d="M56 -30 l10 -6 M62 -20 l12 -2 M50 -42 l4 -10" stroke="#7fa3c8" stroke-width="5" stroke-linecap="round"/>',
+    soap:'<rect x="-40" y="-12" width="80" height="48" rx="18" fill="#f7e0ab" stroke="#c9a227" stroke-width="4"/><circle cx="-16" cy="40" r="7" fill="#fffdf7" opacity=".85"/><circle cx="18" cy="46" r="10" fill="#fffdf7" opacity=".8"/><circle cx="34" cy="-34" r="15" fill="#cfe3ee" stroke="#7fa3c8" stroke-width="3"/><circle cx="-30" cy="-40" r="11" fill="#cfe3ee" stroke="#7fa3c8" stroke-width="3"/>',
+    basket:'<path d="M-56 -6 h112 l-14 62 h-84 z" fill="#e3c07a" stroke="#b08a3a" stroke-width="4"/><path d="M-40 8 l8 44 M-14 8 l4 44 M14 8 l-4 44 M40 8 l-8 44" stroke="#b08a3a" stroke-width="3"/><path d="M-30 -6 q30 -36 60 0" stroke="#b08a3a" stroke-width="5" fill="none"/><circle cx="-16" cy="-22" r="12" fill="#e2665a"/><circle cx="12" cy="-26" r="11" fill="#8fbf7a"/>',
+    rice:'<path d="M-48 2 h96 a48 42 0 0 1 -96 0 z" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><path d="M-36 0 q36 -32 72 0 z" fill="#fffdf7" stroke="#b08a3a" stroke-width="4"/><path d="M-16 -36 q14 -20 30 -22" stroke="#c9a227" stroke-width="4" fill="none" opacity=".85"/><rect x="-8" y="-74" width="12" height="34" rx="4" fill="#b98b5a" transform="rotate(24 -2 -57)"/>',
+    soup:'<path d="M-52 4 h104 a52 46 0 0 1 -104 0 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M-30 -8 q10 -18 0 -32 M0 -10 q10 -18 0 -32 M30 -8 q10 -18 0 -32" stroke="#c9a227" stroke-width="4" fill="none" opacity=".85"/><ellipse cx="0" cy="4" rx="52" ry="10" fill="#5b7fa6" opacity=".5"/><path d="M-16 28 h32" stroke="#5b7fa6" stroke-width="6" stroke-linecap="round"/>',
+    fruit:'<circle cx="-20" cy="12" r="32" fill="#e2665a"/><path d="M-20 -20 q2 -16 14 -22" stroke="#6f9c56" stroke-width="5" fill="none"/><ellipse cx="-2" cy="-32" rx="14" ry="8" fill="#8fbf7a" transform="rotate(-24 -2 -32)"/><circle cx="34" cy="18" r="26" fill="#f2b544"/><path d="M34 -8 q2 -12 12 -14" stroke="#6f9c56" stroke-width="4" fill="none"/>',
+    cake:'<rect x="-52" y="-8" width="104" height="52" rx="10" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><rect x="-52" y="-30" width="104" height="26" rx="10" fill="#e0819c"/><path d="M-52 8 q26 14 52 0 q26 -14 52 0" fill="#fffdf7" opacity=".8"/><rect x="-4" y="-58" width="8" height="30" rx="4" fill="#e2665a"/><path d="M0 -58 q6 -12 0 -20 q-6 8 0 20" fill="#f2b544"/><circle cx="-30" cy="-40" r="6" fill="#c9a227"/><circle cx="30" cy="-40" r="6" fill="#c9a227"/>',
+    teapot:'<ellipse cx="0" cy="16" rx="46" ry="34" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M42 8 q26 6 26 26" fill="none" stroke="#2f4a72" stroke-width="6" stroke-linecap="round"/><path d="M-40 2 q-24 -6 -30 -24" fill="none" stroke="#2f4a72" stroke-width="6" stroke-linecap="round"/><rect x="-14" y="-36" width="28" height="12" rx="6" fill="#5b7fa6"/><circle cx="0" cy="-44" r="8" fill="#e2665a"/><path d="M-16 46 h32" stroke="#5b7fa6" stroke-width="6" stroke-linecap="round"/>',
+    milk:'<path d="M-30 -70 h60 v16 l14 22 v58 a10 10 0 0 1 -10 10 h-68 a10 10 0 0 1 -10 -10 v-58 l14 -22 z" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><path d="M-30 -48 h60" stroke="#7fa3c8" stroke-width="5"/><rect x="-30" y="-10" width="60" height="34" rx="6" fill="#cfe3ee"/><path d="M-12 6 h24 M-12 18 h16" stroke="#5b7fa6" stroke-width="4" stroke-linecap="round"/>',
+    egg:'<path d="M-46 6 q46 -52 92 0 q-46 42 -92 0 z" fill="#fffdf7" stroke="#b08a3a" stroke-width="4"/><circle cx="4" cy="0" r="18" fill="#f2b544"/><circle cx="-30" cy="-16" r="10" fill="#fffdf7" stroke="#b08a3a" stroke-width="3"/><circle cx="40" cy="-12" r="9" fill="#fffdf7" stroke="#b08a3a" stroke-width="3"/>',
+    snack:'<rect x="-46" y="-34" width="92" height="78" rx="12" fill="#e3c07a" stroke="#b08a3a" stroke-width="4"/><path d="M-46 -6 h92" stroke="#b08a3a" stroke-width="3"/><circle cx="-24" cy="18" r="8" fill="#b98b5a"/><circle cx="0" cy="28" r="7" fill="#b98b5a"/><circle cx="22" cy="16" r="8" fill="#b98b5a"/><circle cx="-30" cy="-22" r="7" fill="#e2665a" opacity=".85"/><circle cx="24" cy="-20" r="6" fill="#8fbf7a" opacity=".85"/>',
+    jacket:'<path d="M-52 -30 l30 -18 h44 l30 18 l-16 26 l-14 -8 v56 h-44 v-56 l-14 8 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M-22 -48 l22 26 l22 -26" fill="none" stroke="#2f4a72" stroke-width="4"/><circle cx="0" cy="-6" r="4" fill="#c9a227"/><circle cx="0" cy="14" r="4" fill="#c9a227"/>',
+    scarf:'<path d="M-56 -26 q56 -34 112 0 q-14 28 -56 28 q-42 0 -56 -28 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><path d="M30 2 l6 58 h-22 l-4 -54 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><path d="M-42 -22 q20 12 20 12 M42 -22 q-20 12 -20 12" stroke="#f3d79c" stroke-width="4" fill="none"/>',
+    hat:'<path d="M-52 6 q0 -68 52 -68 q52 0 52 68 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-58" y="4" width="116" height="20" rx="10" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><circle cx="0" cy="-66" r="12" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><path d="M-30 -20 q4 22 0 30 M0 -26 q4 22 0 32 M30 -20 q4 22 0 30" stroke="#f3d79c" stroke-width="4" fill="none" opacity=".8"/>',
+    umbrella:'<path d="M-58 4 a58 58 0 0 1 116 0 q-20 -12 -29 0 q-20 -12 -29 0 q-20 -12 -29 0 q-20 -12 -29 0 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M0 -54 v98" stroke="#8a6a3a" stroke-width="6"/><path d="M0 44 q16 8 8 -10" fill="none" stroke="#8a6a3a" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="-56" r="6" fill="#c9a227"/>',
+    towel:'<rect x="-54" y="-46" width="108" height="92" rx="12" fill="#cfe3ee" stroke="#5b7fa6" stroke-width="4"/><path d="M-54 24 h108" stroke="#5b7fa6" stroke-width="4"/><rect x="-54" y="-16" width="108" height="14" fill="#7fa3c8" opacity=".85"/><path d="M-34 -32 l24 -2 M-34 -26 l16 -2" stroke="#fffdf7" stroke-width="4" stroke-linecap="round"/>',
+    glasses:'<circle cx="-26" cy="4" r="26" fill="none" stroke="#2f4a72" stroke-width="6"/><circle cx="30" cy="4" r="26" fill="none" stroke="#2f4a72" stroke-width="6"/><path d="M0 2 q4 -12 4 0" stroke="#2f4a72" stroke-width="5"/><path d="M-52 0 l-16 -10 M56 0 l16 -10" stroke="#2f4a72" stroke-width="6" stroke-linecap="round"/><circle cx="-26" cy="4" r="22" fill="#cfe3ee" opacity=".5"/><circle cx="30" cy="4" r="22" fill="#cfe3ee" opacity=".5"/>',
+    book:'<rect x="-54" y="-44" width="108" height="88" rx="8" fill="#8fbf7a" stroke="#4f7a3a" stroke-width="4"/><rect x="-54" y="-44" width="22" height="88" rx="8" fill="#6f9c56"/><path d="M-20 -20 h60 M-20 0 h60 M-20 20 h44" stroke="#fffdf7" stroke-width="5" stroke-linecap="round"/>',
+    pencil:'<path d="M-52 44 l10 -26 l40 -40 l18 18 l-40 40 z" fill="#f2b544" stroke="#b08a3a" stroke-width="4"/><path d="M-52 44 l10 -26 l18 18 z" fill="#3b2f2a"/><path d="M16 -22 l18 18 l12 -12 l-18 -18 z" fill="#e0819c" stroke="#b93a2f" stroke-width="3"/>',
+    clock:'<circle cx="0" cy="0" r="52" fill="#fffdf7" stroke="#2f4a72" stroke-width="6"/><path d="M0 -34 v34 l22 16" fill="none" stroke="#b93a2f" stroke-width="6" stroke-linecap="round"/><circle cx="0" cy="0" r="5" fill="#b93a2f"/><path d="M-18 -54 q18 -14 36 0" stroke="#c9a227" stroke-width="5" fill="none"/>',
+    schoolbag:'<path d="M-46 -20 h92 v66 a12 12 0 0 1 -12 12 h-68 a12 12 0 0 1 -12 -12 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-32" y="-6" width="64" height="36" rx="8" fill="#f3d79c"/><path d="M-32 -20 q32 -32 64 0" stroke="#b93a2f" stroke-width="5" fill="none"/><path d="M-14 8 h28 M-14 22 h18" stroke="#b08a3a" stroke-width="4" stroke-linecap="round"/>',
+    ruler:'<rect x="-58" y="-20" width="116" height="40" rx="6" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><path d="M-44 -20 v14 M-28 -20 v20 M-12 -20 v14 M4 -20 v20 M20 -20 v14 M36 -20 v20" stroke="#b08a3a" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="0" r="4" fill="#e2665a"/>',
+    ball:'<circle cx="0" cy="0" r="50" fill="#fffdf7" stroke="#2f4a72" stroke-width="5"/><path d="M0 -50 q30 26 0 100 M0 -50 q-30 26 0 100" fill="none" stroke="#b93a2f" stroke-width="5"/><path d="M-50 0 h100" stroke="#c9a227" stroke-width="5"/><circle cx="0" cy="0" r="14" fill="#7fa3c8"/>',
+    chess:'<rect x="-52" y="-40" width="104" height="80" rx="8" fill="#e3c07a" stroke="#b08a3a" stroke-width="4"/><path d="M-52 -13 h104 M-52 14 h104 M-26 -40 v80 M0 -40 v80 M26 -40 v80" stroke="#b08a3a" stroke-width="3"/><circle cx="-13" cy="-26" r="9" fill="#3b2f2a"/><circle cx="39" cy="14" r="9" fill="#fffdf7" stroke="#3b2f2a" stroke-width="3"/>',
+    kite:'<path d="M0 -70 l44 44 l-44 44 l-44 -44 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><path d="M0 -70 v88 M-44 -26 h88" stroke="#b93a2f" stroke-width="3"/><path d="M0 18 q14 16 0 30 q-14 14 0 26" fill="none" stroke="#c9a227" stroke-width="4" stroke-linecap="round"/>',
+    tv:'<rect x="-60" y="-42" width="120" height="80" rx="10" fill="#3b4a63"/><rect x="-50" y="-32" width="100" height="60" rx="6" fill="#7fa3c8"/><path d="M-30 -44 l16 -16 M30 -44 l-16 -16" stroke="#3b4a63" stroke-width="6" stroke-linecap="round"/><path d="M-20 44 h40 M0 38 v6" stroke="#3b4a63" stroke-width="6" stroke-linecap="round"/><circle cx="24" cy="-6" r="10" fill="#f3d79c" opacity=".85"/>',
+    puzzle:'<path d="M-52 -40 h30 a12 12 0 0 1 24 0 h30 v30 a12 12 0 0 1 0 24 v30 h-30 a12 12 0 0 1 -24 0 h-30 v-30 a12 12 0 0 1 0 -24 z" fill="#8fbf7a" stroke="#4f7a3a" stroke-width="4"/><circle cx="0" cy="4" r="8" fill="#fffdf7" opacity=".7"/>',
+    craft:'<rect x="-58" y="-46" width="76" height="92" rx="8" fill="#fffdf7" stroke="#b08a3a" stroke-width="4"/><path d="M-46 -22 h50 M-46 0 h34 M-46 22 h44" stroke="#e0819c" stroke-width="4" stroke-linecap="round"/><circle cx="30" cy="-26" r="12" fill="none" stroke="#5b7fa6" stroke-width="5"/><circle cx="30" cy="26" r="12" fill="none" stroke="#5b7fa6" stroke-width="5"/><path d="M40 -18 l22 36 M40 18 l22 -36" stroke="#5b7fa6" stroke-width="5" stroke-linecap="round"/>',
+    dance:'<path d="M-46 -8 q0 -28 22 -28 q18 0 22 22 l8 20 q6 18 -14 22 h-30 q-8 -18 -8 -36 z" fill="#e0819c" stroke="#b93a2f" stroke-width="4"/><path d="M-46 16 h52" stroke="#b93a2f" stroke-width="4"/><path d="M4 8 q22 -8 30 -26" fill="none" stroke="#c9a227" stroke-width="5" stroke-linecap="round"/><path d="M-18 -32 q10 -6 18 0" stroke="#fffdf7" stroke-width="4" fill="none"/>',
+    skip:'<ellipse cx="0" cy="0" rx="34" ry="56" fill="none" stroke="#5b7fa6" stroke-width="6"/><rect x="-30" y="-60" width="60" height="16" rx="8" fill="#b98b5a"/><circle cx="-30" cy="-52" r="7" fill="#c9a227"/><circle cx="30" cy="-52" r="7" fill="#c9a227"/>',
+    bike:'<circle cx="-36" cy="18" r="24" fill="none" stroke="#2f4a72" stroke-width="5"/><circle cx="36" cy="18" r="24" fill="none" stroke="#2f4a72" stroke-width="5"/><path d="M-36 18 l20 -38 h26 M-16 -20 h18 M16 -20 l20 38 M10 18 h36 M-24 -32 h16" stroke="#2f4a72" stroke-width="5" fill="none" stroke-linecap="round"/>',
+    suitcase:'<rect x="-52" y="-30" width="104" height="76" rx="10" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-52" y="-4" width="104" height="10" fill="#b93a2f"/><path d="M-20 -30 v-22 h40 v22" fill="none" stroke="#b93a2f" stroke-width="6"/><circle cx="-34" cy="-22" r="4" fill="#f3d79c"/><circle cx="34" cy="18" r="4" fill="#f3d79c"/>',
+    balloon:'<ellipse cx="-16" cy="-18" rx="30" ry="36" fill="#e2665a"/><path d="M-16 18 l-8 12 h16 z" fill="#b93a2f"/><path d="M-16 30 q10 20 -6 40" fill="none" stroke="#8a6a3a" stroke-width="3"/><ellipse cx="40" cy="6" rx="22" ry="26" fill="#f2b544"/><path d="M40 32 l-6 10 h12 z" fill="#c9a227"/><path d="M40 42 q8 16 -4 32" fill="none" stroke="#8a6a3a" stroke-width="3"/>',
+    gift:'<rect x="-50" y="-14" width="100" height="60" rx="8" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-58" y="-40" width="116" height="28" rx="8" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><rect x="-8" y="-40" width="16" height="86" fill="#c9a227"/><path d="M0 -40 q-24 -30 -38 -10 q-8 14 38 10 z" fill="#c9a227" stroke="#b08a3a" stroke-width="3"/><path d="M0 -40 q24 -30 38 -10 q8 14 -38 10 z" fill="#c9a227" stroke="#b08a3a" stroke-width="3"/>',
+    bouquet:'<path d="M-16 44 l-10 -40 h52 l-10 40 a16 16 0 0 1 -32 0 z" fill="#cfe3ee" stroke="#5b7fa6" stroke-width="4"/><path d="M0 4 v-28 M-18 -2 l-14 -22 M18 -2 l14 -22" stroke="#6f9c56" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-42" r="16" fill="#e0819c"/><circle cx="-30" cy="-32" r="13" fill="#f2b544"/><circle cx="30" cy="-32" r="13" fill="#e2665a"/><circle cx="0" cy="-42" r="6" fill="#fffdf7"/>',
+    hug:'<circle cx="-26" cy="-32" r="18" fill="#7fa3c8"/><circle cx="26" cy="-32" r="18" fill="#e2665a"/><path d="M-26 -12 q-32 6 -32 44 h64 q0 -38 -32 -44 z" fill="#7fa3c8"/><path d="M26 -12 q32 6 32 44 h-64 q0 -38 32 -44 z" fill="#e2665a"/><path d="M0 6 C-14 -4 -24 -12 -24 -22 A11 11 0 0 1 0 -28 A11 11 0 0 1 24 -22 C24 -12 14 -4 0 6 Z" fill="#b93a2f" stroke="#fffdf7" stroke-width="3"/>',
+    kiss:'<path d="M-34 -4 q34 -38 68 0 q-8 6 -16 0 q-10 16 -18 16 q-8 0 -18 -16 q-8 6 -16 0 z" fill="#e2665a" stroke="#b93a2f" stroke-width="3"/><path d="M-14 12 q14 18 28 0" fill="none" stroke="#b93a2f" stroke-width="4"/><circle cx="46" cy="-38" r="8" fill="#e0819c" opacity=".9"/><circle cx="-46" cy="-34" r="6" fill="#e0819c" opacity=".9"/>',
+    phone:'<rect x="-30" y="-64" width="60" height="128" rx="12" fill="#3b4a63" stroke="#2f4a72" stroke-width="4"/><rect x="-22" y="-54" width="44" height="88" rx="6" fill="#7fa3c8"/><circle cx="0" cy="46" r="8" fill="#cfe3ee"/><path d="M-8 -44 h16" stroke="#cfe3ee" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="-42" r="16" fill="#8fbf7a"/><path d="M28 -42 q6 8 12 0" fill="none" stroke="#fffdf7" stroke-width="4" stroke-linecap="round"/>',
+    message:'<rect x="-56" y="-42" width="112" height="76" rx="18" fill="#8fbf7a" stroke="#4f7a3a" stroke-width="4"/><path d="M-16 32 l-6 26 l28 -26 z" fill="#8fbf7a" stroke="#4f7a3a" stroke-width="4"/><circle cx="-24" cy="-4" r="7" fill="#fffdf7"/><circle cx="0" cy="-4" r="7" fill="#fffdf7"/><circle cx="24" cy="-4" r="7" fill="#fffdf7"/>',
+    letter:'<rect x="-58" y="-38" width="116" height="76" rx="8" fill="#fffdf7" stroke="#b08a3a" stroke-width="4"/><path d="M-58 -34 l58 46 l58 -46" fill="none" stroke="#b08a3a" stroke-width="4"/><path d="M-58 34 l40 -34 M58 34 l-40 -34" fill="none" stroke="#c9a227" stroke-width="3"/><circle cx="42" cy="-26" r="10" fill="#e2665a"/>',
+    smile:'<circle cx="0" cy="0" r="50" fill="#f2b544" stroke="#b08a3a" stroke-width="5"/><circle cx="-18" cy="-12" r="6" fill="#3b2f2a"/><circle cx="18" cy="-12" r="6" fill="#3b2f2a"/><path d="M-24 14 q24 26 48 0" fill="none" stroke="#3b2f2a" stroke-width="5" stroke-linecap="round"/><circle cx="-32" cy="8" r="8" fill="#e0819c" opacity=".6"/><circle cx="32" cy="8" r="8" fill="#e0819c" opacity=".6"/>',
+    thumbup:'<path d="M-30 44 v-46 h22 l-4 -28 a12 12 0 0 1 24 4 l-4 24 h30 a12 12 0 0 1 12 14 l-8 26 a14 14 0 0 1 -13 6 z" fill="#f7d9c0" stroke="#b08a3a" stroke-width="4"/><path d="M-30 -2 h-18 a6 6 0 0 0 -6 6 v32 a6 6 0 0 0 6 6 h18 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/>',
+    handshake:'<path d="M-58 -8 q22 -26 44 -6 l14 14 l16 -16 q22 -20 42 4" fill="none" stroke="#f7d9c0" stroke-width="18" stroke-linecap="round"/><path d="M-8 4 l16 16 M4 -6 l16 16" stroke="#b08a3a" stroke-width="4" stroke-linecap="round"/><path d="M0 -32 C-14 -44 -28 -52 -28 -64 A12 12 0 0 1 0 -70 A12 12 0 0 1 28 -64 C28 -52 14 -44 0 -32 Z" fill="#b93a2f"/>',
+    pillow:'<rect x="-56" y="-30" width="112" height="72" rx="26" fill="#cfe3ee" stroke="#5b7fa6" stroke-width="4"/><path d="M-38 -4 q38 -18 76 0" fill="none" stroke="#fffdf7" stroke-width="6"/><path d="M44 -50 A22 22 0 1 0 44 -6 A17 17 0 1 1 44 -50 Z" fill="#e8c15c" stroke="#b08a3a" stroke-width="3"/>',
+    toothbrush:'<rect x="-52" y="-8" width="86" height="16" rx="8" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><rect x="18" y="-20" width="30" height="40" rx="12" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><path d="M26 -14 v28 M35 -14 v28 M44 -14 v28" stroke="#cfe3ee" stroke-width="4"/><path d="M-52 -8 h-8 a8 8 0 0 0 0 16 h8" fill="#5b7fa6"/><circle cx="-6" cy="42" r="8" fill="#cfe3ee" opacity=".85"/>',
+    bandage:'<g transform="rotate(-16)"><rect x="-56" y="-20" width="112" height="40" rx="14" fill="#f7d9c0" stroke="#b08a3a" stroke-width="4"/><rect x="-22" y="-20" width="44" height="40" rx="6" fill="#fffdf7" stroke="#b08a3a" stroke-width="3"/><circle cx="-10" cy="6" r="3" fill="#b08a3a"/><circle cx="0" cy="-6" r="3" fill="#b08a3a"/><circle cx="10" cy="6" r="3" fill="#b08a3a"/><circle cx="-36" cy="-24" r="3" fill="#b08a3a"/><circle cx="34" cy="-24" r="3" fill="#b08a3a"/></g>',
+    thermometer:'<rect x="-10" y="-66" width="20" height="92" rx="10" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><circle cx="0" cy="34" r="16" fill="#e2665a" stroke="#2f4a72" stroke-width="4"/><rect x="-4" y="-26" width="8" height="60" rx="4" fill="#e2665a"/><path d="M-22 -42 h42 M-22 -28 h30 M-22 -14 h36" stroke="#b93a2f" stroke-width="3" stroke-linecap="round"/>',
+    tissue:'<rect x="-48" y="2" width="96" height="52" rx="10" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M0 2 q-16 -32 0 -46 q16 14 0 46 z" fill="#fffdf7" stroke="#5b7fa6" stroke-width="3"/><path d="M-24 20 h48 M-24 36 h32" stroke="#cfe3ee" stroke-width="5" stroke-linecap="round"/>',
+    mask:'<path d="M-48 -20 h96 q6 40 -48 58 q-54 -18 -48 -58 z" fill="#cfe3ee" stroke="#2f4a72" stroke-width="4"/><path d="M-48 -18 q-22 4 -22 20 q0 16 22 18 M48 -18 q22 4 22 20 q0 16 -22 18" fill="none" stroke="#2f4a72" stroke-width="4"/><path d="M-30 -8 h60 M-26 10 h52 M-30 28 h60" stroke="#7fa3c8" stroke-width="3"/>',
+    fan:'<circle cx="0" cy="0" r="56" fill="none" stroke="#2f4a72" stroke-width="5"/><path d="M0 0 q-30 -10 -30 -34 q0 -22 22 -20 q18 4 8 22 z" fill="#7fa3c8"/><path d="M0 0 q26 -16 46 -4 q18 10 4 26 q-14 12 -26 -2 z" fill="#7fa3c8"/><path d="M0 0 q-6 30 -26 44 q-20 12 -26 -6 q-4 -18 16 -22 z" fill="#7fa3c8"/><circle cx="0" cy="0" r="10" fill="#c9a227"/><path d="M0 56 v20 M-16 76 h32" stroke="#2f4a72" stroke-width="6" stroke-linecap="round"/>',
+    heater:'<rect x="-50" y="-34" width="100" height="78" rx="10" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><path d="M-32 -20 v50 M-10 -20 v50 M12 -20 v50 M34 -20 v50" stroke="#f3d79c" stroke-width="6" stroke-linecap="round"/><path d="M-56 -48 q14 12 0 24 M-70 -54 q16 16 0 32" stroke="#f2b544" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-40 44 v22 M40 44 v22" stroke="#b93a2f" stroke-width="6" stroke-linecap="round"/>',
+    money:'<ellipse cx="0" cy="8" rx="50" ry="42" fill="#e0819c" stroke="#b93a2f" stroke-width="4"/><rect x="-24" y="-44" width="48" height="12" rx="4" fill="#b93a2f"/><ellipse cx="0" cy="8" rx="26" ry="20" fill="#f3d79c" opacity=".55"/><circle cx="-20" cy="16" r="4" fill="#3b2f2a"/><circle cx="20" cy="16" r="4" fill="#3b2f2a"/><path d="M-10 30 q10 10 20 0" fill="none" stroke="#3b2f2a" stroke-width="3" stroke-linecap="round"/><circle cx="26" cy="-42" r="10" fill="#c9a227"/><path d="M26 -46 v8 M22 -42 h8" stroke="#fffdf7" stroke-width="3"/>',
+    star:'<path d="M0 -58 l16 36 l40 4 l-30 28 l8 40 l-34 -20 l-34 20 l8 -40 l-30 -28 l40 -4 z" fill="#f2b544" stroke="#b08a3a" stroke-width="4"/>',
+    rainbow:'<path d="M-58 40 a58 58 0 0 1 116 0" fill="none" stroke="#e2665a" stroke-width="12"/><path d="M-42 40 a42 42 0 0 1 84 0" fill="none" stroke="#f2b544" stroke-width="12"/><path d="M-26 40 a26 26 0 0 1 52 0" fill="none" stroke="#7fa3c8" stroke-width="12"/><circle cx="-58" cy="44" r="12" fill="#fffdf7" stroke="#7fa3c8" stroke-width="3"/><circle cx="58" cy="44" r="12" fill="#fffdf7" stroke="#7fa3c8" stroke-width="3"/>',
+    cat:'<ellipse cx="4" cy="12" rx="42" ry="34" fill="#f0c98a"/><circle cx="-30" cy="-24" r="26" fill="#f7dcae"/><path d="M-52 -42 l-4 -26 l24 10 z" fill="#e3b98a"/><path d="M-12 -44 l6 -26 l-22 8 z" fill="#e3b98a"/><circle cx="-38" cy="-26" r="4" fill="#3b2f2a"/><circle cx="-18" cy="-26" r="4" fill="#3b2f2a"/><path d="M-30 -14 l4 5 l-8 0 z" fill="#e2665a"/><path d="M42 -8 q22 -10 16 -34" fill="none" stroke="#f0c98a" stroke-width="12" stroke-linecap="round"/>',
+    bird:'<ellipse cx="-4" cy="4" rx="40" ry="34" fill="#7fa3c8"/><circle cx="-30" cy="-28" r="24" fill="#9dc0dd"/><path d="M-42 -18 l-20 6 l20 8 z" fill="#f2b544"/><circle cx="-36" cy="-32" r="4" fill="#3b2f2a"/><path d="M22 0 q30 -18 44 8 q-24 6 -44 -8 z" fill="#5b7fa6"/><path d="M-6 30 v14 M-20 30 v14" stroke="#b08a3a" stroke-width="4" stroke-linecap="round"/>',
+    fish:'<ellipse cx="-6" cy="0" rx="44" ry="30" fill="#f2b544"/><path d="M34 0 q28 -22 40 -6 q-24 4 -40 6 z" fill="#e2665a"/><path d="M34 0 q28 22 40 6 q-24 -4 -40 -6 z" fill="#e2665a"/><circle cx="-32" cy="-8" r="5" fill="#3b2f2a"/><path d="M-6 -30 q10 -18 22 -22" stroke="#e3b98a" stroke-width="4" fill="none"/><circle cx="4" cy="-4" r="6" fill="#fffdf7" opacity=".6"/>',
+    butterfly:'<path d="M0 0 q-46 -46 -34 -66 q12 -18 34 22 z" fill="#e0819c"/><path d="M0 0 q46 -46 34 -66 q-12 -18 -34 22 z" fill="#e0819c"/><path d="M0 0 q-40 20 -44 46 q-2 20 22 2 q16 -12 22 -30 z" fill="#f2b544"/><path d="M0 0 q40 20 44 46 q2 20 -22 2 q-16 -12 -22 -30 z" fill="#f2b544"/><rect x="-4" y="-16" width="8" height="62" rx="4" fill="#3b2f2a"/><path d="M0 -16 q-10 -16 -20 -20 M0 -16 q10 -16 20 -20" stroke="#3b2f2a" stroke-width="3" fill="none"/>',
+    garden:'<path d="M-62 6 h124 v46 h-124 z" fill="#8fbf7a"/><path d="M-6 -36 l40 -28 l40 28 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-26" y="-36" width="52" height="54" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><rect x="-6" y="-8" width="18" height="26" fill="#8a6a3a"/><rect x="-18" y="-28" width="10" height="10" fill="#cfe3ee"/><path d="M42 0 v32 M32 -8 q10 -14 0 -28 M52 -8 q10 -14 0 -28" stroke="#6f9c56" stroke-width="4" fill="none"/><circle cx="-42" cy="16" r="10" fill="#e0819c"/>',
+    notebook:'<rect x="-50" y="-46" width="100" height="92" rx="10" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><rect x="-50" y="-46" width="16" height="92" rx="6" fill="#7fa3c8"/><path d="M-24 -22 h56 M-24 -4 h56 M-24 14 h40 M-24 32 h30" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/><circle cx="34" cy="-30" r="6" fill="#e2665a"/>',
+    cushion:'<rect x="-52" y="-38" width="104" height="80" rx="22" fill="#e0819c" stroke="#b93a2f" stroke-width="4"/><path d="M-40 -26 q40 34 0 60 M40 -26 q-40 34 0 60" fill="none" stroke="#f3d79c" stroke-width="4"/><path d="M0 -6 C-14 -16 -24 -24 -24 -34 A11 11 0 0 1 0 -40 A11 11 0 0 1 24 -34 C24 -24 14 -16 0 -6 Z" fill="#fffdf7" opacity=".85"/>',
+    watch:'<rect x="-30" y="-8" width="60" height="56" rx="12" fill="#fffdf7" stroke="#2f4a72" stroke-width="4"/><rect x="-30" y="-58" width="60" height="50" rx="10" fill="#7fa3c8"/><rect x="-30" y="48" width="60" height="26" rx="10" fill="#7fa3c8"/><path d="M0 4 v18 l12 8" fill="none" stroke="#b93a2f" stroke-width="5" stroke-linecap="round"/><circle cx="-16" cy="2" r="7" fill="#c9a227"/><circle cx="16" cy="2" r="7" fill="#c9a227"/>',
+    key:'<circle cx="-26" cy="-24" r="24" fill="none" stroke="#c9a227" stroke-width="10"/><path d="M-10 -8 l46 46" stroke="#c9a227" stroke-width="10" stroke-linecap="round"/><path d="M18 30 l-12 12 M32 44 l-12 12" stroke="#c9a227" stroke-width="9" stroke-linecap="round"/>',
+    home:'<path d="M0 -58 l60 46 h-120 z" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-42" y="-12" width="84" height="58" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><rect x="-12" y="18" width="24" height="28" fill="#8a6a3a"/><rect x="16" y="2" width="16" height="16" fill="#cfe3ee"/><path d="M30 -48 v-24 h12 v34" fill="#b93a2f"/>',
+    lantern:'<ellipse cx="0" cy="0" rx="40" ry="48" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-24" y="-58" width="48" height="12" rx="4" fill="#c9a227"/><rect x="-24" y="46" width="48" height="12" rx="4" fill="#c9a227"/><path d="M0 -70 q10 14 0 28 M0 -70 q-10 14 0 28" stroke="#e3b98a" stroke-width="3" fill="none"/><path d="M0 -44 q30 22 0 88 M0 -44 q-30 22 0 88" fill="none" stroke="#f3d79c" stroke-width="4"/><path d="M-14 64 h28 l-6 16 h-16 z" fill="#c9a227"/><path d="M0 82 v14" stroke="#c9a227" stroke-width="4"/>',
+    slipper:'<path d="M-46 10 q0 -36 26 -36 q22 0 24 26 l4 22 q2 16 -16 16 h-28 q-10 -12 -10 -28 z" fill="#7fa3c8" stroke="#2f4a72" stroke-width="4"/><path d="M-40 8 h48" stroke="#cfe3ee" stroke-width="6"/><path d="M-30 -14 q12 -10 22 0" fill="none" stroke="#cfe3ee" stroke-width="4"/>',
+    lunchbox:'<rect x="-52" y="-16" width="104" height="58" rx="10" fill="#e2665a" stroke="#b93a2f" stroke-width="4"/><rect x="-56" y="-36" width="112" height="24" rx="8" fill="#f3d79c" stroke="#b08a3a" stroke-width="4"/><path d="M-14 -50 h28" stroke="#c9a227" stroke-width="5" stroke-linecap="round"/><path d="M-30 -16 v58 M0 -16 v58 M30 -16 v58" stroke="#b93a2f" stroke-width="3" opacity=".45"/>'
+  };
+
+  var SCENE_FALLBACK = {
+    act:'heart',
+    cap:'把父母放在心上，做個孝順的孩子',
+    tip:'試着寫得更具體，例如「替媽媽捶背」「幫爸爸拿拖鞋」，畫面會更貼近你的心意喔。'
+  };
+
+  function sceneKid(cx){
+    var baseY = 424, r = 30, hy = 272;
+    return '<g>'
+      + '<ellipse cx="' + cx + '" cy="' + (baseY + 8) + '" rx="38" ry="10" fill="#ddc59d" opacity=".75"/>'
+      + '<rect x="' + (cx - 14) + '" y="' + (baseY - 46) + '" width="12" height="46" rx="6" fill="#7a5c46"/>'
+      + '<rect x="' + (cx + 2) + '" y="' + (baseY - 46) + '" width="12" height="46" rx="6" fill="#7a5c46"/>'
+      + '<rect x="' + (cx - 28) + '" y="' + (hy + 18) + '" width="56" height="106" rx="24" fill="#e9895f"/>'
+      + '<rect x="' + (cx - 34) + '" y="' + (hy + 42) + '" width="68" height="14" rx="7" fill="#c9553f" opacity=".7"/>'
+      + '<circle cx="' + cx + '" cy="' + hy + '" r="' + r + '" fill="#f7d9c0"/>'
+      + '<path d="M ' + (cx - r) + ' ' + (hy + 4) + ' Q ' + cx + ' ' + (hy - r * 1.55) + ' ' + (cx + r) + ' ' + (hy + 4) + ' Z" fill="#3b2f2a"/>'
+      + '<circle cx="' + (cx - 11) + '" cy="' + (hy + 7) + '" r="3.4" fill="#3b2f2a"/>'
+      + '<circle cx="' + (cx + 11) + '" cy="' + (hy + 7) + '" r="3.4" fill="#3b2f2a"/>'
+      + '<path d="M ' + (cx - 9) + ' ' + (hy + 20) + ' Q ' + cx + ' ' + (hy + 27) + ' ' + (cx + 9) + ' ' + (hy + 20) + '" fill="none" stroke="#c9553f" stroke-width="3" stroke-linecap="round"/>'
+      + '</g>';
+  }
+
+  function sceneAdult(cx){
+    var baseY = 418, r = 33, hy = 250;
+    return '<g>'
+      + '<ellipse cx="' + cx + '" cy="' + (baseY + 8) + '" rx="42" ry="11" fill="#ddc59d" opacity=".75"/>'
+      + '<rect x="' + (cx - 16) + '" y="' + (baseY - 52) + '" width="14" height="52" rx="7" fill="#5b4636"/>'
+      + '<rect x="' + (cx + 2) + '" y="' + (baseY - 52) + '" width="14" height="52" rx="7" fill="#5b4636"/>'
+      + '<rect x="' + (cx - 32) + '" y="' + (hy + 20) + '" width="64" height="116" rx="26" fill="#7fa3c8"/>'
+      + '<path d="M ' + (cx - 30) + ' ' + (hy + 58) + ' L ' + cx + ' ' + (hy + 80) + ' L ' + (cx + 30) + ' ' + (hy + 58) + '" fill="none" stroke="#5b7fa6" stroke-width="4"/>'
+      + '<circle cx="' + cx + '" cy="' + hy + '" r="' + r + '" fill="#f7d9c0"/>'
+      + '<path d="M ' + (cx - r) + ' ' + (hy + 4) + ' Q ' + cx + ' ' + (hy - r * 1.6) + ' ' + (cx + r) + ' ' + (hy + 4) + ' Z" fill="#3b2f2a"/>'
+      + '<circle cx="' + (cx - 12) + '" cy="' + (hy + 7) + '" r="3.6" fill="#3b2f2a"/>'
+      + '<circle cx="' + (cx + 12) + '" cy="' + (hy + 7) + '" r="3.6" fill="#3b2f2a"/>'
+      + '<path d="M ' + (cx - 9) + ' ' + (hy + 22) + ' Q ' + cx + ' ' + (hy + 29) + ' ' + (cx + 9) + ' ' + (hy + 22) + '" fill="none" stroke="#c9553f" stroke-width="3" stroke-linecap="round"/>'
+      + '</g>';
+  }
+
+  function sceneDataURI(act){
+    var prop = SCENE_PROP[act] || SCENE_PROP.heart;
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480">'
+      + '<defs>'
+      + '<linearGradient id="pcbg" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#fbf0dc"/>'
+      + '</linearGradient>'
+      + '<radialGradient id="pcglow" cx="50%" cy="34%" r="58%">'
+      + '<stop offset="0" stop-color="#f3d79c" stop-opacity=".95"/><stop offset="1" stop-color="#f3d79c" stop-opacity="0"/>'
+      + '</radialGradient>'
+      + '</defs>'
+      + '<rect width="720" height="480" fill="url(#pcbg)"/>'
+      + '<rect width="720" height="480" fill="url(#pcglow)"/>'
+      + '<path d="M0 404 Q 360 372 720 404 L720 480 L0 480 Z" fill="#f6e6cd"/>'
+      + '<circle cx="600" cy="96" r="16" fill="#f7e0ab" opacity=".9"/>'
+      + '<circle cx="648" cy="140" r="9" fill="#f7e0ab" opacity=".75"/>'
+      + '<circle cx="112" cy="112" r="11" fill="#f7e0ab" opacity=".8"/>'
+      + sceneKid(206)
+      + sceneAdult(524)
+      + '<g transform="translate(360 352)">' + prop + '</g>'
+      + '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function pickWishImage(text, deeds){
+    /* 學生親手寫的小目標優先（權重 2），勾選的孝行作為補充（權重 1） */
+    var wishTxt = text || '';
+    var deedTxt = (deeds || []).join(' ');
+    var best = null, bestScore = 0, bestWord = '', bestFrom = '';
+    for(var i = 0; i < WISH_LIB.length; i++){
+      var item = WISH_LIB[i], inWish = '', inDeed = '';
+      for(var j = 0; j < item.kw.length; j++){
+        var k = item.kw[j];
+        if(!inWish && wishTxt.indexOf(k) !== -1){ inWish = k; }
+        if(!inDeed && deedTxt.indexOf(k) !== -1){ inDeed = k; }
+      }
+      if(!inWish && !inDeed){ continue; }
+      var word = inWish || inDeed;
+      var score = (inWish ? 2 : 0) + (inDeed ? 1 : 0) + Math.min(word.length, 4) * 0.12 + (item.img ? 0.6 : 0) + (item.w || 0);
+      if(score > bestScore){ bestScore = score; best = item; bestWord = word; bestFrom = inWish ? 'wish' : 'deed'; }
+    }
+    if(best){
+      return {
+        img: best.img ? best.img : sceneDataURI(best.act),
+        cap: best.cap,
+        word: bestWord,
+        from: bestFrom,
+        tip: ''
+      };
+    }
+    return {
+      img: sceneDataURI(SCENE_FALLBACK.act),
+      cap: SCENE_FALLBACK.cap,
+      word: '',
+      from: '',
+      tip: SCENE_FALLBACK.tip
+    };
+  }
+
+  /* ===== 掃碼進入 ===== */
+  var _qrBusy = false;
+  function renderQR(url){
+    var holder = document.getElementById('qrHolder');
+    var u = document.getElementById('qrUrlText');
+    if(!holder) return;
+    // 三層降級：M → L → 自動縮短網址
+    var ok = false;
+    ['M','L'].forEach(function(ecl){
+      if(ok) return;
+      try{
+        holder.innerHTML = QRLib.svg(url, { size: 230, ecl: ecl });
+        ok = true;
+      }catch(err){ ok = false; }
+    });
+    if(ok){
+      if(u){ u.textContent = url; }
+      return;
+    }
+    // 超過 150 字就自動縮短；否則提示一鍵縮短
+    if((url || '').length > 150){
+      shortenAndRender(url);
+    }else{
+      holder.innerHTML = '<span class="qr-loading">網址太長，二維碼塞不下。<br><button class="btn btn-ghost qrShorten" type="button" style="margin-top:10px;">一鍵縮短網址</button></span>';
+      var sb = document.querySelector('.qrShorten');
+      if(sb){ sb.addEventListener('click', function(){ shortenAndRender(url); }); }
+      if(u){ u.textContent = url; }
+    }
+  }
+
+  function shortenAndRender(url){
+    if(_qrBusy) return;
+    _qrBusy = true;
+    var holder = document.getElementById('qrHolder');
+    var tip = document.getElementById('qrTip');
+    if(holder){ holder.innerHTML = '<span class="qr-loading">正在取得短網址…</span>'; }
+    // 用 is.gd 公開短網址服務（CORS 允許瀏覽器直接呼叫，無需 key）
+    var api = 'https://is.gd/create.php?format=simple&url=' + encodeURIComponent(url);
+    fetch(api, { method: 'GET' }).then(function(r){
+      if(!r.ok) throw new Error('shorten failed');
+      return r.text();
+    }).then(function(short){
+      short = (short || '').trim();
+      if(!/^https?:\/\//i.test(short)) throw new Error('bad short');
+      var ok = false;
+      ['M','L'].forEach(function(ecl){
+        if(ok) return;
+        try{ holder.innerHTML = QRLib.svg(short, { size: 230, ecl: ecl }); ok = true; }catch(e){ ok = false; }
+      });
+      if(!ok && holder){ holder.innerHTML = '<span class="qr-loading">短網址仍然太長，請用更短的自訂網址。</span>'; }
+      var u = document.getElementById('qrUrlText');
+      if(u){ u.textContent = '短網址：' + short + '（掃描會跳回原頁）\n原網址：' + url; u.style.whiteSpace='pre-wrap'; }
+      if(tip){ tip.textContent = '已自動換成短網址生成二維碼，學生掃碼會直接跳回這一頁。'; }
+      var inp = document.getElementById('qrInput');
+      if(inp){ inp.value = short; }
+      _qrBusy = false;
+    }).catch(function(){
+      if(holder){ holder.innerHTML = '<span class="qr-loading">暫時無法取得短網址。<br><button class="btn btn-ghost qrShorten" type="button" style="margin-top:10px;">再試一次</button></span>';
+        var sb = document.querySelector('.qrShorten');
+        if(sb){ sb.addEventListener('click', function(){ _qrBusy=false; shortenAndRender(url); }); }
+      }
+      var u = document.getElementById('qrUrlText');
+      if(u){ u.textContent = url; }
+      _qrBusy = false;
+    });
+  }
+
+  function initQR(){
+    var holder = document.getElementById('qrHolder');
+    if(!holder) return;
+    var href = location.href;
+    renderQR(href);
+    var tip = document.getElementById('qrTip');
+    if(tip){
+      if(/^https?:/i.test(href)){
+        tip.textContent = '掃描上面的二維碼，就能在手機或平板上直接打開這一頁。';
+      }else{
+        tip.textContent = '現在這一頁是本機檔案，二維碼要開着這台電腦才掃得開。要把二維碼交給學生掃，請先把檔案放到學校網頁或雲端硬碟，再把那個網址貼到下面重新生成。';
+      }
+    }
+  }
+
+  function makeQR(){
+    var inp = document.getElementById('qrInput');
+    var tip = document.getElementById('qrTip');
+    var v = (inp && inp.value.trim()) ? inp.value.trim() : '';
+    if(!v){
+      if(tip){ tip.textContent = '先在下面輸入這一頁在網絡上的網址，再按「生成」。'; }
+      return;
+    }
+    if(!/^[a-z][a-z0-9+.\-]*:\/\//i.test(v)){ v = 'https://' + v; }
+    renderQR(v);
+    if(tip){ tip.textContent = '已用你輸入的網址生成二維碼；若網址太長，會自動換成短網址。'; }
+  }
+
+  /* ===== 承諾卡上傳與收集 ===== */
+  var CARD_KEY = 'xiaoxin_promise_cards_v1';
+  var memCards = null;
+
+  function loadCards(){
+    if(memCards) return memCards.slice();
+    try{
+      var raw = localStorage.getItem(CARD_KEY);
+      memCards = raw ? JSON.parse(raw) : [];
+    }catch(e){ memCards = []; }
+    if(Object.prototype.toString.call(memCards) !== '[object Array]') memCards = [];
+    return memCards.slice();
+  }
+
+  function saveCards(arr){
+    memCards = arr.slice();
+    try{ localStorage.setItem(CARD_KEY, JSON.stringify(memCards)); }catch(e){}
+  }
+
+  function gatherCard(){
+    var nameEl = document.getElementById('childName');
+    var wishEl = document.getElementById('wish');
+    var deeds = [];
+    var checked = document.querySelectorAll('input[name="deed"]:checked');
+    for(var i = 0; i < checked.length; i++){ deeds.push(checked[i].value); }
+    var ill = document.getElementById('pcIllus');
+    var d = new Date();
+    return {
+      name: (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : '（沒有寫名字）',
+      deeds: deeds,
+      wish: (wishEl && wishEl.value.trim()) ? wishEl.value.trim() : '',
+      date: d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日',
+      illus: (ill && ill.style.display !== 'none' && ill.getAttribute('src')) ? ill.getAttribute('src') : '',
+      ts: d.getTime()
+    };
+  }
+
+  function setMsg(txt, kind){
+    var msg = document.getElementById('uploadMsg');
+    if(!msg) return;
+    msg.textContent = txt || '';
+    msg.className = 'upload-msg' + (kind ? ' ' + kind : '');
+  }
+
+  function uploadCard(){
+    var card = document.getElementById('promiseCard');
+    if(card && card.classList.contains('hidden')){
+      setMsg('先按上面的「製作我的孝心承諾卡」，做好卡片再上傳呀。', 'warn');
+      return;
+    }
+    var list = loadCards();
+    list.push(gatherCard());
+    saveCards(list);
+    setMsg('✅ 已上傳！這是第 ' + list.length + ' 份，老師按「老師查看全部上傳」就看到了。', 'ok');
+    var panel = document.getElementById('teacherPanel');
+    if(panel && !panel.classList.contains('hidden')){ renderTeacher(); }
+  }
+
+  function buildCardNode(c, no){
+    var el = document.createElement('div');
+    el.className = 'uc';
+    var h = document.createElement('p');
+    h.className = 'uc-name';
+    h.textContent = no + '. ' + ((c && c.name) ? c.name : '（沒有寫名字）');
+    el.appendChild(h);
+    if(c && c.illus){
+      var img = document.createElement('img');
+      img.className = 'uc-illus';
+      img.alt = '孝心承諾卡配圖';
+      img.src = c.illus;
+      el.appendChild(img);
+    }
+    if(c && c.deeds && c.deeds.length){
+      var dw = document.createElement('div');
+      dw.className = 'uc-deeds';
+      for(var j = 0; j < c.deeds.length; j++){
+        var sp = document.createElement('span');
+        sp.textContent = c.deeds[j];
+        dw.appendChild(sp);
+      }
+      el.appendChild(dw);
+    }
+    var w = document.createElement('p');
+    w.className = 'uc-wish';
+    w.textContent = (c && c.wish) ? c.wish : '（沒有寫小目標）';
+    el.appendChild(w);
+    var dt = document.createElement('p');
+    dt.className = 'uc-date';
+    dt.textContent = (c && c.date) ? c.date : '';
+    el.appendChild(dt);
+    return el;
+  }
+
+  function renderTeacher(){
+    var list = loadCards();
+    var box = document.getElementById('uploadList');
+    var cnt = document.getElementById('teacherCount');
+    var tip = document.getElementById('teacherTip');
+    if(cnt){ cnt.textContent = '已上傳 ' + list.length + ' 份'; }
+    if(box){
+      box.innerHTML = '';
+      if(!list.length){
+        var p0 = document.createElement('p');
+        p0.className = 'uc-wish';
+        p0.textContent = '還沒有收到上傳的承諾卡。';
+        box.appendChild(p0);
+      }
+      for(var i = 0; i < list.length; i++){ box.appendChild(buildCardNode(list[i], i + 1)); }
+    }
+    if(tip){
+      tip.textContent = '這個收集箱會記住「這台設備、這個瀏覽器」上傳的承諾卡。要收集全班各自手機上的作品：請每部設備按「匯出全部」，把檔案傳給老師，再由老師按「匯入檔案」合併到這一頁一起看。';
+    }
+  }
+
+  function toggleTeacher(){
+    var panel = document.getElementById('teacherPanel');
+    if(!panel) return;
+    panel.classList.toggle('hidden');
+    if(!panel.classList.contains('hidden')){ renderTeacher(); }
+  }
+
+  function exportCards(){
+    var list = loadCards();
+    if(!list.length){ setMsg('還沒有收到上傳的承諾卡，先讓學生上傳吧。', 'warn'); return; }
+    var d = new Date();
+    var name = '孝心承諾卡_收集_' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2) + '.json';
+    var blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); if(a.parentNode){ a.parentNode.removeChild(a); } }, 800);
+  }
+
+  function importCards(file){
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var ok = false;
+      try{
+        var arr = JSON.parse(String(reader.result));
+        if(Object.prototype.toString.call(arr) === '[object Array]'){
+          var list = loadCards();
+          for(var i = 0; i < arr.length; i++){ list.push(arr[i]); }
+          saveCards(list);
+          renderTeacher();
+          ok = true;
+          setMsg('已匯入 ' + arr.length + ' 份承諾卡，現在共 ' + list.length + ' 份。', 'ok');
+        }
+      }catch(e){}
+      if(!ok){ setMsg('這個檔案讀不出承諾卡資料，請確認是「匯出全部」產生的檔案。', 'warn'); }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearCards(){
+    var list = loadCards();
+    if(!list.length){ setMsg('收集箱本來就是空的。', 'warn'); return; }
+    if(!window.confirm('確定清空收集箱裏 ' + list.length + ' 份承諾卡嗎？清空後無法復原。')) return;
+    saveCards([]);
+    renderTeacher();
+    setMsg('收集箱已清空。', 'ok');
+  }
+
+  var wishTimer = null;
+
+  function makeCard(){
+    var nameEl = document.getElementById('childName');
+    var wishEl = document.getElementById('wish');
+    var name = nameEl && nameEl.value.trim() ? nameEl.value.trim() : '＿＿＿＿＿';
+    var wishRaw = wishEl && wishEl.value.trim() ? wishEl.value.trim() : '';
+    var wish = wishRaw ? wishRaw : '（還沒有寫下小目標呀）';
+
+    var deeds = [];
+    var checked = document.querySelectorAll('input[name="deed"]:checked');
+    for(var i = 0; i < checked.length; i++){ deeds.push(checked[i].value); }
+
+    document.getElementById('pcName').textContent = name;
+    document.getElementById('pcWish').textContent = wish;
+
+    var box = document.getElementById('pcDeeds');
+    box.innerHTML = '';
+    if(deeds.length){
+      for(var k = 0; k < deeds.length; k++){
+        var sp = document.createElement('span');
+        sp.textContent = deeds[k];
+        box.appendChild(sp);
+      }
+    }else{
+      var empty = document.createElement('span');
+      empty.textContent = '還沒有挑選呢';
+      box.appendChild(empty);
+    }
+
+    var d = new Date();
+    document.getElementById('pcDate').textContent =
+      d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+
+    var card = document.getElementById('promiseCard');
+    card.classList.remove('hidden');
+
+    /* 依學生寫的內容，配上相對應的插畫 */
+    var hit = pickWishImage(wishRaw, deeds);
+    var wrap = document.getElementById('pcIllusWrap');
+    var load = document.getElementById('pcIllusLoading');
+    var ill = document.getElementById('pcIllus');
+    var cap = document.getElementById('pcIllusCap');
+    if(wrap){
+      wrap.classList.remove('hidden');
+      ill.style.display = 'none';
+      ill.removeAttribute('src');
+      if(cap){ cap.innerHTML = ''; }
+      if(load){ load.style.display = 'block'; }
+      if(wishTimer){ clearTimeout(wishTimer); }
+      wishTimer = setTimeout(function(){
+        ill.setAttribute('src', hit.img);
+        ill.setAttribute('alt', 'AI 依你的孝行小目標畫出的插畫：' + hit.cap);
+        ill.style.display = 'block';
+        if(load){ load.style.display = 'none'; }
+        if(cap){
+          var msg = '<b>🎨 AI 為你畫的畫面：</b>' + hit.cap;
+          if(hit.word && hit.from === 'wish'){ msg += '（你在小目標裏寫了「' + hit.word + '」）'; }
+          else if(hit.word && hit.from === 'deed'){ msg += '（配合你勾選的「' + hit.word + '」）'; }
+          if(hit.tip){ msg += '　' + hit.tip; }
+          cap.innerHTML = msg;
+        }
+      }, 900);
+    }
+
+    if(card.scrollIntoView){ card.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  }
+
+  function restart(){
+    quizScore = 0;
+    blankScore = 0;
+    pairSelected = null;
+
+    var cards = document.querySelectorAll('.qcard[data-locked]');
+    for(var i = 0; i < cards.length; i++){ cards[i].removeAttribute('data-locked'); }
+
+    var opts = document.querySelectorAll('.opt');
+    for(var j = 0; j < opts.length; j++){
+      opts[j].disabled = false;
+      opts[j].classList.remove('ok','no','picked');
+    }
+    var fbs = document.querySelectorAll('.fb');
+    for(var m = 0; m < fbs.length; m++){
+      fbs[m].classList.add('hidden');
+      fbs[m].textContent = '';
+    }
+    var rels = document.querySelectorAll('.insight[id]');
+    for(var n = 0; n < rels.length; n++){ rels[n].classList.add('hidden'); }
+    var done = document.getElementById('pairDone');
+    if(done){ done.classList.add('hidden'); }
+
+    var pairs = document.querySelectorAll('.pair');
+    for(var p = 0; p < pairs.length; p++){
+      pairs[p].disabled = false;
+      pairs[p].classList.remove('sel','matched','wrong');
+    }
+
+    resetBlanks();
+    document.getElementById('blankMsg').classList.add('hidden');
+
+    var pb = document.getElementById('promiseCard');
+    if(pb){ pb.classList.add('hidden'); }
+    if(wishTimer){ clearTimeout(wishTimer); wishTimer = null; }
+    var illWrap = document.getElementById('pcIllusWrap');
+    if(illWrap){ illWrap.classList.add('hidden'); }
+    var illImg = document.getElementById('pcIllus');
+    if(illImg){ illImg.style.display = 'none'; illImg.removeAttribute('src'); }
+    var illCap = document.getElementById('pcIllusCap');
+    if(illCap){ illCap.innerHTML = ''; }
+
+    var qing = document.getElementById('qingNote');
+    if(qing){ qing.classList.add('hidden'); }
+
+    if(dmSpeaking){ dmHalt(); }
+    dmBtnLabel('🔊 聽小黃香說說話');
+    dmLightIdle();
+
+    s1Reset();
+    s4Reset();
+    showStage(0);
+  }
+
+  document.addEventListener('click', function(e){
+    var goto = e.target.closest('[data-goto]');
+    if(goto){ showStage(parseInt(goto.getAttribute('data-goto'), 10)); return; }
+
+    var opt = e.target.closest('.opt');
+    if(opt){ handleOpt(opt); return; }
+
+    var pair = e.target.closest('.pair');
+    if(pair){ handlePair(pair); return; }
+
+    if(e.target.closest('#qingBtn')){
+      document.getElementById('qingNote').classList.toggle('hidden');
+      return;
+    }
+    if(e.target.closest('#checkBlanks')){ checkBlanks(); return; }
+    if(e.target.closest('#resetBlanks')){ resetBlanks(); return; }
+    if(e.target.closest('#makeCard')){ makeCard(); return; }
+    if(e.target.closest('#printCard')){ window.print(); return; }
+    if(e.target.closest('#restart')){ restart(); return; }
+    if(e.target.closest('#qrMake')){ makeQR(); return; }
+    if(e.target.closest('#uploadCard')){ uploadCard(); return; }
+    if(e.target.closest('#teacherView')){ toggleTeacher(); return; }
+    if(e.target.closest('#exportCards')){ exportCards(); return; }
+    if(e.target.closest('#clearCards')){ clearCards(); return; }
+    if(e.target.closest('#importCards')){
+      var fEl = document.getElementById('importFile');
+      if(fEl){ fEl.click(); }
+      return;
+    }
+  });
+
+  init();
+  initQR();
+
+  document.addEventListener('change', function(e){
+    if(e.target && e.target.id === 'importFile'){
+      importCards(e.target.files && e.target.files[0]);
+      e.target.value = '';
+    }
+  });
+})();
+</script>
+</body>
+</html>
