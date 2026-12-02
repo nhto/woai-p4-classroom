@@ -361,6 +361,7 @@
   .uc-deeds span{font-size:12px;background:rgba(185,58,47,.09);color:var(--red-deep);border:1px solid rgba(185,58,47,.22);border-radius:999px;padding:2px 9px;}
   .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
   .uc-date{font-size:12px;color:var(--ink-soft);margin:0;}
+  .uc-del{margin-top:10px;padding:7px 12px;font-size:13px;}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
   .class-join{margin-top:14px;}
   .class-join-status{font-size:14px;line-height:1.65;color:var(--ink-soft);margin:0 0 8px;}
@@ -2931,10 +2932,10 @@
 
   function teacherTipText(){
     if(isHost()){
-      return '這是即時共享的收集箱。學生掃描含課堂編號「' + classCode + '」的二維碼並上傳後，作品會出現在這裏，每隔幾秒自動更新。按「新開一班」可開新的課堂編號，舊班作品不會混進來。匯出可下載本班資料；匯入可用作後備。清空會清掉這一班已上傳的作品，只有開班的這台電腦可以清空。';
+      return '這是即時共享的收集箱。學生掃描含課堂編號「' + classCode + '」的二維碼並上傳後，作品會出現在這裏，每隔幾秒自動更新。每張作品可以按「刪除作品」單獨刪除。按「新開一班」可開新的課堂編號，舊班作品不會混進來。匯出可下載本班資料；匯入可用作後備。清空會清掉這一班已上傳的作品。只有開班的這台電腦可以刪除或清空。';
     }
     if(classCode){
-      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。清空和匯入只有原先開班的那台電腦可以使用。';
+      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。刪除作品、清空和匯入只有原先開班的那台電腦可以使用。';
     }
     return '預設課堂編號是 ' + DEFAULT_CLASS + '。學生掃描左邊的二維碼，就會加入這個課堂。';
   }
@@ -3025,6 +3026,17 @@
     dt.className = 'uc-date';
     dt.textContent = (c && c.date) ? c.date : '';
     el.appendChild(dt);
+    if(isHost() && !isStudentView()){
+      var del = document.createElement('button');
+      del.className = 'btn btn-ghost uc-del';
+      del.type = 'button';
+      del.textContent = '刪除作品';
+      del.setAttribute('data-del-id', (c && c.id) ? String(c.id) : '');
+      del.setAttribute('data-del-ts', (c && c.ts != null) ? String(c.ts) : '');
+      del.setAttribute('data-del-name', (c && c.name) ? String(c.name) : '');
+      del.setAttribute('data-del-index', String(no - 1));
+      el.appendChild(del);
+    }
     return el;
   }
 
@@ -3242,6 +3254,43 @@
     reader.readAsText(file);
   }
 
+  function deleteOneCard(btn){
+    if(isStudentView() || !isHost()){
+      setMsg('只有開班的那台電腦可以刪除作品。', 'warn');
+      return;
+    }
+    if(!classCode){
+      setMsg('請先開班或加入課堂，再刪除作品。', 'warn');
+      return;
+    }
+    var name = (btn && btn.getAttribute('data-del-name')) ? btn.getAttribute('data-del-name') : '這份承諾卡';
+    if(!window.confirm('確定刪除「' + name + '」這份承諾卡嗎？刪除後無法復原。')) return;
+    var tsRaw = btn && btn.getAttribute('data-del-ts');
+    var idxRaw = btn && btn.getAttribute('data-del-index');
+    var body = {
+      id: (btn && btn.getAttribute('data-del-id')) ? btn.getAttribute('data-del-id') : '',
+      name: name,
+      ts: tsRaw ? Number(tsRaw) : '',
+      index: idxRaw === '' || idxRaw == null ? '' : Number(idxRaw)
+    };
+    api('/rooms/' + classCode + '/cards/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + hostToken },
+      body: body
+    }).then(function(res){
+      if(res.ok){
+        setMsg('已刪除「' + name + '」的承諾卡。現在還有 ' + (res.data && res.data.count != null ? res.data.count : 0) + ' 份。', 'ok');
+        lastCardsSig = '';
+        refreshTeacherCards();
+      }else{
+        setMsg((res.data && res.data.error) ? res.data.error : '暫時未能刪除，請稍後再試。', 'warn');
+        refreshTeacherCards();
+      }
+    }).catch(function(){
+      setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+    });
+  }
+
   function clearCards(){
     if(!isHost()){
       setMsg('只有開班的那台電腦可以清空這一班的收集箱。', 'warn');
@@ -3414,6 +3463,7 @@
     if(e.target.closest('#joinClass')){ joinClassFromInput(); return; }
     if(e.target.closest('#newClass')){ startNewClass(); return; }
     if(e.target.closest('#exportCards')){ exportCards(); return; }
+    if(e.target.closest('.uc-del')){ deleteOneCard(e.target.closest('.uc-del')); return; }
     if(e.target.closest('#clearCards')){ clearCards(); return; }
     if(e.target.closest('#importCards')){
       var fEl = document.getElementById('importFile');

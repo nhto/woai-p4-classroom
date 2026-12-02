@@ -41,6 +41,12 @@ export default {
         }
       }
 
+      if (parts[0] === "rooms" && parts[1] && parts[2] === "cards" && parts[3] === "delete" && !parts[4]) {
+        if (request.method === "POST") {
+          return await deleteCard(request, env, parts[1], cors);
+        }
+      }
+
       if (parts[0] === "rooms" && parts[1] && parts[2] === "cards" && !parts[3]) {
         if (request.method === "POST") {
           return await postCard(request, env, parts[1], cors);
@@ -156,6 +162,38 @@ function randomToken() {
   }
   return out;
 }
+
+function newCardId() {
+  return randomToken().slice(0, 16);
+}
+
+function findCardIndex(cards, body) {
+  if (!body || typeof body !== "object") return -1;
+  const id = typeof body.id === "string" ? body.id.trim() : "";
+  if (id) {
+    for (let i = 0; i < cards.length; i++) {
+      if (cards[i] && cards[i].id === id) return i;
+    }
+  }
+  const name = body.name == null ? null : String(body.name);
+  const ts = body.ts == null || body.ts === "" ? NaN : Number(body.ts);
+  if (isFinite(ts)) {
+    const matches = [];
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      if (!c || Number(c.ts) !== ts) continue;
+      if (name != null && String(c.name) !== name) continue;
+      matches.push(i);
+    }
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) {
+      const idx = Number(body.index);
+      if (Number.isInteger(idx) && matches.indexOf(idx) !== -1) return idx;
+    }
+  }
+  return -1;
+}
+
 
 async function sha256hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -362,6 +400,7 @@ async function postCard(request, env, rawCode, cors) {
     return json({ ok: false, error: "這一班已收滿承諾卡。" }, 400, cors);
   }
 
+  checked.card.id = newCardId();
   room.cards.push(checked.card);
   await saveRoom(env, code, room);
   return json({ ok: true, count: room.cards.length }, 201, cors);
@@ -395,7 +434,10 @@ async function importCards(request, env, rawCode, cors) {
   for (let i = 0; i < list.length; i++) {
     if (room.cards.length + added.length >= MAX_CARDS) break;
     const checked = validateCard(list[i]);
-    if (checked.card) added.push(checked.card);
+    if (checked.card) {
+      checked.card.id = newCardId();
+      added.push(checked.card);
+    }
   }
   if (!added.length) {
     return json({ ok: false, error: "這個檔案讀不出承諾卡資料。" }, 400, cors);
@@ -425,6 +467,29 @@ async function claimRoom(request, env, rawCode, cors) {
   room.reserved = true;
   await saveRoom(env, code, room);
   return json({ ok: true, code, hostToken }, 200, cors);
+}
+
+async function deleteCard(request, env, rawCode, cors) {
+  const ip = clientIp(request);
+  if (!(await rateLimit(env, "delete:" + ip, 30, 60))) {
+    return json({ ok: false, error: "操作太頻密，請稍後再試。" }, 429, cors);
+  }
+  const code = normalizeCode(rawCode);
+  if (!code) return json({ ok: false, error: "課堂編號不正確。" }, 400, cors);
+
+  const parsed = await readJson(request);
+  if (parsed.error) return json({ ok: false, error: parsed.error }, parsed.status, cors);
+
+  const host = await requireHost(request, env, code, parsed.data, cors);
+  if (host.error) return host.error;
+
+  const index = findCardIndex(host.room.cards, parsed.data);
+  if (index < 0) {
+    return json({ ok: false, error: "找不到要刪除的承諾卡，可能已經被刪除了。" }, 404, cors);
+  }
+  host.room.cards.splice(index, 1);
+  await saveRoom(env, code, host.room);
+  return json({ ok: true, count: host.room.cards.length }, 200, cors);
 }
 
 async function clearRoom(request, env, rawCode, cors) {
