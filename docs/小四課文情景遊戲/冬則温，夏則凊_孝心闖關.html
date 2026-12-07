@@ -321,6 +321,8 @@
   .pc-illus img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:#fffaf2;}
   .pc-illus figcaption{padding:9px 12px;font-size:14px;line-height:1.65;color:var(--ink-soft);}
   .pc-illus figcaption b{color:var(--red-deep);}
+  /* 不向學生顯示「AI 為你畫的畫面」說明文字 */
+  #pcIllusCap{display:none !important;}
   .pc-illus .pcl{
     display:block;padding:26px 12px;text-align:center;font-size:15px;color:var(--gold);letter-spacing:.05em;
     animation:pcPulse 1s ease-in-out infinite;
@@ -3530,13 +3532,8 @@
         ill.setAttribute('alt', 'AI 依你的孝行小目標畫出的插畫：' + hit.cap);
         ill.style.display = 'block';
         if(load){ load.style.display = 'none'; }
-        if(cap){
-          var msg = '<b>🎨 AI 為你畫的畫面：</b>' + hit.cap;
-          if(hit.word && hit.from === 'wish'){ msg += '（你在小目標裏寫了「' + hit.word + '」）'; }
-          else if(hit.word && hit.from === 'deed'){ msg += '（配合你勾選的「' + hit.word + '」）'; }
-          if(hit.tip){ msg += '　' + hit.tip; }
-          cap.innerHTML = msg;
-        }
+        /* 說明文字已隱藏，不再寫入 #pcIllusCap */
+        if(cap){ cap.innerHTML = ''; }
       }, 900);
     }
 
