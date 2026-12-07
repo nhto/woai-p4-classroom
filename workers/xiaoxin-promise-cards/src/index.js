@@ -291,6 +291,11 @@ function validateCard(raw) {
     }
   }
 
+  let gender = String(raw.gender == null ? "" : raw.gender).trim().toLowerCase();
+  if (gender && gender !== "boy" && gender !== "girl") {
+    return { error: "性別只能是男或女。" };
+  }
+
   let ts = raw.ts;
   if (ts == null || ts === "") ts = Date.now();
   if (typeof ts !== "number" || !isFinite(ts)) {
@@ -305,6 +310,7 @@ function validateCard(raw) {
       wish,
       date,
       illus,
+      gender,
       ts,
     },
   };

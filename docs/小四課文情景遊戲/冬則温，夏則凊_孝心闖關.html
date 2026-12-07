@@ -278,6 +278,17 @@
   }
   .field:focus{outline:3px solid rgba(185,58,47,.25);outline-offset:1px;border-color:var(--red);}
 
+  .gender-row{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 8px;}
+  .gender{
+    flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:10px;
+    padding:14px 16px;border-radius:14px;background:#fff;border:2px solid rgba(150,110,40,.28);
+    cursor:pointer;font-size:18px;font-weight:700;color:var(--ink);user-select:none;
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .gender:hover{border-color:rgba(176,58,47,.55);box-shadow:0 6px 16px rgba(150,80,40,.12);}
+  .gender:has(input:checked){border-color:var(--red-deep);background:#fff4ef;box-shadow:0 0 0 3px rgba(176,58,47,.14);}
+  .gender input{accent-color:var(--red);width:18px;height:18px;margin:0;}
+  .gender-hint{font-size:13px;color:var(--ink-soft);margin:0 0 14px;}
   /* ===== 承諾卡 ===== */
   .promise-card{
     position:relative;overflow:hidden;border-radius:20px;padding:26px 24px;
@@ -1049,15 +1060,15 @@
 
     <div class="grid gap-4 mt-6 sm:grid-cols-2 lg:grid-cols-3">
       <figure class="pic-card">
-        <img src="https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子給下班回家的媽媽遞上一杯熱水">
+        <img class="xg-preview" data-xg="hotwater" src="https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子給下班回家的媽媽遞上一杯熱水">
         <figcaption><b>遞一杯熱水</b>　媽媽下班回家，馬上遞上一杯熱水。</figcaption>
       </figure>
       <figure class="pic-card">
-        <img src="https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="早餐桌上孩子笑着向爸爸媽媽說早安">
+        <img class="xg-preview" data-xg="morning" src="https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="早餐桌上孩子笑着向爸爸媽媽說早安">
         <figcaption><b>笑着說早晨</b>　早上笑着跟爸爸媽媽說「早晨！」</figcaption>
       </figure>
       <figure class="pic-card">
-        <img src="https://gips0.baidu.com/it/u=344835302,2999679031&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子自己整理房間、疊好被子，又掃地擦桌分擔家務">
+        <img class="xg-preview" data-xg="tidy" src="https://gips0.baidu.com/it/u=344835302,2999679031&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子自己整理房間、疊好被子，又掃地擦桌分擔家務">
         <figcaption><b>自己收拾、分擔家務</b>　自己疊被、掃地擦桌，為家裏出一分力。</figcaption>
       </figure>
     </div>
@@ -1074,7 +1085,14 @@
           <label class="deed"><input type="checkbox" name="deed" value="聽父母的教導"><span>聽父母的教導</span></label>
         </div>
 
-        <h3 class="serif text-[19px] font-bold mt-6 mb-3">二、寫下你的孝行小目標</h3>
+        <h3 class="serif text-[19px] font-bold mt-6 mb-3">二、我是男生還是女生？</h3>
+        <div class="gender-row" role="radiogroup" aria-label="選擇男生或女生">
+          <label class="gender"><input type="radio" name="childGender" value="boy"><span>男</span></label>
+          <label class="gender"><input type="radio" name="childGender" value="girl"><span>女</span></label>
+        </div>
+        <p class="gender-hint">選好之後，承諾卡上的小朋友插畫會跟着變成男生或女生。</p>
+
+        <h3 class="serif text-[19px] font-bold mt-6 mb-3">三、寫下你的孝行小目標</h3>
         <label class="block text-[15px] text-[var(--ink-soft)] mb-2" for="childName">我的名字（可留空）</label>
         <input id="childName" class="field mb-4" type="text" placeholder="例如：陳小晴" maxlength="20">
 
@@ -2327,24 +2345,24 @@
      即時圖示庫共 100 種，涵蓋家務、飲食、身體照顧、學習自律、陪伴活動、情感表達、寵物等常見孝行 */
   var WISH_LIB = [
     /* —— 一、已有水彩插畫的常見孝行 —— */
-    {kw:['捶背','搥背','捶肩','按摩','按肩','捏肩','揉肩','肩膀'],img:'https://gips3.baidu.com/it/u=2130531624,4029062252&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'替爸爸媽媽捶捶背、鬆一鬆肩膀'},
-    {kw:['洗碗','洗碟','洗盤','碗筷','擦桌','擦桌子','抹桌'],img:'https://gips2.baidu.com/it/u=92702349,1959175967&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'飯後幫媽媽洗碗擦碟'},
-    {kw:['拖鞋','鞋子','拿鞋','放鞋','擺鞋'],img:'https://gips0.baidu.com/it/u=1105395187,1437491866&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'爸爸回家，把拖鞋擺好遞上去'},
-    {kw:['購物袋','買菜','提菜','提東西','提袋','幫手拿','買東西'],img:'https://gips1.baidu.com/it/u=1159043719,1375232613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'替媽媽提着購物袋，分擔重量'},
-    {kw:['心意卡','卡片','字條','紙條','寫信','寫卡','畫卡','小卡'],img:'https://gips2.baidu.com/it/u=1945014599,2527487613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'親手寫一張心意卡送給媽媽'},
-    {kw:['生病','不舒服','感冒','發燒','吃藥','吃藥','探熱'],img:'https://gips1.baidu.com/it/u=2814796392,830331818&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'父母生病時，端水拿藥在身邊照顧'},
-    {kw:['晾衣','收衣','摺衣','曬衣','洗衣服','衣服'],img:'https://gips2.baidu.com/it/u=3881796912,1811283781&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'幫媽媽一起晾衣服、收衣服'},
-    {kw:['澆花','淋花','種花','盆栽','植物','花草'],img:'https://gips0.baidu.com/it/u=619124800,2785794389&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'替媽媽心愛的花草澆水'},
-    {kw:['煮飯','做飯','廚房','備菜','洗菜','煮菜','準備晚飯','做菜'],img:'https://gips2.baidu.com/it/u=1239672467,3397951551&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'在廚房幫媽媽洗菜備菜，一起準備晚飯'},
-    {kw:['晚安','睡前','蓋被','掖被','關燈','擁抱','抱抱'],img:'https://gips3.baidu.com/it/u=3767627867,872457019&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'睡前替父母掖好被角，輕輕說晚安'},
-    {kw:['弟妹','弟弟','妹妹','小寶','小朋友'],img:'https://gips1.baidu.com/it/u=1609668650,2276408347&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'照顧弟妹，讓父母少操心'},
-    {kw:['書包','功課','作業','讀書','温習','成績','專心'],img:'https://gips2.baidu.com/it/u=1576763659,1785772818&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'自己整理書包、做好功課，不用父母操心'},
-    {kw:['教導','談心','聊天','傾訴','說話','心事','分享'],img:'https://gips1.baidu.com/it/u=642586603,2261446430&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'坐在父母身邊用心聆聽、一起談心'},
-    {kw:['熱水','熱茶','茶水','倒水','端水','遞水','一杯水','涼茶','喝水'],img:'https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'給下班回家的媽媽遞上一杯熱水'},
-    {kw:['早晨','早安','早上','問早','問好','起床'],img:'https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'早上笑着跟爸爸媽媽說「早晨！」'},
-    {kw:['收拾','整理','疊被','掃地','家務','打掃','執拾','清潔','拖地','分擔'],img:'https://gips0.baidu.com/it/u=344835302,2999679031&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'自己收拾房間、分擔家務'},
-    {kw:['散步','公園','陪走','走路','運動','郊遊'],img:'https://gips1.baidu.com/it/u=630366996,1843861132&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'一家人牽着手到公園散步'},
-    {kw:['鋪牀','鋪床','陪伴','陪'],img:'https://gips2.baidu.com/it/u=3809151468,2456103737&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',cap:'幫父母鋪好牀鋪，坐在牀邊聊聊天'},
+    {kw:['捶背','搥背','捶肩','按摩','按肩','捏肩','揉肩','肩膀'],img:'https://gips3.baidu.com/it/u=2130531624,4029062252&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'backrub',cap:'替爸爸媽媽捶捶背、鬆一鬆肩膀'},
+    {kw:['洗碗','洗碟','洗盤','碗筷','擦桌','擦桌子','抹桌'],img:'https://gips2.baidu.com/it/u=92702349,1959175967&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'dishes',cap:'飯後幫媽媽洗碗擦碟'},
+    {kw:['拖鞋','鞋子','拿鞋','放鞋','擺鞋'],img:'https://gips0.baidu.com/it/u=1105395187,1437491866&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'slippers',cap:'爸爸回家，把拖鞋擺好遞上去'},
+    {kw:['購物袋','買菜','提菜','提東西','提袋','幫手拿','買東西'],img:'https://gips1.baidu.com/it/u=1159043719,1375232613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'shopping',cap:'替媽媽提着購物袋，分擔重量'},
+    {kw:['心意卡','卡片','字條','紙條','寫信','寫卡','畫卡','小卡'],img:'https://gips2.baidu.com/it/u=1945014599,2527487613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'card',cap:'親手寫一張心意卡送給媽媽'},
+    {kw:['生病','不舒服','感冒','發燒','吃藥','吃藥','探熱'],img:'https://gips1.baidu.com/it/u=2814796392,830331818&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'sick',cap:'父母生病時，端水拿藥在身邊照顧'},
+    {kw:['晾衣','收衣','摺衣','曬衣','洗衣服','衣服'],img:'https://gips2.baidu.com/it/u=3881796912,1811283781&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'laundry',cap:'幫媽媽一起晾衣服、收衣服'},
+    {kw:['澆花','淋花','種花','盆栽','植物','花草'],img:'https://gips0.baidu.com/it/u=619124800,2785794389&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'flowers',cap:'替媽媽心愛的花草澆水'},
+    {kw:['煮飯','做飯','廚房','備菜','洗菜','煮菜','準備晚飯','做菜'],img:'https://gips2.baidu.com/it/u=1239672467,3397951551&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'cook',cap:'在廚房幫媽媽洗菜備菜，一起準備晚飯'},
+    {kw:['晚安','睡前','蓋被','掖被','關燈','擁抱','抱抱'],img:'https://gips3.baidu.com/it/u=3767627867,872457019&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'goodnight',cap:'睡前替父母掖好被角，輕輕說晚安'},
+    {kw:['弟妹','弟弟','妹妹','小寶','小朋友'],img:'https://gips1.baidu.com/it/u=1609668650,2276408347&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'siblings',cap:'照顧弟妹，讓父母少操心'},
+    {kw:['書包','功課','作業','讀書','温習','成績','專心'],img:'https://gips2.baidu.com/it/u=1576763659,1785772818&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'study',cap:'自己整理書包、做好功課，不用父母操心'},
+    {kw:['教導','談心','聊天','傾訴','說話','心事','分享'],img:'https://gips1.baidu.com/it/u=642586603,2261446430&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'listen',cap:'坐在父母身邊用心聆聽、一起談心'},
+    {kw:['熱水','熱茶','茶水','倒水','端水','遞水','一杯水','涼茶','喝水'],img:'https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'hotwater',cap:'給下班回家的媽媽遞上一杯熱水'},
+    {kw:['早晨','早安','早上','問早','問好','起床'],img:'https://gips1.baidu.com/it/u=698393918,1158505705&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'morning',cap:'早上笑着跟爸爸媽媽說「早晨！」'},
+    {kw:['收拾','整理','疊被','掃地','家務','打掃','執拾','清潔','拖地','分擔'],img:'https://gips0.baidu.com/it/u=344835302,2999679031&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'tidy',cap:'自己收拾房間、分擔家務'},
+    {kw:['散步','公園','陪走','走路','運動','郊遊'],img:'https://gips1.baidu.com/it/u=630366996,1843861132&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'walk',cap:'一家人牽着手到公園散步'},
+    {kw:['鋪牀','鋪床','陪伴','陪'],img:'https://gips2.baidu.com/it/u=3809151468,2456103737&fm=3174&app=3174&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'bed',cap:'幫父母鋪好牀鋪，坐在牀邊聊聊天'},
     {kw:['寵物','小狗','小貓','餵魚','餵狗','遛狗','金魚'],act:'pet',w:0.9,cap:'照顧小寵物，為家裏添温暖'},
     /* —— 二、其他常見寫法：即時畫出專屬插畫 —— */
     {kw:['洗腳','泡腳','腳趾','剪趾甲'],act:'foot',cap:'替爸爸媽媽洗洗腳，為他們鬆一鬆'},
@@ -2549,8 +2567,20 @@
     tip:'試着寫得更具體，例如「替媽媽捶背」「幫爸爸拿拖鞋」，畫面會更貼近你的心意喔。'
   };
 
-  function sceneKid(cx){
+  function sceneKid(cx, gender){
     var baseY = 424, r = 30, hy = 272;
+    var hair;
+    if(gender === 'girl'){
+      hair = ''
+        + '<path d="M ' + (cx - r) + ' ' + (hy + 6) + ' Q ' + cx + ' ' + (hy - r * 1.6) + ' ' + (cx + r) + ' ' + (hy + 6) + ' Z" fill="#3b2f2a"/>'
+        + '<path d="M ' + (cx - 26) + ' ' + (hy + 2) + ' Q ' + (cx - 34) + ' ' + (hy + 34) + ' ' + (cx - 18) + ' ' + (hy + 46) + '" fill="none" stroke="#3b2f2a" stroke-width="10" stroke-linecap="round"/>'
+        + '<path d="M ' + (cx + 26) + ' ' + (hy + 2) + ' Q ' + (cx + 34) + ' ' + (hy + 34) + ' ' + (cx + 18) + ' ' + (hy + 46) + '" fill="none" stroke="#3b2f2a" stroke-width="10" stroke-linecap="round"/>'
+        + '<circle cx="' + (cx - 18) + '" cy="' + (hy + 48) + '" r="5" fill="#e2665a"/>'
+        + '<circle cx="' + (cx + 18) + '" cy="' + (hy + 48) + '" r="5" fill="#e2665a"/>';
+    }else{
+      /* boy / default: short hair like original */
+      hair = '<path d="M ' + (cx - r) + ' ' + (hy + 4) + ' Q ' + cx + ' ' + (hy - r * 1.55) + ' ' + (cx + r) + ' ' + (hy + 4) + ' Z" fill="#3b2f2a"/>';
+    }
     return '<g>'
       + '<ellipse cx="' + cx + '" cy="' + (baseY + 8) + '" rx="38" ry="10" fill="#ddc59d" opacity=".75"/>'
       + '<rect x="' + (cx - 14) + '" y="' + (baseY - 46) + '" width="12" height="46" rx="6" fill="#7a5c46"/>'
@@ -2558,7 +2588,7 @@
       + '<rect x="' + (cx - 28) + '" y="' + (hy + 18) + '" width="56" height="106" rx="24" fill="#e9895f"/>'
       + '<rect x="' + (cx - 34) + '" y="' + (hy + 42) + '" width="68" height="14" rx="7" fill="#c9553f" opacity=".7"/>'
       + '<circle cx="' + cx + '" cy="' + hy + '" r="' + r + '" fill="#f7d9c0"/>'
-      + '<path d="M ' + (cx - r) + ' ' + (hy + 4) + ' Q ' + cx + ' ' + (hy - r * 1.55) + ' ' + (cx + r) + ' ' + (hy + 4) + ' Z" fill="#3b2f2a"/>'
+      + hair
       + '<circle cx="' + (cx - 11) + '" cy="' + (hy + 7) + '" r="3.4" fill="#3b2f2a"/>'
       + '<circle cx="' + (cx + 11) + '" cy="' + (hy + 7) + '" r="3.4" fill="#3b2f2a"/>'
       + '<path d="M ' + (cx - 9) + ' ' + (hy + 20) + ' Q ' + cx + ' ' + (hy + 27) + ' ' + (cx + 9) + ' ' + (hy + 20) + '" fill="none" stroke="#c9553f" stroke-width="3" stroke-linecap="round"/>'
@@ -2581,8 +2611,9 @@
       + '</g>';
   }
 
-  function sceneDataURI(act){
+  function sceneDataURI(act, gender){
     var prop = SCENE_PROP[act] || SCENE_PROP.heart;
+    var g = (gender === 'girl' || gender === 'boy') ? gender : '';
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 480" width="720" height="480">'
       + '<defs>'
       + '<linearGradient id="pcbg" x1="0" y1="0" x2="0" y2="1">'
@@ -2598,11 +2629,63 @@
       + '<circle cx="600" cy="96" r="16" fill="#f7e0ab" opacity=".9"/>'
       + '<circle cx="648" cy="140" r="9" fill="#f7e0ab" opacity=".75"/>'
       + '<circle cx="112" cy="112" r="11" fill="#f7e0ab" opacity=".8"/>'
-      + sceneKid(206)
+      + sceneKid(206, g)
       + sceneAdult(524)
       + '<g transform="translate(360 352)">' + prop + '</g>'
       + '</svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  var XG_ASSET_BASE = (function(){
+    try{
+      var scripts = document.getElementsByTagName('script');
+      /* HTML page path: .../冬則温，夏則凊_孝心闖關.html -> sibling folder xiaoxin-gender/ */
+      var href = location.href.split('#')[0].split('?')[0];
+      var slash = href.lastIndexOf('/');
+      return (slash >= 0 ? href.slice(0, slash + 1) : '') + 'xiaoxin-gender/';
+    }catch(e){
+      return 'xiaoxin-gender/';
+    }
+  })();
+
+  function getSelectedGender(){
+    var el = document.querySelector('input[name="childGender"]:checked');
+    if(!el) return '';
+    var v = String(el.value || '').trim();
+    return (v === 'boy' || v === 'girl') ? v : '';
+  }
+
+  function xgAssetUrl(key, gender){
+    var k = String(key || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if(!k) return '';
+    var g = (gender === 'girl') ? 'girl' : 'boy';
+    return XG_ASSET_BASE + k + '-' + g + '.jpg';
+  }
+
+  function xgSceneKey(key){
+    var k = String(key || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if(!k) return '';
+    return 'scene:xg' + k;
+  }
+
+  function parseXgScene(illus){
+    var m = /^scene:xg([a-z0-9]{1,24})$/i.exec(String(illus || '').trim());
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  function updateGenderPreviews(){
+    var g = getSelectedGender();
+    var nodes = document.querySelectorAll('img.xg-preview[data-xg]');
+    for(var i = 0; i < nodes.length; i++){
+      var key = nodes[i].getAttribute('data-xg') || '';
+      if(!key) continue;
+      if(g){
+        nodes[i].src = xgAssetUrl(key, g);
+      }else{
+        var fallback = nodes[i].getAttribute('data-xg-fallback');
+        if(fallback){ nodes[i].src = fallback; }
+      }
+    }
   }
 
   function pickWishImage(text, deeds){
@@ -2622,9 +2705,41 @@
       var score = (inWish ? 2 : 0) + (inDeed ? 1 : 0) + Math.min(word.length, 4) * 0.12 + (item.img ? 0.6 : 0) + (item.w || 0);
       if(score > bestScore){ bestScore = score; best = item; bestWord = word; bestFrom = inWish ? 'wish' : 'deed'; }
     }
+    var gender = getSelectedGender();
     if(best){
+      if(gender && best.xg){
+        return {
+          img: xgAssetUrl(best.xg, gender),
+          key: xgSceneKey(best.xg),
+          cap: best.cap,
+          word: bestWord,
+          from: bestFrom,
+          tip: ''
+        };
+      }
+      if(gender && best.act){
+        return {
+          img: sceneDataURI(best.act, gender),
+          key: 'scene:' + best.act,
+          cap: best.cap,
+          word: bestWord,
+          from: bestFrom,
+          tip: ''
+        };
+      }
+      if(gender && best.img){
+        /* gender chosen but only Baidu art exists: avoid mixed-gender photo; fall back to heart scene */
+        return {
+          img: sceneDataURI(SCENE_FALLBACK.act, gender),
+          key: 'scene:' + SCENE_FALLBACK.act,
+          cap: best.cap,
+          word: bestWord,
+          from: bestFrom,
+          tip: ''
+        };
+      }
       return {
-        img: best.img ? best.img : sceneDataURI(best.act),
+        img: best.img ? best.img : sceneDataURI(best.act, gender),
         key: best.img ? best.img : ('scene:' + best.act),
         cap: best.cap,
         word: bestWord,
@@ -2633,7 +2748,7 @@
       };
     }
     return {
-      img: sceneDataURI(SCENE_FALLBACK.act),
+      img: sceneDataURI(SCENE_FALLBACK.act, gender),
       key: 'scene:' + SCENE_FALLBACK.act,
       cap: SCENE_FALLBACK.cap,
       word: '',
@@ -2642,11 +2757,16 @@
     };
   }
 
-  function resolveIllus(illus){
+  function resolveIllus(illus, gender){
     var src = String(illus || '').trim();
     if(!src) return '';
+    var g = (gender === 'girl' || gender === 'boy') ? gender : '';
+    var xg = parseXgScene(src);
+    if(xg){
+      return xgAssetUrl(xg, g || 'boy');
+    }
     if(/^scene:[a-z][a-z0-9]{0,31}$/i.test(src)){
-      return sceneDataURI(src.slice(6));
+      return sceneDataURI(src.slice(6), g);
     }
     if(/^https?:\/\//i.test(src) && src.toLowerCase().indexOf('data:') === -1){
       return src;
@@ -2983,6 +3103,7 @@
       name: (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : '（沒有寫名字）',
       deeds: deeds,
       wish: (wishEl && wishEl.value.trim()) ? wishEl.value.trim() : '',
+      gender: getSelectedGender(),
       date: d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日',
       illus: illus,
       ts: d.getTime()
@@ -3032,7 +3153,7 @@
     h.className = 'uc-name';
     h.textContent = no + '. ' + ((c && c.name) ? c.name : '（沒有寫名字）');
     el.appendChild(h);
-    var illusSrc = c ? resolveIllus(c.illus) : '';
+    var illusSrc = c ? resolveIllus(c.illus, c.gender) : '';
     if(illusSrc){
       var img = document.createElement('img');
       img.className = 'uc-illus';
@@ -3355,6 +3476,12 @@
     var wishTimer = null;
 
   function makeCard(){
+    if(!getSelectedGender()){
+      window.alert('請先選擇「男」或「女」，承諾卡上的插畫會跟着改變。');
+      var firstG = document.querySelector('input[name="childGender"]');
+      if(firstG){ firstG.focus(); }
+      return;
+    }
     var nameEl = document.getElementById('childName');
     var wishEl = document.getElementById('wish');
     var name = nameEl && nameEl.value.trim() ? nameEl.value.trim() : '＿＿＿＿＿';
@@ -3492,6 +3619,7 @@
     }
     if(e.target.closest('#checkBlanks')){ checkBlanks(); return; }
     if(e.target.closest('#resetBlanks')){ resetBlanks(); return; }
+    if(e.target && e.target.name === 'childGender'){ updateGenderPreviews(); return; }
     if(e.target.closest('#makeCard')){ makeCard(); return; }
     if(e.target.closest('#printCard')){ window.print(); return; }
     if(e.target.closest('#restart')){ restart(); return; }
@@ -3516,6 +3644,20 @@
   if(!classCode){ classCode = DEFAULT_CLASS; }
   updateClassUi();
   applyStudentView();
+
+  (function initGenderPreviews(){
+    var nodes = document.querySelectorAll('img.xg-preview[data-xg]');
+    for(var i = 0; i < nodes.length; i++){
+      if(!nodes[i].getAttribute('data-xg-fallback')){
+        nodes[i].setAttribute('data-xg-fallback', nodes[i].getAttribute('src') || '');
+      }
+    }
+    var radios = document.querySelectorAll('input[name="childGender"]');
+    for(var j = 0; j < radios.length; j++){
+      radios[j].addEventListener('change', updateGenderPreviews);
+    }
+  })();
+
   initQR();
 
   document.addEventListener('change', function(e){
