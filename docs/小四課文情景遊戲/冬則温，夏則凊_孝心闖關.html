@@ -2562,8 +2562,8 @@
   };
 
   var SCENE_FALLBACK = {
-    act:'heart',
-    cap:'把父母放在心上，做個孝順的孩子',
+    xg:'giveheart',
+    cap:'把愛心送給爸爸媽媽，把父母放在心上',
     tip:'試着寫得更具體，例如「替媽媽捶背」「幫爸爸拿拖鞋」，畫面會更貼近你的心意喔。'
   };
 
@@ -2668,6 +2668,19 @@
     return 'scene:xg' + k;
   }
 
+  function fallbackGiveHeart(gender, extra){
+    var g = (gender === 'girl' || gender === 'boy') ? gender : 'boy';
+    extra = extra || {};
+    return {
+      img: xgAssetUrl(SCENE_FALLBACK.xg, g),
+      key: xgSceneKey(SCENE_FALLBACK.xg),
+      cap: extra.cap != null ? extra.cap : SCENE_FALLBACK.cap,
+      word: extra.word != null ? extra.word : '',
+      from: extra.from != null ? extra.from : '',
+      tip: extra.tip != null ? extra.tip : SCENE_FALLBACK.tip
+    };
+  }
+
   function parseXgScene(illus){
     var m = /^scene:xg([a-z0-9]{1,24})$/i.exec(String(illus || '').trim());
     return m ? m[1].toLowerCase() : '';
@@ -2728,15 +2741,9 @@
         };
       }
       if(gender && best.img){
-        /* gender chosen but only Baidu art exists: avoid mixed-gender photo; fall back to heart scene */
-        return {
-          img: sceneDataURI(SCENE_FALLBACK.act, gender),
-          key: 'scene:' + SCENE_FALLBACK.act,
-          cap: best.cap,
-          word: bestWord,
-          from: bestFrom,
-          tip: ''
-        };
+        /* gender chosen but only Baidu art exists: avoid mixed-gender photo; use 送愛心 fallback */
+        var fbImg = fallbackGiveHeart(gender, { cap: best.cap, word: bestWord, from: bestFrom, tip: '' });
+        return fbImg;
       }
       return {
         img: best.img ? best.img : sceneDataURI(best.act, gender),
@@ -2747,14 +2754,7 @@
         tip: ''
       };
     }
-    return {
-      img: sceneDataURI(SCENE_FALLBACK.act, gender),
-      key: 'scene:' + SCENE_FALLBACK.act,
-      cap: SCENE_FALLBACK.cap,
-      word: '',
-      from: '',
-      tip: SCENE_FALLBACK.tip
-    };
+    return fallbackGiveHeart(gender, {});
   }
 
   function resolveIllus(illus, gender){
