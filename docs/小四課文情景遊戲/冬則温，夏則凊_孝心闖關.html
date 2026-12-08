@@ -406,6 +406,30 @@
     box-sizing:border-box;animation:ucDelSpin .8s linear infinite;
   }
   @keyframes ucDelSpin{to{transform:rotate(360deg);}}
+
+  /* 老師收集箱：選擇刪除（一次刪除多份承諾卡） */
+  .select-del-bar{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  .select-del-bar.hidden{display:none !important;}
+  .select-del-count{font-size:13px;font-weight:700;color:var(--red-deep);padding:0 4px;}
+  .btn-danger-solid{background:linear-gradient(135deg,#c44a3c,#962c22);color:#fff;border-color:transparent;}
+  #selectDelete.is-on{border-color:var(--red-deep);color:var(--red-deep);background:rgba(185,58,47,.08);}
+  #teacherPanel.is-selecting .uc-del{display:none;}
+  #teacherPanel.is-selecting .uc-item{cursor:pointer;}
+  #teacherPanel.is-selecting .uc-item > .uc-card{transition:box-shadow .15s, transform .15s;}
+  .uc-pick{
+    display:none;position:absolute;top:30px;right:10px;z-index:4;
+    width:30px;height:30px;border-radius:50%;box-sizing:border-box;
+    border:2.5px solid rgba(150,110,40,.55);background:#fffdf7;
+    align-items:center;justify-content:center;color:#fff;font-size:18px;font-weight:700;line-height:1;
+    box-shadow:0 2px 8px rgba(120,80,20,.18);pointer-events:none;
+  }
+  #teacherPanel.is-selecting .uc-pick{display:flex;}
+  .uc-item.is-selected .uc-pick{background:var(--red-deep);border-color:var(--red-deep);}
+  .uc-item.is-selected .uc-pick::after{content:"✓";}
+  #teacherPanel.is-selecting .uc-item.is-selected > .uc-card{
+    box-shadow:0 0 0 4px var(--red-deep), 0 10px 26px rgba(150,44,34,.22);
+  }
+  #teacherPanel.is-selecting .uc-item.is-deleting .uc-pick{display:none;}
   #sortCards.is-on{border-color:var(--red-deep);color:var(--red-deep);background:rgba(185,58,47,.08);}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
   .class-join{margin-top:14px;}
@@ -1259,6 +1283,13 @@
             <span class="teacher-tools">
               <button id="sortCards" class="btn btn-ghost" type="button" aria-pressed="false">按姓名排序</button>
               <button id="printGallery" class="btn btn-ghost" type="button">列印全部</button>
+              <button id="selectDelete" class="btn btn-ghost" type="button" aria-pressed="false">選擇刪除</button>
+              <span id="selectDeleteBar" class="select-del-bar hidden" role="group" aria-label="選擇刪除">
+                <span class="select-del-count" id="selectDeleteCount">已選 0 份</span>
+                <button id="selectAllCards" class="btn btn-ghost" type="button">全選</button>
+                <button id="deleteSelected" class="btn btn-danger-solid" type="button">刪除已選</button>
+                <button id="cancelSelectDelete" class="btn btn-ghost" type="button">取消</button>
+              </span>
               <button id="exportCards" class="btn btn-ghost hidden" type="button" hidden>匯出全部</button>
               <button id="importCards" class="btn btn-ghost" type="button">匯入檔案</button>
               <input id="importFile" type="file" accept=".json,application/json" class="hidden">
@@ -3287,6 +3318,12 @@
     /* 老師收集箱：用與學生「孝心承諾卡」相同的版式顯示每一份上傳 */
     var item = document.createElement('div');
     item.className = 'uc-item';
+    var cardKey = cardSelectKey(c, srcIndex != null ? srcIndex : (no - 1));
+    item.setAttribute('data-card-key', cardKey);
+    item.setAttribute('data-card-id', (c && c.id) ? String(c.id) : '');
+    item.setAttribute('data-card-ts', (c && c.ts != null) ? String(c.ts) : '');
+    item.setAttribute('data-card-name', (c && c.name) ? String(c.name) : '');
+    item.setAttribute('data-card-index', String(srcIndex != null ? srcIndex : (no - 1)));
 
     var idx = document.createElement('span');
     idx.className = 'uc-index';
@@ -3372,6 +3409,13 @@
     item.appendChild(el);
 
     if(canShowDelete()){
+      var pick = document.createElement('span');
+      pick.className = 'uc-pick';
+      pick.setAttribute('aria-hidden', 'true');
+      item.appendChild(pick);
+    }
+
+    if(canShowDelete()){
       var del = document.createElement('button');
       del.className = 'btn btn-ghost uc-del';
       del.type = 'button';
@@ -3449,6 +3493,7 @@
       p0.className = 'uc-wish';
       p0.textContent = '還沒有收到上傳的承諾卡。';
       box.appendChild(p0);
+      applySelectModeState();
       return;
     }
     var order = teacherDisplayOrder();
@@ -3456,6 +3501,7 @@
       box.appendChild(buildCardNode(serverCards[order[k]], k + 1, order[k]));
     }
     applyCardDeletingState();
+    applySelectModeState();
   }
 
   /* 老師收集箱：列印全部承諾卡，每頁 4 張（2×2），依目前畫面的排序 */
@@ -3632,6 +3678,7 @@
         initQR();
         setMsg('已切換到課堂 ' + code + '。承諾卡會送到這個課堂的收集箱；老師按「老師查看全部上傳」就能看到這一班的作品。', 'ok');
         lastCardsSig = '';
+        if(selectMode && !multiDeleteBusy){ exitSelectMode(false); }
         var panel = document.getElementById('teacherPanel');
         if(panel && !panel.classList.contains('hidden')){
           paintTeacherList([]);
@@ -3710,6 +3757,190 @@
     reader.readAsText(file);
   }
 
+  /* 老師收集箱：選擇刪除（進入選擇模式 → 點選承諾卡 → 刪除已選） */
+  var selectMode = false;
+  var selectedCardKeys = {};   /* key -> true */
+  var multiDeleteBusy = false;
+  function cardSelectKey(c, srcIndex){
+    if(c && c.id) return 'id:' + String(c.id);
+    return 'ts:' + ((c && c.ts != null) ? String(c.ts) : '') + '|i:' + String(srcIndex) + '|n:' + ((c && c.name) ? String(c.name) : '');
+  }
+  function selectedCardCount(){
+    var n = 0;
+    for(var k in selectedCardKeys){ if(Object.prototype.hasOwnProperty.call(selectedCardKeys, k)) n++; }
+    return n;
+  }
+  function visibleCardItems(){
+    return document.querySelectorAll('#uploadList .uc-item[data-card-key]');
+  }
+  function applySelectModeState(){
+    var panel = document.getElementById('teacherPanel');
+    var active = selectMode && !isStudentView();
+    if(panel){ panel.classList.toggle('is-selecting', active); }
+    var startBtn = document.getElementById('selectDelete');
+    var bar = document.getElementById('selectDeleteBar');
+    if(startBtn){
+      startBtn.style.display = (active || isStudentView()) ? 'none' : '';
+      startBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    if(bar){ bar.classList.toggle('hidden', !active); }
+    var items = visibleCardItems();
+    var visibleSelected = 0;
+    for(var i = 0; i < items.length; i++){
+      var key = items[i].getAttribute('data-card-key') || '';
+      var on = active && !!selectedCardKeys[key];
+      items[i].classList.toggle('is-selected', on);
+      if(on){
+        visibleSelected++;
+        items[i].setAttribute('aria-selected', 'true');
+      }else{
+        items[i].removeAttribute('aria-selected');
+      }
+    }
+    var cnt = document.getElementById('selectDeleteCount');
+    if(cnt){ cnt.textContent = '已選 ' + visibleSelected + ' 份'; }
+    var allBtn = document.getElementById('selectAllCards');
+    if(allBtn){
+      allBtn.textContent = (items.length && visibleSelected === items.length) ? '取消全選' : '全選';
+      allBtn.disabled = multiDeleteBusy || !items.length;
+    }
+    var delBtn = document.getElementById('deleteSelected');
+    if(delBtn){
+      delBtn.disabled = multiDeleteBusy;
+      delBtn.textContent = multiDeleteBusy ? '刪除中…' : '刪除已選';
+    }
+    var cancelBtn = document.getElementById('cancelSelectDelete');
+    if(cancelBtn){ cancelBtn.disabled = multiDeleteBusy; }
+  }
+  function enterSelectMode(){
+    if(isStudentView() || !canManageCards()){
+      setMsg('學生頁面不能刪除同學的承諾卡。', 'warn');
+      return;
+    }
+    if(!visibleCardItems().length){
+      setMsg('還沒有收到上傳的承諾卡，暫時沒有可以刪除的作品。', 'warn');
+      return;
+    }
+    selectMode = true;
+    selectedCardKeys = {};
+    applySelectModeState();
+    setMsg('請點選要刪除的承諾卡，然後按「刪除已選」。', '');
+  }
+  function exitSelectMode(clearMsg){
+    selectMode = false;
+    selectedCardKeys = {};
+    applySelectModeState();
+    if(clearMsg){ setMsg('', ''); }
+  }
+  function toggleCardSelected(item){
+    if(!selectMode || multiDeleteBusy || !item) return;
+    var key = item.getAttribute('data-card-key') || '';
+    if(!key) return;
+    if(selectedCardKeys[key]){ delete selectedCardKeys[key]; }
+    else{ selectedCardKeys[key] = true; }
+    applySelectModeState();
+  }
+  function toggleSelectAllCards(){
+    if(!selectMode || multiDeleteBusy) return;
+    var items = visibleCardItems();
+    var allOn = items.length > 0;
+    for(var i = 0; i < items.length; i++){
+      if(!selectedCardKeys[items[i].getAttribute('data-card-key') || '']){ allOn = false; break; }
+    }
+    for(var j = 0; j < items.length; j++){
+      var key = items[j].getAttribute('data-card-key') || '';
+      if(!key) continue;
+      if(allOn){ delete selectedCardKeys[key]; }
+      else{ selectedCardKeys[key] = true; }
+    }
+    applySelectModeState();
+  }
+  function selectedCardSpecs(){
+    var specs = [];
+    var items = visibleCardItems();
+    for(var i = 0; i < items.length; i++){
+      var it = items[i];
+      var key = it.getAttribute('data-card-key') || '';
+      if(!selectedCardKeys[key]) continue;
+      var tsRaw = it.getAttribute('data-card-ts');
+      var idxRaw = it.getAttribute('data-card-index');
+      specs.push({
+        key: key,
+        body: {
+          id: it.getAttribute('data-card-id') || '',
+          name: it.getAttribute('data-card-name') || '',
+          ts: tsRaw ? Number(tsRaw) : '',
+          index: idxRaw === '' || idxRaw == null ? '' : Number(idxRaw)
+        }
+      });
+    }
+    return specs;
+  }
+  function markSelectedDeleting(specs, on){
+    var items = visibleCardItems();
+    for(var i = 0; i < items.length; i++){
+      var key = items[i].getAttribute('data-card-key') || '';
+      for(var j = 0; j < specs.length; j++){
+        if(specs[j].key !== key) continue;
+        items[i].classList.toggle('is-deleting', on);
+        if(on){ items[i].setAttribute('aria-busy', 'true'); }
+        else{ items[i].removeAttribute('aria-busy'); }
+      }
+    }
+  }
+  function deleteSelectedCards(){
+    if(isStudentView() || !canManageCards()){
+      setMsg('學生頁面不能刪除同學的承諾卡。', 'warn');
+      return;
+    }
+    if(!selectMode || multiDeleteBusy || cardDeleteBusy) return;
+    var specs = selectedCardSpecs();
+    if(!specs.length){
+      setMsg('請先點選要刪除的承諾卡。', 'warn');
+      return;
+    }
+    var n = specs.length;
+    if(!window.confirm('確定刪除已選的 ' + n + ' 份承諾卡嗎？刪除後無法復原。')) return;
+    if(multiDeleteBusy) return;
+    multiDeleteBusy = true;
+    markSelectedDeleting(specs, true);
+    applySelectModeState();
+    setMsg('正在刪除已選的 ' + n + ' 份承諾卡…', '');
+    var headers = { 'Content-Type': 'application/json' };
+    if(isHost() && hostToken){ headers['Authorization'] = 'Bearer ' + hostToken; }
+    api('/rooms/' + classCode + '/cards/delete-many', {
+      method: 'POST',
+      headers: headers,
+      body: { cards: specs.map(function(sp){ return sp.body; }) }
+    }).then(function(res){
+      var d = res.data || {};
+      if(res.ok){
+        var deleted = d.deleted != null ? d.deleted : n;
+        var missing = d.missing || 0;
+        var msg = '已刪除 ' + deleted + ' 份承諾卡。';
+        if(missing){ msg += '另有 ' + missing + ' 份找不到，可能已經被刪除了。'; }
+        msg += '現在還有 ' + (d.count != null ? d.count : 0) + ' 份。';
+        setMsg(msg, missing ? 'warn' : 'ok');
+      }else{
+        setMsg(d.error ? d.error : '暫時未能刪除，請稍後再試。', 'warn');
+      }
+      lastCardsSig = '';
+      return refreshTeacherCards().then(function(){ return res.ok; });
+    }).catch(function(){
+      setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+      return false;
+    }).then(function(ok){
+      multiDeleteBusy = false;
+      markSelectedDeleting(specs, false);
+      if(ok){
+        exitSelectMode(false);
+      }else{
+        /* 失敗：留在選擇模式，保留選擇方便再試 */
+        applySelectModeState();
+      }
+    });
+  }
+
   /* 刪除進行中：記住正在刪除的那一份，期間忽略其他刪除點擊；列表若被重新繪製，會重新套用載入效果 */
   var cardDeleteBusy = false;
   var deletingCardKey = '';
@@ -3747,6 +3978,7 @@
       setMsg('學生頁面不能刪除同學的承諾卡。', 'warn');
       return;
     }
+    if(selectMode || multiDeleteBusy) return;
     if(cardDeleteBusy) return;
     if(!classCode){
       setMsg('請先開班或加入課堂，再刪除作品。', 'warn');
@@ -3970,6 +4202,14 @@
     if(e.target.closest('.uc-del')){ deleteOneCard(e.target.closest('.uc-del')); return; }
     if(e.target.closest('#clearCards')){ clearCards(); return; }
     if(e.target.closest('#sortCards')){ toggleSortByName(); return; }
+    if(e.target.closest('#selectDelete')){ enterSelectMode(); return; }
+    if(e.target.closest('#selectAllCards')){ toggleSelectAllCards(); return; }
+    if(e.target.closest('#deleteSelected')){ deleteSelectedCards(); return; }
+    if(e.target.closest('#cancelSelectDelete')){ exitSelectMode(true); return; }
+    if(selectMode && !e.target.closest('button')){
+      var selItem = e.target.closest('#uploadList .uc-item');
+      if(selItem){ toggleCardSelected(selItem); return; }
+    }
     if(e.target.closest('#printGallery')){ printGalleryCards(); return; }
     if(e.target.closest('#importCards')){
       var fEl = document.getElementById('importFile');

@@ -47,6 +47,12 @@ export default {
         }
       }
 
+      if (parts[0] === "rooms" && parts[1] && parts[2] === "cards" && parts[3] === "delete-many" && !parts[4]) {
+        if (request.method === "POST") {
+          return await deleteManyCards(request, env, parts[1], cors);
+        }
+      }
+
       if (parts[0] === "rooms" && parts[1] && parts[2] === "cards" && !parts[3]) {
         if (request.method === "POST") {
           return await postCard(request, env, parts[1], cors);
@@ -519,6 +525,48 @@ async function deleteCard(request, env, rawCode, cors) {
   host.room.cards.splice(index, 1);
   await saveRoom(env, code, host.room);
   return json({ ok: true, count: host.room.cards.length }, 200, cors);
+}
+
+async function deleteManyCards(request, env, rawCode, cors) {
+  const ip = clientIp(request);
+  if (!(await rateLimit(env, "delete:" + ip, 30, 60))) {
+    return json({ ok: false, error: "操作太頻密，請稍後再試。" }, 429, cors);
+  }
+  const code = normalizeCode(rawCode);
+  if (!code) return json({ ok: false, error: "課堂編號不正確。" }, 400, cors);
+
+  const parsed = await readJson(request);
+  if (parsed.error) return json({ ok: false, error: parsed.error }, parsed.status, cors);
+
+  const list = parsed.data && Array.isArray(parsed.data.cards) ? parsed.data.cards : null;
+  if (!list || !list.length) {
+    return json({ ok: false, error: "請先選擇要刪除的承諾卡。" }, 400, cors);
+  }
+  if (list.length > MAX_CARDS) {
+    return json({ ok: false, error: "一次選擇的承諾卡太多。" }, 400, cors);
+  }
+
+  const host = await loadManagedRoom(request, env, code, parsed.data, cors);
+  if (host.error) return host.error;
+  if (!Array.isArray(host.room.cards)) host.room.cards = [];
+
+  // 先找出所有要刪除的位置，再一次過刪除（避免逐張刪除時位置改變）
+  const targets = new Set();
+  let missing = 0;
+  for (const spec of list) {
+    const index = findCardIndex(host.room.cards, spec);
+    if (index < 0) {
+      missing++;
+      continue;
+    }
+    targets.add(index);
+  }
+  if (!targets.size) {
+    return json({ ok: false, deleted: 0, missing, count: host.room.cards.length, error: "找不到要刪除的承諾卡，可能已經被刪除了。" }, 404, cors);
+  }
+  host.room.cards = host.room.cards.filter((_, i) => !targets.has(i));
+  await saveRoom(env, code, host.room);
+  return json({ ok: true, deleted: targets.size, missing, count: host.room.cards.length }, 200, cors);
 }
 
 async function clearRoom(request, env, rawCode, cors) {
