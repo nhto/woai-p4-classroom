@@ -3191,20 +3191,40 @@
       if(inp){ inp.focus(); }
       return;
     }
+    var upBtn = document.getElementById('uploadCard');
+    if(upBtn && upBtn.disabled){ return; }
+    /* 上傳期間先停用按鈕，避免連按重複上傳 */
+    if(upBtn){ upBtn.disabled = true; }
+    function restoreUploadBtn(){
+      if(upBtn){ upBtn.disabled = false; }
+    }
     setMsg('正在送到老師的收集箱…', '');
     api('/rooms/' + classCode + '/cards', { method: 'POST', body: gatherCard() }).then(function(res){
       if(res.ok){
         var n = res.data && res.data.count ? res.data.count : 0;
-        setMsg('✅ 已送到老師的收集箱！這是本班第 ' + n + ' 份承諾卡。', 'ok');
+        if(isStudentView()){
+          /* 學生掃碼入口：上傳成功後顯示成功訊息，並停用上傳按鈕，不能再上傳 */
+          setMsg('✅ 上傳成功！你的承諾卡已送到老師的收集箱' + (n ? '（本班第 ' + n + ' 份）' : '') + '。', 'ok');
+          if(upBtn){
+            upBtn.disabled = true;
+            upBtn.textContent = '已成功上傳';
+          }
+        }else{
+          setMsg('✅ 已送到老師的收集箱！這是本班第 ' + n + ' 份承諾卡。', 'ok');
+          restoreUploadBtn();
+        }
         var panel = document.getElementById('teacherPanel');
         if(panel && !panel.classList.contains('hidden')){ refreshTeacherCards(); }
       }else if(res.status === 404){
         setMsg('找不到這個課堂編號。請再輸入一次，或請老師重新開班並掃描新的二維碼。', 'warn');
+        restoreUploadBtn();
       }else{
         setMsg((res.data && res.data.error) ? res.data.error : '暫時未能送到老師的收集箱，請稍後再試。', 'warn');
+        restoreUploadBtn();
       }
     }).catch(function(){
       setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+      restoreUploadBtn();
     });
   }
 
