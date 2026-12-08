@@ -1158,7 +1158,7 @@
 
     <div class="grid gap-4 mt-6 sm:grid-cols-2 lg:grid-cols-3">
       <figure class="pic-card">
-        <img class="xg-preview" data-xg="hotwater" src="https://gips3.baidu.com/it/u=1780497451,3481168136&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864" alt="孩子給下班回家的媽媽遞上一杯熱水">
+        <img class="xg-preview" data-xg="hotwater" src="xiaoxin-gender/hotwater-boy.jpg" alt="孩子給下班回家的媽媽遞上一杯熱水">
         <figcaption><b>遞一杯熱水</b>　媽媽下班回家，馬上遞上一杯熱水。</figcaption>
       </figure>
       <figure class="pic-card">
@@ -2959,6 +2959,17 @@
         var fbImg = fallbackGiveHeart(gender, { cap: best.cap, word: bestWord, from: bestFrom, tip: '' }, parent);
         return fbImg;
       }
+      if(!gender && best.xg === 'hotwater'){
+        /* 未選性別：熱水場景改用本地修正圖（百度原圖的媽媽有三隻手） */
+        return {
+          img: xgAssetUrl('hotwater', 'boy'),
+          key: xgSceneKey('hotwater'),
+          cap: best.cap,
+          word: bestWord,
+          from: bestFrom,
+          tip: ''
+        };
+      }
       return {
         img: best.img ? best.img : sceneDataURI(best.act, gender),
         key: best.img ? best.img : ('scene:' + best.act),
@@ -2983,6 +2994,10 @@
       return sceneDataURI(src.slice(6), g);
     }
     if(/^https?:\/\//i.test(src) && src.toLowerCase().indexOf('data:') === -1){
+      /* 舊卡存了百度熱水圖網址（媽媽有三隻手）→ 改顯示本地修正圖 */
+      if(src.indexOf('u=1780497451,3481168136') !== -1){
+        return xgAssetUrl('hotwater', g || 'boy');
+      }
       return src;
     }
     if(/^data:image\/svg\+xml/i.test(src)) return src;
