@@ -286,7 +286,7 @@ function validateCard(raw) {
 
   const illus = String(raw.illus == null ? "" : raw.illus).trim();
   if (illus) {
-    if (/^scene:[a-z][a-z0-9]{0,31}$/i.test(illus)) {
+    if (/^scene:[a-z][a-z0-9-]{0,47}$/i.test(illus)) {
       // built-in scene key, e.g. scene:heart — keep as-is
     } else if (/^https?:\/\//i.test(illus) && !/^\s*data:/i.test(illus) && illus.toLowerCase().indexOf("data:") === -1) {
       if (illus.length > 2000) return { error: "圖片網址太長。" };

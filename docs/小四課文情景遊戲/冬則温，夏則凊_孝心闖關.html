@@ -2492,7 +2492,8 @@
     {kw:['先説請','先說請','説請','說請','請父母幫忙'],xg:'listen',cap:'請父母幫忙時先説請，輕聲細語'},
     {kw:['接受父母照顧','接受照顧','照顧時説謝謝','照顧時說謝謝','父母照顧'],xg:'hug',cap:'接受父母照顧時説謝謝'},
     /* —— 一、已有水彩插畫的常見孝行 —— */
-    {kw:['捶背','搥背','捶肩','按摩','按肩','捏肩','揉肩','肩膀','腰痠','揉一揉','頸部','痠痛'],img:'https://gips3.baidu.com/it/u=2130531624,4029062252&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'backrub',cap:'替爸爸媽媽捶捶背、鬆一鬆肩膀'},
+    {kw:['按摩','幫媽媽按摩','幫爸爸按摩','替媽媽按摩','替爸爸按摩','按一按','鬆一鬆','鬆筋'],xg:'massage',cap:'替爸爸媽媽按摩，鬆一鬆肩膀'},
+    {kw:['捶背','搥背','捶肩','按肩','捏肩','揉肩','肩膀','腰痠','揉一揉','頸部','痠痛'],img:'https://gips3.baidu.com/it/u=2130531624,4029062252&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'backrub',cap:'替爸爸媽媽捶捶背、鬆一鬆肩膀'},
     {kw:['洗碗','洗碟','洗盤','碗筷','擦桌','擦桌子','抹桌','抹乾','碗碟','收碗','收碗碟','骨碟','擺好碗筷','收拾自己的碗'],img:'https://gips2.baidu.com/it/u=92702349,1959175967&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'dishes',cap:'飯後幫媽媽洗碗擦碟'},
     {kw:['拖鞋','鞋子','拿鞋','放鞋','擺鞋'],img:'https://gips0.baidu.com/it/u=1105395187,1437491866&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'slippers',cap:'爸爸回家，把拖鞋擺好遞上去'},
     {kw:['購物袋','買菜','提菜','提東西','提袋','幫手拿','買東西','買醬油','買鹽','跑腿','醬油','日用品','購買日用品'],img:'https://gips1.baidu.com/it/u=1159043719,1375232613&fm=3086&app=3086&f=JPEG&wm=1,baiduai3,0,0,13,9&wmo=5,5?w=1152&h=864',xg:'shopping',cap:'替媽媽提着購物袋，分擔重量'},
@@ -2803,14 +2804,14 @@
   }
 
   function xgAssetUrl(key, gender){
-    var k = String(key || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    var k = String(key || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
     if(!k) return '';
     var g = (gender === 'girl') ? 'girl' : 'boy';
     return XG_ASSET_BASE + k + '-' + g + '.jpg';
   }
 
   function xgSceneKey(key){
-    var k = String(key || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    var k = String(key || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
     if(!k) return '';
     return 'scene:xg' + k;
   }
@@ -2829,7 +2830,7 @@
   }
 
   function parseXgScene(illus){
-    var m = /^scene:xg([a-z0-9]{1,24})$/i.exec(String(illus || '').trim());
+    var m = /^scene:xg([a-z0-9-]{1,40})$/i.exec(String(illus || '').trim());
     return m ? m[1].toLowerCase() : '';
   }
 
@@ -2846,6 +2847,48 @@
         if(fallback){ nodes[i].src = fallback; }
       }
     }
+  }
+
+  /* 從學生文字推斷孝行對象：媽媽／爸爸／父母（雙方）／沒有指名 */
+  function detectParentTarget(text){
+    var t = String(text || '');
+    if(!t) return null;
+    var momHits = 0, dadHits = 0, bothHits = 0;
+    var momWords = ['媽媽','媽咪','阿媽','母親'];
+    var dadWords = ['爸爸','爹地','爹哋','阿爸','父親'];
+    var bothWords = ['父母','爸媽','雙親','家人'];
+    for(var i = 0; i < momWords.length; i++){ if(t.indexOf(momWords[i]) !== -1) momHits++; }
+    for(var j = 0; j < dadWords.length; j++){ if(t.indexOf(dadWords[j]) !== -1) dadHits++; }
+    for(var k = 0; k < bothWords.length; k++){ if(t.indexOf(bothWords[k]) !== -1) bothHits++; }
+    /* 嫲嫲／外婆／公公／爺爺：暫無專用圖，不當成媽媽／爸爸 */
+    if(momHits && dadHits){
+      if(momHits === dadHits) return 'both';
+      return momHits > dadHits ? 'mom' : 'dad';
+    }
+    if(momHits && !dadHits) return 'mom';
+    if(dadHits && !momHits) return 'dad';
+    if(bothHits) return 'both';
+    return null;
+  }
+
+  /* 這些動作有「對象是媽媽／爸爸」的專用圖；捶背與按摩共用按摩圖 */
+  var XG_PARENT_ACTIONS = {
+    massage: 'massage',
+    backrub: 'massage',
+    washfeet: 'washfeet',
+    hug: 'hug',
+    sick: 'sick',
+    tea: 'tea',
+    hotwater: 'hotwater'
+  };
+
+  function withParentXg(baseKey, parent){
+    var base = String(baseKey || '').trim().toLowerCase();
+    if(!base) return '';
+    var mapped = XG_PARENT_ACTIONS[base];
+    if(!mapped) return base;
+    if(parent === 'mom' || parent === 'dad') return mapped + '-' + parent;
+    return base;
   }
 
   function pickWishImage(text, deeds){
@@ -2866,11 +2909,13 @@
       if(score > bestScore){ bestScore = score; best = item; bestWord = word; bestFrom = inWish ? 'wish' : 'deed'; }
     }
     var gender = getSelectedGender();
+    var parent = detectParentTarget(wishTxt + ' ' + deedTxt);
     if(best){
       if(gender && best.xg){
+        var xgKey = withParentXg(best.xg, parent);
         return {
-          img: xgAssetUrl(best.xg, gender),
-          key: xgSceneKey(best.xg),
+          img: xgAssetUrl(xgKey, gender),
+          key: xgSceneKey(xgKey),
           cap: best.cap,
           word: bestWord,
           from: bestFrom,
