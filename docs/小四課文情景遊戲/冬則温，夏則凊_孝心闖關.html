@@ -389,6 +389,23 @@
   }
   .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
   .uc-del{display:block;width:100%;margin-top:10px;padding:7px 12px;font-size:13px;box-sizing:border-box;}
+  /* 老師收集箱：刪除承諾卡時的載入效果 */
+  .uc-item{position:relative;}
+  .uc-item.is-deleting > .uc-index,
+  .uc-item.is-deleting > .uc-card{opacity:.45;filter:grayscale(.35);transition:opacity .2s;}
+  .uc-item.is-deleting::after{
+    content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;
+    border-radius:50%;border:5px solid rgba(185,58,47,.22);border-top-color:var(--red-deep);
+    box-sizing:border-box;animation:ucDelSpin .8s linear infinite;z-index:3;pointer-events:none;
+  }
+  .uc-item.is-deleting .uc-del{cursor:progress;}
+  .uc-item.is-deleting .uc-del:disabled{opacity:.85;}
+  .uc-item.is-deleting .uc-del::before{
+    content:"";display:inline-block;width:12px;height:12px;margin-right:7px;vertical-align:-1px;
+    border-radius:50%;border:2px solid rgba(185,58,47,.25);border-top-color:var(--red-deep);
+    box-sizing:border-box;animation:ucDelSpin .8s linear infinite;
+  }
+  @keyframes ucDelSpin{to{transform:rotate(360deg);}}
   #sortCards.is-on{border-color:var(--red-deep);color:var(--red-deep);background:rgba(185,58,47,.08);}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
   .class-join{margin-top:14px;}
@@ -3438,6 +3455,7 @@
     for(var k = 0; k < order.length; k++){
       box.appendChild(buildCardNode(serverCards[order[k]], k + 1, order[k]));
     }
+    applyCardDeletingState();
   }
 
   /* 老師收集箱：列印全部承諾卡，每頁 4 張（2×2），依目前畫面的排序 */
@@ -3692,17 +3710,55 @@
     reader.readAsText(file);
   }
 
+  /* 刪除進行中：記住正在刪除的那一份，期間忽略其他刪除點擊；列表若被重新繪製，會重新套用載入效果 */
+  var cardDeleteBusy = false;
+  var deletingCardKey = '';
+  function cardDeleteKey(el){
+    if(!el) return '';
+    var id = el.getAttribute('data-del-id') || '';
+    if(id) return 'id:' + id;
+    return 'ts:' + (el.getAttribute('data-del-ts') || '') + '|i:' + (el.getAttribute('data-del-index') || '') + '|n:' + (el.getAttribute('data-del-name') || '');
+  }
+  function applyCardDeletingState(){
+    if(!cardDeleteBusy || !deletingCardKey) return;
+    var btns = document.querySelectorAll('#uploadList .uc-del');
+    for(var i = 0; i < btns.length; i++){
+      if(cardDeleteKey(btns[i]) !== deletingCardKey) continue;
+      var item = btns[i].closest('.uc-item');
+      if(item){ item.classList.add('is-deleting'); item.setAttribute('aria-busy', 'true'); }
+      btns[i].disabled = true;
+      btns[i].textContent = '刪除中…';
+    }
+  }
+  function clearCardDeletingState(){
+    cardDeleteBusy = false;
+    deletingCardKey = '';
+    var items = document.querySelectorAll('#uploadList .uc-item.is-deleting');
+    for(var i = 0; i < items.length; i++){
+      items[i].classList.remove('is-deleting');
+      items[i].removeAttribute('aria-busy');
+      var b = items[i].querySelector('.uc-del');
+      if(b){ b.disabled = false; b.textContent = '刪除作品'; }
+    }
+  }
+
   function deleteOneCard(btn){
     if(isStudentView() || !canManageCards()){
       setMsg('學生頁面不能刪除同學的承諾卡。', 'warn');
       return;
     }
+    if(cardDeleteBusy) return;
     if(!classCode){
       setMsg('請先開班或加入課堂，再刪除作品。', 'warn');
       return;
     }
     var name = (btn && btn.getAttribute('data-del-name')) ? btn.getAttribute('data-del-name') : '這份承諾卡';
     if(!window.confirm('確定刪除「' + name + '」這份承諾卡嗎？刪除後無法復原。')) return;
+    if(cardDeleteBusy) return;
+    cardDeleteBusy = true;
+    deletingCardKey = cardDeleteKey(btn);
+    applyCardDeletingState();
+    setMsg('正在刪除「' + name + '」的承諾卡…', '');
     var tsRaw = btn && btn.getAttribute('data-del-ts');
     var idxRaw = btn && btn.getAttribute('data-del-index');
     var body = {
@@ -3721,13 +3777,15 @@
       if(res.ok){
         setMsg('已刪除「' + name + '」的承諾卡。現在還有 ' + (res.data && res.data.count != null ? res.data.count : 0) + ' 份。', 'ok');
         lastCardsSig = '';
-        refreshTeacherCards();
-      }else{
-        setMsg((res.data && res.data.error) ? res.data.error : '暫時未能刪除，請稍後再試。', 'warn');
-        refreshTeacherCards();
+        return refreshTeacherCards();
       }
+      setMsg((res.data && res.data.error) ? res.data.error : '暫時未能刪除，請稍後再試。', 'warn');
+      return refreshTeacherCards();
     }).catch(function(){
       setMsg('暫時未能連線到收集箱，請檢查網絡後再試。', 'warn');
+    }).then(function(){
+      /* 成功、失敗或斷線：列表更新後才結束載入效果 */
+      clearCardDeletingState();
     });
   }
 
