@@ -366,14 +366,28 @@
   .teacher-head b{font-size:15px;color:var(--red-deep);}
   .teacher-tools{display:flex;flex-wrap:wrap;gap:8px;}
   .teacher-tools .btn{padding:7px 12px;font-size:13px;}
-  .upload-list{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));margin-top:12px;}
-  .uc{border:1px solid rgba(150,110,40,.28);border-radius:14px;background:#fffdf7;padding:12px 13px;text-align:left;}
-  .uc-name{font-weight:700;color:var(--red-deep);font-size:15px;margin:0 0 6px;}
-  .uc-illus{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid rgba(150,110,40,.2);margin:0 0 8px;background:#fffaf2;display:block;}
-  .uc-deeds{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px;}
-  .uc-deeds span{font-size:12px;background:rgba(185,58,47,.09);color:var(--red-deep);border:1px solid rgba(185,58,47,.22);border-radius:999px;padding:2px 9px;}
+  .upload-list{display:grid;gap:18px 16px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));margin-top:12px;}
+  /* 老師收集箱：每份上傳都用與學生「孝心承諾卡」相同的版式 */
+  .uc-item{display:flex;flex-direction:column;min-width:0;}
+  .uc-index{
+    align-self:flex-start;font-size:12px;letter-spacing:.06em;color:var(--ink-soft);
+    margin:0 0 5px 4px;
+  }
+  .uc-card{padding:20px 18px 18px;border-radius:18px;display:flex;flex-direction:column;flex:1;}
+  .uc-card .pc-title{font-size:23px;}
+  .uc-card .pc-sub{font-size:13px;margin:5px 0 12px;}
+  .uc-card .pc-line{font-size:15px;gap:10px;padding:9px 0;}
+  .uc-card .pc-line .k{width:76px;}
+  .uc-card .pc-deeds{gap:6px;margin-top:0;}
+  .uc-card .pc-deeds span{font-size:13.5px;padding:3px 11px;}
+  .uc-card .pc-illus{margin-top:12px;}
+  .uc-sign{
+    font-size:13.5px;color:var(--ink-soft);margin:12px 0 0;padding-right:70px;min-height:1.4em;
+  }
+  .uc-card .pc-seal{
+    right:14px;bottom:12px;width:58px;height:58px;border-radius:12px;font-size:27px;
+  }
   .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
-  .uc-date{font-size:12px;color:var(--ink-soft);margin:0;}
   .uc-del{display:block;width:100%;margin-top:10px;padding:7px 12px;font-size:13px;box-sizing:border-box;}
   #sortCards.is-on{border-color:var(--red-deep);color:var(--red-deep);background:rgba(185,58,47,.08);}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
@@ -3195,38 +3209,93 @@
   }
 
   function buildCardNode(c, no, srcIndex){
+    /* 老師收集箱：用與學生「孝心承諾卡」相同的版式顯示每一份上傳 */
+    var item = document.createElement('div');
+    item.className = 'uc-item';
+
+    var idx = document.createElement('span');
+    idx.className = 'uc-index';
+    idx.textContent = '第 ' + no + ' 份';
+    item.appendChild(idx);
+
     var el = document.createElement('div');
-    el.className = 'uc';
-    var h = document.createElement('p');
-    h.className = 'uc-name';
-    h.textContent = no + '. ' + ((c && c.name) ? c.name : '（沒有寫名字）');
-    el.appendChild(h);
-    var illusSrc = c ? resolveIllus(c.illus, c.gender) : '';
-    if(illusSrc){
-      var img = document.createElement('img');
-      img.className = 'uc-illus';
-      img.alt = '孝心承諾卡配圖';
-      img.src = illusSrc;
-      el.appendChild(img);
+    el.className = 'promise-card uc-card';
+
+    var title = document.createElement('p');
+    title.className = 'pc-title serif';
+    title.textContent = '孝心承諾卡';
+    el.appendChild(title);
+
+    var sub = document.createElement('p');
+    sub.className = 'pc-sub';
+    sub.textContent = '我要做一個心裏想着父母的孩子';
+    el.appendChild(sub);
+
+    function line(label, bottom){
+      var row = document.createElement('div');
+      row.className = 'pc-line';
+      if(bottom === false){ row.style.borderBottom = 'none'; }
+      var k = document.createElement('span');
+      k.className = 'k';
+      k.textContent = label;
+      var v = document.createElement('span');
+      v.className = 'v';
+      row.appendChild(k);
+      row.appendChild(v);
+      el.appendChild(row);
+      return v;
     }
-    if(c && c.deeds && c.deeds.length){
-      var dw = document.createElement('div');
-      dw.className = 'uc-deeds';
-      for(var j = 0; j < c.deeds.length; j++){
+
+    var nameV = line('承諾人', true);
+    nameV.textContent = (c && c.name) ? c.name : '（沒有寫名字）';
+
+    var deedsV = line('我會做到', true);
+    var dw = document.createElement('span');
+    dw.className = 'pc-deeds';
+    var deeds = (c && c.deeds && c.deeds.length) ? c.deeds : [];
+    if(deeds.length){
+      for(var j = 0; j < deeds.length; j++){
         var sp = document.createElement('span');
-        sp.textContent = c.deeds[j];
+        sp.textContent = deeds[j];
         dw.appendChild(sp);
       }
-      el.appendChild(dw);
+    }else{
+      var sp0 = document.createElement('span');
+      sp0.textContent = '還沒有挑選呢';
+      dw.appendChild(sp0);
     }
-    var w = document.createElement('p');
-    w.className = 'uc-wish';
-    w.textContent = (c && c.wish) ? c.wish : '（沒有寫小目標）';
-    el.appendChild(w);
+    deedsV.appendChild(dw);
+
+    var wishV = line('本週目標', false);
+    wishV.textContent = (c && c.wish) ? c.wish : '（沒有寫小目標）';
+
+    var illusSrc = c ? resolveIllus(c.illus, c.gender) : '';
+    if(illusSrc){
+      var fig = document.createElement('figure');
+      fig.className = 'pc-illus';
+      var img = document.createElement('img');
+      img.alt = '孝心承諾卡配圖';
+      img.src = illusSrc;
+      fig.appendChild(img);
+      el.appendChild(fig);
+    }
+
     var dt = document.createElement('p');
-    dt.className = 'uc-date';
-    dt.textContent = (c && c.date) ? c.date : '';
+    dt.className = 'uc-sign';
+    dt.appendChild(document.createTextNode('簽名日期：'));
+    var dts = document.createElement('span');
+    dts.textContent = (c && c.date) ? c.date : '—';
+    dt.appendChild(dts);
     el.appendChild(dt);
+
+    var seal = document.createElement('div');
+    seal.className = 'pc-seal';
+    seal.setAttribute('aria-hidden', 'true');
+    seal.textContent = '孝';
+    el.appendChild(seal);
+
+    item.appendChild(el);
+
     if(canShowDelete()){
       var del = document.createElement('button');
       del.className = 'btn btn-ghost uc-del';
@@ -3236,9 +3305,9 @@
       del.setAttribute('data-del-ts', (c && c.ts != null) ? String(c.ts) : '');
       del.setAttribute('data-del-name', (c && c.name) ? String(c.name) : '');
       del.setAttribute('data-del-index', String(srcIndex != null ? srcIndex : (no - 1)));
-      el.appendChild(del);
+      item.appendChild(del);
     }
-    return el;
+    return item;
   }
 
   function paintTeacherList(list){
