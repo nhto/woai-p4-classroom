@@ -485,6 +485,43 @@
     #promiseCard, #promiseCard *{visibility:visible;}
     #promiseCard{position:absolute;left:0;top:0;width:100%;box-shadow:none;}
   }
+
+  /* ===== 老師收集箱：列印全部（每頁 4 張，2×2） ===== */
+  #galleryPrintRoot{display:none;}
+  @media print{
+    body.print-gallery *{visibility:hidden !important;}
+    /* 其餘內容不只隱藏，還要移出版面，否則會印出空白頁 */
+    body.print-gallery > *:not(#galleryPrintRoot){display:none !important;}
+    body.print-gallery #galleryPrintRoot,
+    body.print-gallery #galleryPrintRoot *{visibility:visible !important;}
+    body.print-gallery #galleryPrintRoot{
+      display:block !important;position:absolute;left:0;top:0;width:100%;margin:0;padding:0;
+    }
+    body.print-gallery .gp-page{
+      display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;
+      gap:4mm;width:100%;height:250mm;box-sizing:border-box;
+      break-after:page;page-break-after:always;
+    }
+    body.print-gallery .gp-page:last-child{break-after:auto;page-break-after:auto;}
+    body.print-gallery .gp-cell{
+      min-width:0;min-height:0;overflow:hidden;display:flex;align-items:stretch;justify-content:center;
+      break-inside:avoid;page-break-inside:avoid;
+    }
+    body.print-gallery .gp-cell .uc-card{
+      width:100%;height:100%;box-sizing:border-box;padding:10px 12px 10px;border-radius:14px;
+      box-shadow:none;display:flex;flex-direction:column;
+    }
+    body.print-gallery .gp-cell .pc-title{font-size:19px;letter-spacing:.18em;}
+    body.print-gallery .gp-cell .pc-sub{font-size:11px;margin:3px 0 6px;}
+    body.print-gallery .gp-cell .pc-line{font-size:12.5px;gap:8px;padding:5px 0;}
+    body.print-gallery .gp-cell .pc-line .k{width:64px;}
+    body.print-gallery .gp-cell .pc-deeds{gap:4px;}
+    body.print-gallery .gp-cell .pc-deeds span{font-size:11.5px;padding:2px 8px;}
+    body.print-gallery .gp-cell .pc-illus{margin-top:7px;flex:1 1 auto;min-height:0;border-radius:10px;}
+    body.print-gallery .gp-cell .pc-illus img{width:100%;height:100%;aspect-ratio:auto;object-fit:contain;}
+    body.print-gallery .gp-cell .uc-sign{font-size:11px;margin-top:6px;padding-right:52px;}
+    body.print-gallery .gp-cell .pc-seal{right:10px;bottom:8px;width:44px;height:44px;border-radius:9px;font-size:21px;border-width:2px;}
+  }
 </style>
 </head>
 <body>
@@ -1204,6 +1241,7 @@
             <b id="teacherCount">已上傳 0 份</b>
             <span class="teacher-tools">
               <button id="sortCards" class="btn btn-ghost" type="button" aria-pressed="false">按姓名排序</button>
+              <button id="printGallery" class="btn btn-ghost" type="button">列印全部</button>
               <button id="exportCards" class="btn btn-ghost" type="button">匯出全部</button>
               <button id="importCards" class="btn btn-ghost" type="button">匯入檔案</button>
               <input id="importFile" type="file" accept=".json,application/json" class="hidden">
@@ -3402,6 +3440,53 @@
     }
   }
 
+  /* 老師收集箱：列印全部承諾卡，每頁 4 張（2×2），依目前畫面的排序 */
+  var galleryPrintCleanupTimer = null;
+  function cleanupGalleryPrint(){
+    if(galleryPrintCleanupTimer){ clearTimeout(galleryPrintCleanupTimer); galleryPrintCleanupTimer = null; }
+    document.body.classList.remove('print-gallery');
+    var root = document.getElementById('galleryPrintRoot');
+    if(root && root.parentNode){ root.parentNode.removeChild(root); }
+    window.removeEventListener('afterprint', cleanupGalleryPrint);
+  }
+
+  function printGalleryCards(){
+    if(isStudentView()) return;
+    var list = document.getElementById('uploadList');
+    var cards = list ? list.querySelectorAll('.uc-item .uc-card') : [];
+    if(!cards.length){
+      setMsg('還沒有收到上傳的承諾卡，暫時沒有可以列印的作品。', 'warn');
+      return;
+    }
+    cleanupGalleryPrint();
+    var root = document.createElement('div');
+    root.id = 'galleryPrintRoot';
+    var page = null;
+    for(var i = 0; i < cards.length; i++){
+      if(i % 4 === 0){
+        page = document.createElement('div');
+        page.className = 'gp-page';
+        root.appendChild(page);
+      }
+      var cell = document.createElement('div');
+      cell.className = 'gp-cell';
+      cell.appendChild(cards[i].cloneNode(true));
+      page.appendChild(cell);
+    }
+    document.body.appendChild(root);
+    document.body.classList.add('print-gallery');
+    window.addEventListener('afterprint', cleanupGalleryPrint);
+    try{
+      window.print();
+    }catch(e){
+      cleanupGalleryPrint();
+      setMsg('暫時未能開啟列印，請稍後再試。', 'warn');
+      return;
+    }
+    /* 後備：若瀏覽器沒有觸發 afterprint，稍後自動還原畫面 */
+    galleryPrintCleanupTimer = setTimeout(cleanupGalleryPrint, 60000);
+  }
+
   function toggleSortByName(){
     if(isStudentView()) return;
     sortByName = !sortByName;
@@ -3827,6 +3912,7 @@
     if(e.target.closest('.uc-del')){ deleteOneCard(e.target.closest('.uc-del')); return; }
     if(e.target.closest('#clearCards')){ clearCards(); return; }
     if(e.target.closest('#sortCards')){ toggleSortByName(); return; }
+    if(e.target.closest('#printGallery')){ printGalleryCards(); return; }
     if(e.target.closest('#importCards')){
       var fEl = document.getElementById('importFile');
       if(fEl){ fEl.click(); }
