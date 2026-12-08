@@ -1172,8 +1172,8 @@
         <div class="class-join" id="classJoin">
           <p id="classJoinStatus" class="class-join-status">已加入預設課堂，編號：<b>XIAOXIN</b>。做好承諾卡後按「上傳我的承諾卡」，就會送到老師的收集箱。</p>
           <div class="qr-edit" id="classJoinForm" style="display:none;">
-            <input id="classCodeInput" class="field" type="text" maxlength="12" placeholder="輸入課堂編號，例如：XIAOXIN" autocomplete="off" spellcheck="false" autocapitalize="characters">
-            <button id="joinClass" class="btn btn-ghost" type="button">加入課堂</button>
+            <input id="classCodeInput" class="field" type="text" maxlength="12" placeholder="輸入課堂編號，例如：6ED7HC" autocomplete="off" spellcheck="false" autocapitalize="characters">
+            <button id="joinClass" class="btn btn-ghost" type="button">切換課堂</button>
           </div>
         </div>
         <p id="uploadMsg" class="upload-msg"></p>
@@ -3067,7 +3067,8 @@
         status.textContent = '請掃描老師的二維碼，或輸入課堂編號，才可以交到老師的收集箱。';
       }
     }
-    if(form){ form.style.display = classCode ? 'none' : 'flex'; }
+    /* 老師／一般入口：一直顯示「切換課堂」，方便轉去其他課堂（例如 6ED7HC）查看承諾卡；學生掃碼入口不顯示 */
+    if(form){ form.style.display = isStudentView() ? 'none' : 'flex'; }
 
     var teacherCode = document.getElementById('teacherClassCode');
     if(teacherCode){ teacherCode.textContent = classCode || '------'; }
@@ -3259,7 +3260,10 @@
       paintTeacherList([]);
       return Promise.resolve();
     }
+    /* 記錄發出請求時的課堂；若期間已切換課堂，就丟棄舊課堂的回應 */
+    var reqCode = classCode;
     return api('/rooms/' + classCode).then(function(res){
+      if(reqCode !== classCode){ return; }
       if(res.ok){
         paintTeacherList((res.data && res.data.cards) || []);
       }else if(res.status === 404 && isHost()){
@@ -3270,6 +3274,7 @@
         if(tip){ tip.textContent = '找不到這個課堂編號，可能已經過期。請請老師重新開班，再掃描新的二維碼。'; }
       }
     }).catch(function(){
+      if(reqCode !== classCode){ return; }
       var tip = document.getElementById('teacherTip');
       if(tip){ tip.textContent = '暫時未能更新收集箱，請檢查網絡後再試。已顯示上一次成功載入的作品。'; }
     });
@@ -3367,9 +3372,13 @@
         setActiveClass(code);
         if(inp){ inp.value = ''; }
         initQR();
-        setMsg('已加入課堂 ' + code + '。做好承諾卡後按「上傳我的承諾卡」，就會送到老師的收集箱。', 'ok');
+        setMsg('已切換到課堂 ' + code + '。承諾卡會送到這個課堂的收集箱；老師按「老師查看全部上傳」就能看到這一班的作品。', 'ok');
+        lastCardsSig = '';
         var panel = document.getElementById('teacherPanel');
-        if(panel && !panel.classList.contains('hidden')){ refreshTeacherCards(); }
+        if(panel && !panel.classList.contains('hidden')){
+          paintTeacherList([]);
+          refreshTeacherCards();
+        }
       }else if(res.status === 404){
         setMsg('找不到這個課堂編號。請再對一次，或請老師重新開班並掃描新的二維碼。', 'warn');
       }else{
