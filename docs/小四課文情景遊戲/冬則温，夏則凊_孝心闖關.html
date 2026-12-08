@@ -375,6 +375,7 @@
   .uc-wish{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 8px;}
   .uc-date{font-size:12px;color:var(--ink-soft);margin:0;}
   .uc-del{display:block;width:100%;margin-top:10px;padding:7px 12px;font-size:13px;box-sizing:border-box;}
+  #sortCards.is-on{border-color:var(--red-deep);color:var(--red-deep);background:rgba(185,58,47,.08);}
   .teacher-tip{font-size:12.5px;line-height:1.7;color:var(--ink-soft);margin:12px 0 0;}
   .class-join{margin-top:14px;}
   .class-join-status{font-size:14px;line-height:1.65;color:var(--ink-soft);margin:0 0 8px;}
@@ -1188,6 +1189,7 @@
           <div class="teacher-head">
             <b id="teacherCount">已上傳 0 份</b>
             <span class="teacher-tools">
+              <button id="sortCards" class="btn btn-ghost" type="button" aria-pressed="false">按姓名排序</button>
               <button id="exportCards" class="btn btn-ghost" type="button">匯出全部</button>
               <button id="importCards" class="btn btn-ghost" type="button">匯入檔案</button>
               <input id="importFile" type="file" accept=".json,application/json" class="hidden">
@@ -2997,6 +2999,10 @@
   var serverCards = [];
   var teacherTimer = null;
   var lastCardsSig = '';
+  var SORT_KEY = 'xiaoxin_teacher_sort_v1';
+  var sortByName = (function(){
+    try{ return sessionStorage.getItem(SORT_KEY) === 'name'; }catch(e){ return false; }
+  })();
 
   function normalizeCode(raw){
     var code = String(raw || '').trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -3038,8 +3044,13 @@
 
   function canManageCards(){
     if(isStudentView()) return false;
-    if(isHost()) return true;
-    return classCode === DEFAULT_CLASS;
+    return !!classCode;
+  }
+
+  /* 老師收集箱：每張承諾卡都顯示「刪除作品」（任何課堂編號都可以） */
+  function canShowDelete(){
+    if(isStudentView()) return false;
+    return !!classCode;
   }
 
   function setActiveClass(code){
@@ -3078,7 +3089,7 @@
       if(isHost()){
         note.textContent = '請學生掃描左邊已含此編號的二維碼，或自行輸入編號加入課堂。上傳後，作品會即時出現在下面。';
       }else if(classCode){
-        note.textContent = '你正在查看課堂 ' + classCode + ' 的作品。清空和匯入只有原先開班的那台電腦可以使用。若要另外開新的一班，請按「新開一班」。';
+        note.textContent = '你正在查看課堂 ' + classCode + ' 的作品。每張作品都可以按「刪除作品」刪除，也可以按「清空」清掉這一班的作品。匯入只有原先開班的那台電腦可以使用。若要另外開新的一班，請按「新開一班」。';
       }else{
         note.textContent = '開班後會在這裏顯示課堂編號。';
       }
@@ -3113,7 +3124,7 @@
       return '這是即時共享的收集箱。學生掃描含課堂編號「' + classCode + '」的二維碼並上傳後，作品會出現在這裏，每隔幾秒自動更新。每張作品都可以按「刪除作品」單獨刪除（刪除前會再確認一次）。按「新開一班」可開新的課堂編號，舊班作品不會混進來。匯出可下載本班資料；匯入可用作後備。清空會清掉這一班已上傳的作品。';
     }
     if(classCode){
-      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。預設課堂的作品可以直接按每張卡上的「刪除作品」刪除。若這是新開的一班，刪除和清空由開班的那台電腦操作。';
+      return '這是課堂「' + classCode + '」的即時收集箱，每隔幾秒自動更新。每張作品都可以按「刪除作品」單獨刪除（刪除前會再確認一次）。按「按姓名排序」可依姓名排列作品。匯出可下載本班資料；清空會清掉這一班已上傳的作品。';
     }
     return '預設課堂編號是 ' + DEFAULT_CLASS + '。學生掃描左邊的二維碼，就會加入這個課堂。';
   }
@@ -3183,7 +3194,7 @@
     });
   }
 
-  function buildCardNode(c, no){
+  function buildCardNode(c, no, srcIndex){
     var el = document.createElement('div');
     el.className = 'uc';
     var h = document.createElement('p');
@@ -3216,7 +3227,7 @@
     dt.className = 'uc-date';
     dt.textContent = (c && c.date) ? c.date : '';
     el.appendChild(dt);
-    if(canManageCards()){
+    if(canShowDelete()){
       var del = document.createElement('button');
       del.className = 'btn btn-ghost uc-del';
       del.type = 'button';
@@ -3224,7 +3235,7 @@
       del.setAttribute('data-del-id', (c && c.id) ? String(c.id) : '');
       del.setAttribute('data-del-ts', (c && c.ts != null) ? String(c.ts) : '');
       del.setAttribute('data-del-name', (c && c.name) ? String(c.name) : '');
-      del.setAttribute('data-del-index', String(no - 1));
+      del.setAttribute('data-del-index', String(srcIndex != null ? srcIndex : (no - 1)));
       el.appendChild(del);
     }
     return el;
@@ -3242,17 +3253,72 @@
       return;
     }
     lastCardsSig = sig;
-    if(box){
-      box.innerHTML = '';
-      if(!serverCards.length){
-        var p0 = document.createElement('p');
-        p0.className = 'uc-wish';
-        p0.textContent = '還沒有收到上傳的承諾卡。';
-        box.appendChild(p0);
-      }
-      for(var i = 0; i < serverCards.length; i++){ box.appendChild(buildCardNode(serverCards[i], i + 1)); }
-    }
+    renderTeacherList();
     if(tip){ tip.textContent = teacherTipText(); }
+  }
+
+  /* 依目前的排序方式（上傳順序／按姓名）顯示老師收集箱 */
+  var nameCollator = null;
+  try{ nameCollator = new Intl.Collator(['zh-Hant-HK','zh-Hant','zh'], { numeric: true, sensitivity: 'base' }); }catch(e){ nameCollator = null; }
+
+  function cardNameForSort(c){
+    return String((c && c.name) || '').trim();
+  }
+
+  function isBlankCardName(c){
+    var n = cardNameForSort(c);
+    return !n || n === '（沒有寫名字）';
+  }
+
+  function teacherDisplayOrder(){
+    var order = [];
+    for(var i = 0; i < serverCards.length; i++){ order.push(i); }
+    if(!sortByName) return order;
+    order.sort(function(a, b){
+      var ca = serverCards[a], cb = serverCards[b];
+      var ba = isBlankCardName(ca), bb = isBlankCardName(cb);
+      if(ba !== bb) return ba ? 1 : -1;
+      var r = 0;
+      if(!ba){
+        var na = cardNameForSort(ca), nb = cardNameForSort(cb);
+        r = nameCollator ? nameCollator.compare(na, nb) : (na < nb ? -1 : (na > nb ? 1 : 0));
+      }
+      return r !== 0 ? r : (a - b);
+    });
+    return order;
+  }
+
+  function updateSortButton(){
+    var btn = document.getElementById('sortCards');
+    if(!btn) return;
+    btn.textContent = sortByName ? '還原上傳順序' : '按姓名排序';
+    btn.setAttribute('aria-pressed', sortByName ? 'true' : 'false');
+    btn.classList.toggle('is-on', !!sortByName);
+  }
+
+  function renderTeacherList(){
+    var box = document.getElementById('uploadList');
+    if(!box) return;
+    box.innerHTML = '';
+    if(!serverCards.length){
+      var p0 = document.createElement('p');
+      p0.className = 'uc-wish';
+      p0.textContent = '還沒有收到上傳的承諾卡。';
+      box.appendChild(p0);
+      return;
+    }
+    var order = teacherDisplayOrder();
+    for(var k = 0; k < order.length; k++){
+      box.appendChild(buildCardNode(serverCards[order[k]], k + 1, order[k]));
+    }
+  }
+
+  function toggleSortByName(){
+    if(isStudentView()) return;
+    sortByName = !sortByName;
+    try{ sessionStorage.setItem(SORT_KEY, sortByName ? 'name' : 'upload'); }catch(e){}
+    updateSortButton();
+    renderTeacherList();
   }
 
   function refreshTeacherCards(){
@@ -3671,6 +3737,7 @@
     if(e.target.closest('#exportCards')){ exportCards(); return; }
     if(e.target.closest('.uc-del')){ deleteOneCard(e.target.closest('.uc-del')); return; }
     if(e.target.closest('#clearCards')){ clearCards(); return; }
+    if(e.target.closest('#sortCards')){ toggleSortByName(); return; }
     if(e.target.closest('#importCards')){
       var fEl = document.getElementById('importFile');
       if(fEl){ fEl.click(); }
@@ -3683,6 +3750,7 @@
   openFromHash();
   if(!classCode){ classCode = DEFAULT_CLASS; }
   updateClassUi();
+  updateSortButton();
   applyStudentView();
 
   (function initGenderPreviews(){

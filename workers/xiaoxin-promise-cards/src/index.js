@@ -350,7 +350,9 @@ async function requireHost(request, env, code, body, cors) {
 }
 
 async function loadManagedRoom(request, env, code, body, cors) {
-  // Default class XIAOXIN can be managed from a teacher computer without a prior bind.
+  // Delete / clear: any existing classroom can be managed from a teacher computer
+  // without the original host token (same as the default class XIAOXIN).
+  // Import still requires the host token via requireHost.
   if (isReservedCode(code)) {
     const room = await ensureRoom(env, code);
     if (!room) {
@@ -358,7 +360,11 @@ async function loadManagedRoom(request, env, code, body, cors) {
     }
     return { room };
   }
-  return requireHost(request, env, code, body, cors);
+  const room = await loadRoom(env, code);
+  if (!room) {
+    return { error: json({ ok: false, error: "找不到這個課堂編號。" }, 404, cors) };
+  }
+  return { room };
 }
 
 async function createRoom(request, env, cors) {
