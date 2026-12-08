@@ -2888,6 +2888,8 @@
     var mapped = XG_PARENT_ACTIONS[base];
     if(!mapped) return base;
     if(parent === 'mom' || parent === 'dad') return mapped + '-' + parent;
+    /* massage 只有 mom/dad 專用圖；沒有指名對象時沿用原本的 backrub */
+    if(mapped === 'massage') return 'backrub';
     return base;
   }
 
