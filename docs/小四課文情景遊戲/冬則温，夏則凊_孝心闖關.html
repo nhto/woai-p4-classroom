@@ -521,7 +521,10 @@
   }
 
   /* ===== 列印 ===== */
+  /* 瀏覽器列印時自動加上的頁首（日期時間、網頁標題）和頁尾（網址、頁碼）是畫在頁面邊界內；
+     將邊界設為 0，Chrome 就沒有空間畫這些字。卡片本身的留白由內容的位置保留。 */
   @media print{
+    @page{margin:0;}
     body *{visibility:hidden;}
     #promiseCard, #promiseCard *{visibility:visible;}
     #promiseCard{position:absolute;left:0;top:0;width:100%;box-shadow:none;}
@@ -3514,6 +3517,36 @@
     window.removeEventListener('afterprint', cleanupGalleryPrint);
   }
 
+  /* 列印前暫時清空網頁標題，令瀏覽器頁首不會印出「冬則温，夏則凊｜孝心闖關互動遊戲」；列印後還原 */
+  var savedPrintTitle = null;
+  var printTitleTimer = null;
+  function restorePrintTitle(){
+    if(printTitleTimer){ clearTimeout(printTitleTimer); printTitleTimer = null; }
+    window.removeEventListener('afterprint', restorePrintTitle);
+    if(savedPrintTitle !== null){
+      document.title = savedPrintTitle;
+      savedPrintTitle = null;
+    }
+  }
+  function blankPrintTitle(){
+    if(savedPrintTitle === null){ savedPrintTitle = document.title; }
+    document.title = '';
+    window.removeEventListener('afterprint', restorePrintTitle);
+    window.addEventListener('afterprint', restorePrintTitle);
+    if(printTitleTimer){ clearTimeout(printTitleTimer); }
+    /* 後備：若瀏覽器沒有觸發 afterprint */
+    printTitleTimer = setTimeout(restorePrintTitle, 60000);
+  }
+  function printWithBlankTitle(){
+    blankPrintTitle();
+    try{
+      window.print();
+    }catch(e){
+      restorePrintTitle();
+      throw e;
+    }
+  }
+
   function printGalleryCards(){
     if(isStudentView()) return;
     var list = document.getElementById('uploadList');
@@ -3541,7 +3574,7 @@
     document.body.classList.add('print-gallery');
     window.addEventListener('afterprint', cleanupGalleryPrint);
     try{
-      window.print();
+      printWithBlankTitle();
     }catch(e){
       cleanupGalleryPrint();
       setMsg('暫時未能開啟列印，請稍後再試。', 'warn');
@@ -4191,7 +4224,7 @@
     if(e.target.closest('#resetBlanks')){ resetBlanks(); return; }
     if(e.target && e.target.name === 'childGender'){ updateGenderPreviews(); return; }
     if(e.target.closest('#makeCard')){ makeCard(); return; }
-    if(e.target.closest('#printCard')){ window.print(); return; }
+    if(e.target.closest('#printCard')){ try{ printWithBlankTitle(); }catch(e){} return; }
     if(e.target.closest('#restart')){ restart(); return; }
     if(e.target.closest('#qrMake')){ makeQR(); return; }
     if(e.target.closest('#uploadCard')){ uploadCard(); return; }
