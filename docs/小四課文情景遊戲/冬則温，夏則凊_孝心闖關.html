@@ -2463,6 +2463,8 @@
     {kw:['表演學校','學到節目','表演節目'],xg:'sing',cap:'表演學校學到的節目給父母看'},
     {kw:['讀一段文章','計劃家庭','關心父母一天','家庭影片','在意的小事','講給父母聽','説自己想法','說自己想法','耐心等待','講話時走開','不走開','點頭回應'],xg:'listen',cap:'多陪父母説話，耐心傾聽與分享'},
     {kw:['父母先動筷子','自己不先坐下'],xg:'serve',cap:'吃飯時讓父母先動筷子'},
+    {kw:['送愛心','愛心給','把愛心','給愛心','愛心卡'],xg:'giveheart',cap:'把愛心送給爸爸媽媽，把父母放在心上'},
+    
     {kw:['愛惜','不浪費','家用物品','家中電器','廚房用具','火種開水'],xg:'careful',cap:'愛惜家用、注意安全'},
     {kw:['兄弟姊妹','互相謙讓','爭奪物品'],xg:'siblings',cap:'兄弟姊妹互相謙讓'},
     {kw:['視為當然','應做事','家庭氣氛','尊重態度','嚴厲背後','安心驕傲','站在父母角度','父母給予'],xg:'listen',cap:'體諒父母、用尊重態度對待他們'},
@@ -2816,12 +2818,13 @@
     return 'scene:xg' + k;
   }
 
-  function fallbackGiveHeart(gender, extra){
+  function fallbackGiveHeart(gender, extra, parent){
     var g = (gender === 'girl' || gender === 'boy') ? gender : 'boy';
     extra = extra || {};
+    var xgKey = withParentXg(SCENE_FALLBACK.xg, parent || null);
     return {
-      img: xgAssetUrl(SCENE_FALLBACK.xg, g),
-      key: xgSceneKey(SCENE_FALLBACK.xg),
+      img: xgAssetUrl(xgKey, g),
+      key: xgSceneKey(xgKey),
       cap: extra.cap != null ? extra.cap : SCENE_FALLBACK.cap,
       word: extra.word != null ? extra.word : '',
       from: extra.from != null ? extra.from : '',
@@ -2879,7 +2882,25 @@
     hug: 'hug',
     sick: 'sick',
     tea: 'tea',
-    hotwater: 'hotwater'
+    hotwater: 'hotwater',
+    cook: 'cook',
+    dishes: 'dishes',
+    laundry: 'laundry',
+    listen: 'listen',
+    morning: 'morning',
+    news: 'news',
+    phone: 'phone',
+    scarf: 'scarf',
+    shopping: 'shopping',
+    sing: 'sing',
+    goodnight: 'goodnight',
+    flowers: 'flowers',
+    fruit: 'fruit',
+    walk: 'walk',
+    umbrella: 'umbrella',
+    slippers: 'slippers',
+    giveheart: 'giveheart',
+    serve: 'serve'
   };
 
   function withParentXg(baseKey, parent){
@@ -2926,11 +2947,11 @@
       }
       if(gender && best.act){
         /* leftover built-in SVG scenes: use 送愛心 JPG so the card stays in the same style */
-        return fallbackGiveHeart(gender, { cap: best.cap, word: bestWord, from: bestFrom, tip: '' });
+        return fallbackGiveHeart(gender, { cap: best.cap, word: bestWord, from: bestFrom, tip: '' }, parent);
       }
       if(gender && best.img){
         /* gender chosen but only Baidu art exists: avoid mixed-gender photo; use 送愛心 fallback */
-        var fbImg = fallbackGiveHeart(gender, { cap: best.cap, word: bestWord, from: bestFrom, tip: '' });
+        var fbImg = fallbackGiveHeart(gender, { cap: best.cap, word: bestWord, from: bestFrom, tip: '' }, parent);
         return fbImg;
       }
       return {
@@ -2942,7 +2963,7 @@
         tip: ''
       };
     }
-    return fallbackGiveHeart(gender, {});
+    return fallbackGiveHeart(gender, {}, parent);
   }
 
   function resolveIllus(illus, gender){
